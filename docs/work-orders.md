@@ -3,13 +3,18 @@
 Written in ASD-STE100 Simplified Technical English.
 Read [PLAN.md](../PLAN.md) for the design. This document tells each person what to do.
 
-**Submission date: 30 November, 23:59. Feature freeze: 30 November, 18:00.**
+**Scope of this document: development of the agent only.**
+The video, the pitch deck and the documents are not in these work orders.
+The hackathon rules still ask for a video and a deck. Somebody must do that work outside this plan.
+PLAN.md section 14 keeps the shot list and the deck headings for that person.
+
+**Submission date: 30 November, 23:59. Code freeze: 30 November, 20:00.**
 
 ---
 
 ## 1 Purpose
 
-This document divides the work between three persons.
+This document divides the development work between three persons.
 Each person works alone on their own files.
 No two persons change the same file.
 The contracts in section 5 connect the three parts.
@@ -39,14 +44,15 @@ The STE rule does not apply to that text.
 
 ## 3 Roles
 
-| Person | Area | Why this person |
+| Person | Area | Owns |
 |---|---|---|
-| **A** | Forms and PDF | This area has the highest risk. It blocks Person B. |
-| **B** | Agent logic and data | This area has the most files. It has no user interface work. |
-| **C** | Interface, voice and delivery | This area is visible. It includes the video and the deck. |
+| **A** | Forms and PDF | The form packs, the ingester, the filler, the preflight checks, the OCR step, the container files |
+| **B** | Agent core | The validators, the parsers, the language policy, the planner, the state machine, the product facts |
+| **C** | Interface and voice | The React application, the form viewer, the audio path, the speech providers, the WebSocket layer |
 
-Person A is the strongest coder. Person A starts first.
-Person C owns the submission. Person C stops all code work at 18:00 on 30 November.
+Person A has the highest risk. Person A starts first.
+Person B writes the most files. Person B needs little from the other persons.
+Person C owns the integration test. Person C runs the fresh-clone test in each block from Block 3.
 
 ---
 
@@ -145,7 +151,7 @@ Person B owns this shape. Person C sends and reads it.
 
 ### 5.5 WebSocket events
 
-Person C reads these events. Person B sends them.
+Person C owns the WebSocket layer. Person B gives the turn result to it.
 The event names must not change.
 
 `partial_transcript`, `final_transcript`, `language_change`, `agent_text`,
@@ -169,14 +175,14 @@ Your part decides if the project works. Start now.
 
 | ID | Task | Done test |
 |---|---|---|
-| A1.1 | Write `docker-compose.yml`, the backend `Dockerfile` and `nginx.conf`. Use port 8080. | A fresh clone starts with one command. |
-| A1.2 | Write `backend/app/main.py` with `/api/health` and `/api/status`. | The browser shows JSON at both paths. |
-| A1.3 | Write `.env.example`. Make every variable optional. | The application starts with no `.env` file. |
-| A1.4 | Write the contracts in section 5 as Pydantic models in `backend/app/forms/models.py`. | `pytest` imports the models with no error. |
-| A1.5 | Make the mock form pack in section 5.1. Generate the 1-page PDF with ReportLab. | Person B and Person C can read the pack. |
+| A1.1 | Make the mock form pack in section 5.1. Generate the 1-page PDF with ReportLab. | Person B and Person C can read the pack. |
+| A1.2 | Write the contracts of section 5 as Pydantic models in `backend/app/forms/models.py`. | `pytest` imports the models with no error. |
+| A1.3 | Write `docker-compose.yml`, the backend `Dockerfile` and `nginx.conf`. Use port 8080. | A fresh clone starts with one command. |
+| A1.4 | Write `backend/app/main.py` with `/api/health` and `/api/status`. | The browser shows JSON at both paths. |
+| A1.5 | Write `.env.example`. Make every variable optional. | The application starts with no `.env` file. |
 | A1.6 | Tell the team that the contracts are ready. | The team freezes section 5. |
 
-**A1.5 is urgent. Person B and Person C wait for it. Do it before A1.4.**
+**A1.1 is urgent. Person B and Person C wait for it. Do it first.**
 
 ### Block 2 — 29 November, morning (4 hours)
 
@@ -197,30 +203,40 @@ Your part decides if the project works. Start now.
 |---|---|---|
 | A3.1 | Write `backend/app/forms/preflight.py`. Use the check list in PLAN.md section 7. | A missing value blocks the download. |
 | A3.2 | Add a text width check. Use the real font metrics. | A long name fails the check before the render step. |
-| A3.3 | Leave each signature box and each photo box empty. Add a reason. | The filled PDF has no mark in a signature box. |
+| A3.3 | Leave each signature box and each photo box empty. Add a reason for each one. | The filled PDF has no mark in a signature box. |
 | A3.4 | Write the cover sheet page. Show each value in Gujarati and English. | The cover sheet lists each value and each signature place. |
-| A3.5 | Write `backend/app/forms/source.py`. Try the live URL for 2 seconds. Then use the local file. | The application starts with no network. |
+| A3.5 | Write `POST /api/sessions/{id}/render`. Return the PDF bytes. | The browser downloads the file. |
 
 ### Block 4 — 29 November, evening (3 hours)
 
 | ID | Task | Done test |
 |---|---|---|
-| A4.1 | Make the DA-1 form pack. This form is short. | A filled DA-1 PDF opens. |
-| A4.2 | Make the Form 15G pack. | A filled 15G PDF opens. |
-| A4.3 | Join the PDFs of one session into one file. | One download gives all three forms. |
+| A4.1 | Write `backend/app/forms/source.py`. Try the live URL for 2 seconds. Then use the local file. | The application starts with no network. |
+| A4.2 | Add the SHA-256 check to the live fetch. Report which source the application used. | The interface shows "live" or "bundled". |
+| A4.3 | Make the DA-1 form pack. This form is short. | A filled DA-1 PDF opens. |
+| A4.4 | Make the Form 15G pack. | A filled 15G PDF opens. |
 
 ### Block 5 — 30 November, morning (4 hours)
 
 | ID | Task | Done test |
 |---|---|---|
-| A5.1 | Add the OCR reader. Use the vision model when a key exists. | A document photo gives field values. |
-| A5.2 | Add the sample document fixture for the keyless path. | The pre-fill step works with no key. |
-| A5.3 | Delete each uploaded image after the OCR step. | No image file stays on the disk. |
-| A5.4 | Help Person B and Person C with defects. | No high defect stays open. |
+| A5.1 | Join the PDFs of one session into one file. Put the cover sheet first. | One download gives all the forms. |
+| A5.2 | Write `ocr/document_reader.py`. Use the vision model when a key exists. | A document photo gives field values. |
+| A5.3 | Add the sample document fixture for the keyless path. | The pre-fill step works with no key. |
+| A5.4 | Delete each uploaded image after the OCR step. Mask the Aadhaar number first. | No image file stays on the disk. |
+
+### Block 6 — 30 November, afternoon (5 hours)
+
+| ID | Task | Done test |
+|---|---|---|
+| A6.1 | Make the second bank pack. Use Bank of Baroda. | A filled BoB PDF opens. |
+| A6.2 | Add the "fields to verify" list to each pack README. | Each pack names its unchecked fields. |
+| A6.3 | Fix each defect in your area. | No high defect stays open. |
+| A6.4 | Help Person C with the integration test. | The fresh-clone test passes. |
 
 ---
 
-## 7 Work order — Person B (Agent logic and data)
+## 7 Work order — Person B (Agent core)
 
 You write the most files. Most of your work needs no other person.
 Start with the validators. They need nothing from Person A.
@@ -233,6 +249,7 @@ Start with the validators. They need nothing from Person A.
 | B1.2 | Write a unit test for each validator. Test a good value and a bad value. | Each test file has a minimum of 4 cases. |
 | B1.3 | Write the Gujarati digit map and the Devanagari digit map. | `"૧૫૦૦૦૦"` gives `150000`. |
 | B1.4 | Write the amount parsers for `gu`, `hi` and `en`. Use the examples in PLAN.md section 8. | `"દોઢ લાખ"` gives `150000`. `"ढाई लाख"` gives `250000`. |
+| B1.5 | Write the mobile number parser. Remove the spaces, the `+91` prefix and the `0` prefix. | A spoken group of digits gives 10 digits. |
 
 ### Block 2 — 29 November, morning (4 hours)
 
@@ -241,8 +258,9 @@ Start with the validators. They need nothing from Person A.
 | B2.1 | Write `language/translit.py`. Change a Gujarati name to Latin capitals. | `"રમેશભાઈ પટેલ"` gives `"RAMESHBHAI PATEL"`. |
 | B2.2 | Write `language/detect.py`. Use the Unicode block of the text. | Gujarati text gives `gu-IN`. Devanagari text gives `hi-IN`. |
 | B2.3 | Write `language/session_language.py`. Use the policy in PLAN.md section 6A. | A number alone does not change the language. |
-| B2.4 | Write `agent/planner.py`. Read `services.json`. Return the required field list. | The demo service returns 4 fields and not 6. |
-| B2.5 | Write `agent/state_machine.py`. Use the states in PLAN.md section 6. | The machine asks the next empty required field. |
+| B2.4 | Add the short-answer guard. A name, a digit or "ok" is not a language signal. | A Latin name does not change the language. |
+| B2.5 | Write `agent/planner.py`. Read `services.json`. Return the required field list. | The demo service returns 4 fields and not 6. |
+| B2.6 | Write `agent/state_machine.py`. Use the states in PLAN.md section 6. | The machine asks the next empty required field. |
 
 ### Block 3 — 29 November, afternoon (4 hours)
 
@@ -250,35 +268,48 @@ Start with the validators. They need nothing from Person A.
 |---|---|---|
 | B3.1 | Write `agent/orchestrator.py`. Do one turn. Return the shape in section 5.4. | A typed answer fills one field. |
 | B3.2 | Add the rule-based extraction. Use the field type to choose a parser. | A typed date fills a `date` field with no model call. |
-| B3.3 | Add the global intents: correction, repeat, help, stop and language change. | "ના, મોબાઇલ નંબર ખોટો છે" moves to the mobile field. |
-| B3.4 | Add the digit-by-digit confirmation for `mobile_in`, `aadhaar` and `pan`. | The agent speaks each digit and waits for a yes. |
-| B3.5 | Write `services.json` and `rules.json` for the SBI form. | The minor rule adds the guardian section. |
+| B3.3 | Add the yes and no reader for Gujarati, Hindi and English. | "હા", "हाँ" and "yes" all give yes. |
+| B3.4 | Add the global intents: correction, repeat, help and stop. | "ના, મોબાઇલ નંબર ખોટો છે" moves to the mobile field. |
+| B3.5 | Add the language change intent. | "हिंदी में बोलो" changes the language and keeps it. |
+| B3.6 | Add the digit-by-digit confirmation for `mobile_in`, `aadhaar` and `pan`. | The agent speaks each digit and waits for a yes. |
+| B3.7 | Add the retry limit. After 2 bad answers, offer the text box. | The third failure offers typed input. |
 
 ### Block 4 — 29 November, evening (3 hours)
 
 | ID | Task | Done test |
 |---|---|---|
-| B4.1 | Write the three product packs. Read the bank pages. Put the date in each fact. | Each fact has a `source_url` and an `as_of` date. |
-| B4.2 | Write `products/facts.py`. Add the staleness check. | A pack older than 30 days gives a warning flag. |
-| B4.3 | Add the `EXPLAIN_PRODUCT` state. Speak the interest, the balance rule and the card fee. | The agent speaks three facts, each with its date. |
-| B4.4 | Add the `ASK_PRODUCT_FACT` global intent. Return to the same field after the answer. | "વ્યાજ કેટલું?" answers, and the same field comes back. |
-| B4.5 | Map each card variant to its form field. | A card choice ticks the correct box. |
+| B4.1 | Write `services.json` and `rules.json` for the SBI form. | The service needs 22 fields and skips 25. |
+| B4.2 | Add the minor rule. An age under 18 adds the guardian section. | A 2016 date of birth adds the guardian fields. |
+| B4.3 | Add the nominee rules. Allow one nominee only. A minor nominee needs an appointee. | A second nominee gets a refusal and the reason. |
+| B4.4 | Add the read-back step. Read one section at a time. | The agent reads each section and asks for a change. |
+| B4.5 | Add the confirm step. Store the confirmation, its time and its transcript. | The audit log holds the confirmation text. |
 
 ### Block 5 — 30 November, morning (4 hours)
 
 | ID | Task | Done test |
 |---|---|---|
-| B5.1 | Write the provider router. Read the chain from the environment. Skip a provider with no key. | `/api/status` shows the active provider of each capability. |
-| B5.2 | Add the Sarvam client and the OpenAI client for STT and TTS. | With a key, the audio path works. With no key, the application still runs. |
-| B5.3 | Write the i18n strings for `gu`, `hi` and `en`. | No reply mixes two languages. |
-| B5.4 | Add the audit log. Store each confirmation with its time and its transcript. | The log shows the confirmation text. |
+| B5.1 | Write the three product packs. Read the bank pages. Put a date in each fact. | Each fact has a `source_url` and an `as_of` date. |
+| B5.2 | Write `products/facts.py`. Add the staleness check at 30 days and 90 days. | An old pack gives a warning flag. |
+| B5.3 | Add the `EXPLAIN_PRODUCT` state. Speak the interest, the balance rule and the card fee. | The agent speaks three facts, each with its date. |
+| B5.4 | Add the `ASK_PRODUCT_FACT` intent. Return to the same field after the answer. | "વ્યાજ કેટલું?" answers, and the same field comes back. |
+| B5.5 | Map each card variant to its form field. | A card choice ticks the correct box. |
+| B5.6 | Add the refusal to advise. Give the facts of two products side by side. | "કયું સારું?" gives facts and the refusal line. |
+
+### Block 6 — 30 November, afternoon (5 hours)
+
+| ID | Task | Done test |
+|---|---|---|
+| B6.1 | Write the LLM path with OpenAI function calling. Use it for intent and extraction. | With a key, the model path works. With no key, the rule path works. |
+| B6.2 | Keep the state machine in control. The model must not choose the next field. | A test proves that the field order does not change with the model. |
+| B6.3 | Save the session state after each turn. | A page reload continues the same session. |
+| B6.4 | Write the i18n strings for `gu`, `hi` and `en`. | No reply mixes two languages. |
+| B6.5 | Fix each defect in your area. | No high defect stays open. |
 
 ---
 
-## 8 Work order — Person C (Interface, voice and delivery)
+## 8 Work order — Person C (Interface and voice)
 
-You own the submission. Your last block is not code.
-Start with the interface shell. Use the mock form pack from Person A.
+You own the audio path and the integration test. Use the mock form pack from Person A.
 
 ### Block 1 — 28 November, evening (3 hours)
 
@@ -298,45 +329,52 @@ Start with the interface shell. Use the mock form pack from Person A.
 | C2.2 | Write `FormViewer.tsx`. Show the PDF page with pdf.js. | The mock form PDF shows in the browser. |
 | C2.3 | Put a value layer on top of the PDF. Use the field map positions. | A value shows inside its box on the screen. |
 | C2.4 | Add the fill animation. Move the highlight to the current field. | A new value animates into its box. |
-| C2.5 | Add the progress bar. Show "filled of required". | The bar shows 5 of 22. |
+| C2.5 | Add the progress bar. Show the filled count and the required count. | The bar shows 5 of 22. |
+| C2.6 | Add the text input box. Send the text to `/api/sessions/{id}/turn`. | A typed answer fills a field on the screen. |
 
 ### Block 3 — 29 November, afternoon (4 hours)
 
 | ID | Task | Done test |
 |---|---|---|
-| C3.1 | Add the text input box. Send the text to `/api/sessions/{id}/turn`. | A typed answer fills a field on the screen. |
-| C3.2 | Write `audio/browserSpeech.ts`. Use the browser speech engine. | Gujarati speech gives text in Chrome. |
-| C3.3 | Add the push-to-talk button. Make it the default. | The button records while the user holds it. |
-| C3.4 | Add the speech output with the browser engine. Stop the sound when the user speaks. | The sound stops at once. |
-| C3.5 | Write the Review page and the Success page. Add the PDF download button. | The user downloads the filled PDF. |
+| C3.1 | Write `audio/recorder.ts`. Capture the microphone. Make 16 kHz PCM16 blocks. | The browser console shows the audio blocks. |
+| C3.2 | Write `audio/browserSpeech.ts`. Use the browser speech engine for the keyless path. | Gujarati speech gives text in Chrome. |
+| C3.3 | Add the push-to-talk button. Make it the default. Add a VAD switch. | The button records while the user holds it. |
+| C3.4 | Write `audio/player.ts`. Play the speech output. Stop the sound when the user speaks. | The sound stops at once. |
+| C3.5 | Write the WebSocket endpoint `ws/voice.py`. Send the events of section 5.5. | The interface shows a transcript and a reply. |
+| C3.6 | **Run the fresh-clone test.** Use one command on a clean folder. | The main screen opens at `http://localhost:8080`. |
 
 ### Block 4 — 29 November, evening (3 hours)
 
 | ID | Task | Done test |
 |---|---|---|
-| C4.1 | Add the product facts card. Show the as-of date and the source link. | Each fact shows its date. |
-| C4.2 | Add the staleness badge. Use an amber colour. | An old pack shows the badge. |
-| C4.3 | Add the card variant chips. Show the fee and the daily limit. | A chip click sets the field. |
-| C4.4 | Write the Admin page. Show the provider log and the times. | The page lists each call and its provider. |
+| C4.1 | Write the Review page. Show the full form. Allow a tap to change a field. | A tap opens the field for a change. |
+| C4.2 | Write the Success page. Add the PDF download button. | The user downloads the filled PDF. |
+| C4.3 | Add the language badge. Show the current language. Allow a tap to change it. | The badge changes with the language. |
+| C4.4 | Add the "live" or "bundled" chip for the form source. | The chip names the source. |
+| C4.5 | Run the fresh-clone test again. | The test passes. |
 
 ### Block 5 — 30 November, morning (4 hours)
 
 | ID | Task | Done test |
 |---|---|---|
-| C5.1 | **Test a fresh clone on a different computer.** Use one command. | The main screen opens at `http://localhost:8080`. |
-| C5.2 | Fix each defect that the test finds. Ask Person A or Person B for help. | The test passes two times. |
-| C5.3 | Make the screenshots for the README. | The README shows the main screen and the filled PDF. |
+| C5.1 | Write the provider router for speech. Read the chain from the environment. | `/api/status` shows the active speech provider. |
+| C5.2 | Add the Sarvam client for STT and TTS. | With a key, the Sarvam path works. |
+| C5.3 | Add the OpenAI client for STT and TTS. Use it when Sarvam fails. | A forced Sarvam failure moves to OpenAI. |
+| C5.4 | Log the time of each stage: `stt_ms`, `detect_ms`, `llm_ms` and `tts_ms`. | The log shows four times for each turn. |
+| C5.5 | Write `DocCapture.tsx`. Use the rear camera on a telephone. | The camera opens on a telephone. |
 
-### Block 6 — 30 November, 13:00 to 18:00
+### Block 6 — 30 November, afternoon (5 hours)
 
 | ID | Task | Done test |
 |---|---|---|
-| C6.1 | Record the demo video. Use the shot list in PLAN.md section 14. | The video is 3 minutes or less. |
-| C6.2 | Write `docs/pitch-deck.md`. Use the four headings of the rules. | The deck answers each of the four points. |
-| C6.3 | Export the deck to PDF. | The PDF opens. |
-| C6.4 | Upload the video to YouTube. Set it to unlisted. | The link works in a private browser window. |
+| C6.1 | Add the product facts card. Show the as-of date and the source link. | Each fact shows its date. |
+| C6.2 | Add the staleness badge. Use an amber colour. | An old pack shows the badge. |
+| C6.3 | Add the card variant chips. Show the fee and the daily limit. | A chip click sets the field. |
+| C6.4 | Write the Admin page. Show the provider log, the times and the audit log. | The page lists each call and its provider. |
+| C6.5 | **Run the fresh-clone test on a different computer.** | The main screen opens with one command. |
+| C6.6 | Walk the full demo path two times. Write down each defect. | The full path works two times without help. |
 
-**Feature freeze is 18:00. After 18:00, change no code. Submit before 22:00.**
+**Code freeze is 20:00 on 30 November. After 20:00, change no code.**
 
 ---
 
@@ -349,16 +387,21 @@ One person owns each path. Do not change a path that another person owns.
 | `docker-compose.yml`, `Dockerfile`, `nginx.conf`, `.env.example` | A |
 | `backend/app/main.py`, `backend/app/config.py` | A |
 | `backend/app/forms/**`, `backend/app/form_packs/**` | A |
-| `backend/scripts/**` | A |
+| `backend/app/ocr/**`, `backend/scripts/**` | A |
+| `backend/app/api/forms.py`, `backend/app/api/status.py` | A |
 | `backend/app/agent/**` | B |
 | `backend/app/language/**`, `backend/app/validators/**` | B |
 | `backend/app/products/**`, `backend/app/product_packs/**` | B |
-| `backend/app/providers/**`, `backend/app/db/**` | B |
-| `backend/app/api/**` | B, but A owns `status.py` and `forms.py` |
-| `backend/tests/**` | the person who writes the code |
+| `backend/app/db/**` | B |
+| `backend/app/api/sessions.py`, `backend/app/api/products.py` | B |
+| `backend/app/ws/**`, `backend/app/providers/stt/**`, `backend/app/providers/tts/**` | C |
 | `frontend/**` | C |
-| `README.md`, `docs/**` | C |
+| `backend/tests/**` | the person who writes the code |
 | `PLAN.md` | nobody changes it after 28 November |
+
+Person B and Person C both touch the speech path.
+Person B gives the turn result. Person C moves the audio and the events.
+The border is the orchestrator function call. Person B owns it.
 
 ---
 
@@ -368,10 +411,10 @@ One person owns each path. Do not change a path that another person owns.
 |---|---|---|
 | 1 | 28 Nov, evening | The application starts. The contracts are frozen. The mock pack works. |
 | 2 | 29 Nov, morning | A real bank PDF fills correctly. The state machine runs. The form shows. |
-| 3 | 29 Nov, afternoon | A full application completes by typed text. The PDF downloads. |
-| 4 | 29 Nov, evening | Three forms work. The product facts work. Voice works. |
-| 5 | 30 Nov, morning | The fresh-clone test passes. The defects are closed. |
-| 6 | 30 Nov, 13:00–18:00 | The video, the deck and the README are ready. |
+| 3 | 29 Nov, afternoon | A full application completes by typed text. The audio path works. |
+| 4 | 29 Nov, evening | Three forms work. The read-back works. The download works. |
+| 5 | 30 Nov, morning | The speech providers work. The product packs are ready. The OCR step works. |
+| 6 | 30 Nov, afternoon | The product card works. The Admin page works. The full path works two times. |
 
 ### Sync point
 
@@ -385,8 +428,8 @@ If answer 3 is "no", stop all other work. Fix it first.
 
 ### Cut line
 
-The submission is valid after Block 3. Blocks 4, 5 and 6 add quality.
-If time runs out, submit the Block 3 state. Do not submit a broken state.
+The submission is valid after Block 4. Block 5 and Block 6 add quality.
+If time runs out, submit the Block 4 state. Do not submit a broken state.
 
 ---
 
@@ -400,12 +443,12 @@ A worker does mechanical work. A worker does not make a design decision.
 |---|---|---|
 | 1 | Validators and their unit tests | B |
 | 2 | Number parsers and the transliteration table | B |
-| 3 | `services.json` and `rules.json` authoring | A, B |
+| 3 | `services.json` and `rules.json` authoring from a written specification | A, B |
 | 4 | Product pack authoring from the bank pages | B |
 | 5 | React component files from a written specification | C |
-| 6 | The i18n string files for `gu`, `hi` and `en` | C |
-| 7 | README, deck text and video shot list | C |
-| 8 | Test fixtures and the fresh-clone check script | all |
+| 6 | The i18n string files for `gu`, `hi` and `en` | B, C |
+| 7 | Test fixtures and the fresh-clone check script | all |
+| 8 | The Admin page tables and the status panel | C |
 
 ### Rules for worker use
 
@@ -414,9 +457,10 @@ A worker does mechanical work. A worker does not make a design decision.
 3. Never give two workers the same file.
 4. Do not give a worker the state machine. A person writes it.
 5. Do not give a worker the field map. A person checks each field by hand.
-6. Read the output of a worker before you commit it.
+6. Do not give a worker a product fact to find. A person reads the bank page.
+7. Read the output of a worker before you commit it.
 
-Lanes 1, 2, 6 and 7 are safe for parallel work. The files do not touch.
+Lanes 1, 2, 6, 7 and 8 are safe for parallel work. The files do not touch.
 Lanes 3, 4 and 5 need a specification first. Write the specification, then start the worker.
 
 ---
@@ -428,7 +472,8 @@ Lanes 3, 4 and 5 need a specification first. Write the specification, then start
 | The SBI PDF has no text layer. The ingester fails. | A | Change the first form to DA-1 or 15G. Decide before 22:00 on 28 November. |
 | A value prints outside its box. | A | Fix the cell pitch. Then run A2.6 again. |
 | The fresh clone needs a second command. | C | Stop all other work. This rule ends the submission. |
-| Gujarati speech does not work in the browser. | C | Use the text input for the demo. Say this in the video. |
+| Gujarati speech does not work in the browser. | C | Use the text input for the demo. |
 | A product fact is wrong. | B | Remove the fact. The agent then says it does not know the fact. |
+| The model changes the field order. | B | Test B6.2 catches this. Keep the state machine in control. |
 | Two persons change one file. | all | Use the table in section 9. Ask the owner first. |
-| The video is longer than 3 minutes. | C | Cut the Admin page shot. Cut the second form shot. |
+| Block 6 does not finish. | all | The cut line is Block 4. Submit that state. |
