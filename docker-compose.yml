@@ -1,0 +1,71 @@
+# Bolo Seva: one command, one port.
+#
+#   docker compose up --build      then open http://localhost:8080
+#
+# Every variable is optional. Compose reads a local .env file for the
+# ${VAR:-} values if one exists; with no .env the app runs fully keyless.
+# The backend applies its own defaults to an empty value (app/config.py).
+
+name: bolo-seva
+
+services:
+  backend:
+    build: ./backend
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:8080}
+      PRIMARY_LANGUAGE: ${PRIMARY_LANGUAGE:-}
+      ALLOWED_LANGUAGES: ${ALLOWED_LANGUAGES:-}
+      SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+      SARVAM_STT_MODEL: ${SARVAM_STT_MODEL:-}
+      SARVAM_TTS_MODEL: ${SARVAM_TTS_MODEL:-}
+      SARVAM_TTS_SPEAKERS: ${SARVAM_TTS_SPEAKERS:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_STT_MODEL: ${OPENAI_STT_MODEL:-}
+      OPENAI_TTS_MODEL: ${OPENAI_TTS_MODEL:-}
+      OPENAI_TTS_VOICE: ${OPENAI_TTS_VOICE:-}
+      OPENAI_LLM_MODEL: ${OPENAI_LLM_MODEL:-}
+      OPENAI_VISION_MODEL: ${OPENAI_VISION_MODEL:-}
+      STT_CHAIN: ${STT_CHAIN:-}
+      TTS_CHAIN: ${TTS_CHAIN:-}
+      LLM_CHAIN: ${LLM_CHAIN:-}
+      OCR_CHAIN: ${OCR_CHAIN:-}
+      FORM_LIVE_FETCH: ${FORM_LIVE_FETCH:-}
+      FORM_FETCH_TIMEOUT_MS: ${FORM_FETCH_TIMEOUT_MS:-}
+      PRODUCT_FACTS_MAX_AGE_DAYS: ${PRODUCT_FACTS_MAX_AGE_DAYS:-}
+      PRODUCT_FACTS_HARD_AGE_DAYS: ${PRODUCT_FACTS_HARD_AGE_DAYS:-}
+      WHATSAPP_PROVIDER: ${WHATSAPP_PROVIDER:-}
+      META_WA_TOKEN: ${META_WA_TOKEN:-}
+      META_WA_PHONE_NUMBER_ID: ${META_WA_PHONE_NUMBER_ID:-}
+      EMAIL_PROVIDER: ${EMAIL_PROVIDER:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
+    expose:
+      - "8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    restart: unless-stopped
+    stop_grace_period: 15s
+
+  web:
+    build: ./nginx
+    ports:
+      - "8080:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    restart: unless-stopped

@@ -1,0 +1,237 @@
+%PDF-1.4
+%“Œ‹ž ReportLab Generated PDF document http://www.reportlab.com
+1 0 obj
+<<
+/F1 2 0 R /F2 3 0 R
+>>
+endobj
+2 0 obj
+<<
+/BaseFont /Helvetica /Encoding /WinAnsiEncoding /Name /F1 /Subtype /Type1 /Type /Font
+>>
+endobj
+3 0 obj
+<<
+/BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding /Name /F2 /Subtype /Type1 /Type /Font
+>>
+endobj
+4 0 obj
+<<
+/Contents 8 0 R /MediaBox [ 0 0 595.2756 841.8898 ] /Parent 7 0 R /Resources <<
+/Font 1 0 R /ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>> /Rotate 0 /Trans <<
+
+>> 
+  /Type /Page
+>>
+endobj
+5 0 obj
+<<
+/PageMode /UseNone /Pages 7 0 R /Type /Catalog
+>>
+endobj
+6 0 obj
+<<
+/Author (Bolo Seva) /CreationDate (D:20000101000000+00'00') /Creator (backend/scripts/make_mock_form.py) /Keywords () /ModDate (D:20000101000000+00'00') /Producer (ReportLab PDF Library - www.reportlab.com) 
+  /Subject (unspecified) /Title (Bolo Seva Demo Account Opening Form \(specimen\)) /Trapped /False
+>>
+endobj
+7 0 obj
+<<
+/Count 1 /Kids [ 4 0 R ] /Type /Pages
+>>
+endobj
+8 0 obj
+<<
+/Length 4107
+>>
+stream
+1 0 0 1 0 0 cm  BT /F1 12 Tf 14.4 TL ET
+q
+.92 .92 .92 rg
+BT /F2 90 Tf 108 TL ET
+.819152 .573576 -0.573576 .819152 297.6378 420.9449 cm
+BT 1 0 0 1 -235.035 0 Tm (SPECIMEN) Tj T* ET
+Q
+0 0 0 rg
+BT /F2 16 Tf 19.2 TL ET
+BT 1 0 0 1 50 790 Tm (BOLO SEVA DEMO BANK) Tj T* ET
+BT /F1 10 Tf 12 TL ET
+BT 1 0 0 1 50 773 Tm (Demo Account Opening Form  -  SPECIMEN, NOT A REAL BANK FORM) Tj T* ET
+1 w
+n 50 762 m 545.2756 762 l S
+BT /F1 8 Tf 9.6 TL ET
+BT 1 0 0 1 50 745 Tm (Fill in BLOCK CAPITALS. Write one character in each box.) Tj T* ET
+.7 w
+0 0 0 rg
+BT /F1 10 Tf 12 TL ET
+BT 1 0 0 1 50 685 Tm (Full Name) Tj T* ET
+.45 .45 .45 rg
+BT /F1 7 Tf 8.4 TL ET
+BT 1 0 0 1 50 675 Tm (\(in BLOCK CAPITALS\)) Tj T* ET
+0 0 0 rg
+n 200 680 14 18 re S
+n 214 680 14 18 re S
+n 228 680 14 18 re S
+n 242 680 14 18 re S
+n 256 680 14 18 re S
+n 270 680 14 18 re S
+n 284 680 14 18 re S
+n 298 680 14 18 re S
+n 312 680 14 18 re S
+n 326 680 14 18 re S
+n 340 680 14 18 re S
+n 354 680 14 18 re S
+n 368 680 14 18 re S
+n 382 680 14 18 re S
+n 396 680 14 18 re S
+n 410 680 14 18 re S
+n 424 680 14 18 re S
+n 438 680 14 18 re S
+n 452 680 14 18 re S
+n 466 680 14 18 re S
+n 480 680 14 18 re S
+n 494 680 14 18 re S
+n 508 680 14 18 re S
+n 522 680 14 18 re S
+0 0 0 rg
+BT /F1 10 Tf 12 TL ET
+BT 1 0 0 1 50 630 Tm (Date of Birth) Tj T* ET
+.45 .45 .45 rg
+BT /F1 7 Tf 8.4 TL ET
+BT 1 0 0 1 50 620 Tm (\(DD MM YYYY\)) Tj T* ET
+0 0 0 rg
+n 200 625 16 18 re S
+n 216 625 16 18 re S
+n 232 625 16 18 re S
+n 248 625 16 18 re S
+n 264 625 16 18 re S
+n 280 625 16 18 re S
+n 296 625 16 18 re S
+n 312 625 16 18 re S
+.45 .45 .45 rg
+BT /F1 6 Tf 7.2 TL ET
+BT 1 0 0 1 205.834 617 Tm (D) Tj T* ET
+BT 1 0 0 1 221.834 617 Tm (D) Tj T* ET
+BT 1 0 0 1 237.501 617 Tm (M) Tj T* ET
+BT 1 0 0 1 253.501 617 Tm (M) Tj T* ET
+BT 1 0 0 1 269.999 617 Tm (Y) Tj T* ET
+BT 1 0 0 1 285.999 617 Tm (Y) Tj T* ET
+BT 1 0 0 1 301.999 617 Tm (Y) Tj T* ET
+BT 1 0 0 1 317.999 617 Tm (Y) Tj T* ET
+0 0 0 rg
+0 0 0 rg
+BT /F1 10 Tf 12 TL ET
+BT 1 0 0 1 50 575 Tm (Gender) Tj T* ET
+BT /F1 10 Tf 12 TL ET
+n 200 573 12 12 re S
+BT 1 0 0 1 217 575 Tm (Male) Tj T* ET
+n 290 573 12 12 re S
+BT 1 0 0 1 307 575 Tm (Female) Tj T* ET
+n 390 573 12 12 re S
+BT 1 0 0 1 407 575 Tm (Third Gender) Tj T* ET
+0 0 0 rg
+BT /F1 10 Tf 12 TL ET
+BT 1 0 0 1 50 520 Tm (Mobile Number) Tj T* ET
+n 200 515 16 18 re S
+n 216 515 16 18 re S
+n 232 515 16 18 re S
+n 248 515 16 18 re S
+n 264 515 16 18 re S
+n 280 515 16 18 re S
+n 296 515 16 18 re S
+n 312 515 16 18 re S
+n 328 515 16 18 re S
+n 344 515 16 18 re S
+0 0 0 rg
+BT /F1 10 Tf 12 TL ET
+BT 1 0 0 1 50 465 Tm (PAN) Tj T* ET
+n 200 460 16 18 re S
+n 216 460 16 18 re S
+n 232 460 16 18 re S
+n 248 460 16 18 re S
+n 264 460 16 18 re S
+n 280 460 16 18 re S
+n 296 460 16 18 re S
+n 312 460 16 18 re S
+n 328 460 16 18 re S
+n 344 460 16 18 re S
+0 0 0 rg
+BT /F1 10 Tf 12 TL ET
+BT 1 0 0 1 50 410 Tm (Initial Deposit \(INR\)) Tj T* ET
+.45 .45 .45 rg
+BT /F1 7 Tf 8.4 TL ET
+BT 1 0 0 1 50 400 Tm (\(in figures\)) Tj T* ET
+0 0 0 rg
+n 200 405 200 18 re S
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 50 360 Tm (FOR MINORS ONLY) Tj T* ET
+0 0 0 rg
+BT /F1 10 Tf 12 TL ET
+BT 1 0 0 1 50 325 Tm (Guardian Name) Tj T* ET
+.45 .45 .45 rg
+BT /F1 7 Tf 8.4 TL ET
+BT 1 0 0 1 50 315 Tm (\(only if the applicant is under 18\)) Tj T* ET
+0 0 0 rg
+n 200 320 14 18 re S
+n 214 320 14 18 re S
+n 228 320 14 18 re S
+n 242 320 14 18 re S
+n 256 320 14 18 re S
+n 270 320 14 18 re S
+n 284 320 14 18 re S
+n 298 320 14 18 re S
+n 312 320 14 18 re S
+n 326 320 14 18 re S
+n 340 320 14 18 re S
+n 354 320 14 18 re S
+n 368 320 14 18 re S
+n 382 320 14 18 re S
+n 396 320 14 18 re S
+n 410 320 14 18 re S
+n 424 320 14 18 re S
+n 438 320 14 18 re S
+n 452 320 14 18 re S
+n 466 320 14 18 re S
+n 480 320 14 18 re S
+n 494 320 14 18 re S
+n 508 320 14 18 re S
+n 522 320 14 18 re S
+0 0 0 rg
+BT /F1 10 Tf 12 TL ET
+BT 1 0 0 1 50 200 Tm (Signature of Applicant) Tj T* ET
+n 200 170 200 60 re S
+.45 .45 .45 rg
+BT /F1 7 Tf 8.4 TL ET
+BT 1 0 0 1 204 174 Tm (Sign or put your thumb impression here) Tj T* ET
+0 0 0 rg
+.45 .45 .45 rg
+BT /F1 7 Tf 8.4 TL ET
+BT 1 0 0 1 50 40 Tm (Generated by Bolo Seva for development and tests. Fictional bank. Not affiliated with any bank.) Tj T* ET
+ 
+endstream
+endobj
+xref
+0 9
+0000000000 65535 f 
+0000000073 00000 n 
+0000000114 00000 n 
+0000000221 00000 n 
+0000000333 00000 n 
+0000000536 00000 n 
+0000000604 00000 n 
+0000000932 00000 n 
+0000000991 00000 n 
+trailer
+<<
+/ID 
+[<3cbe64373db7889268f01d2684ae1d72><3cbe64373db7889268f01d2684ae1d72>]
+% ReportLab generated PDF document -- digest (http://www.reportlab.com)
+
+/Info 6 0 R
+/Root 5 0 R
+/Size 9
+>>
+startxref
+5149
+%%EOF

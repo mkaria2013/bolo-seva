@@ -1,0 +1,17 @@
+{
+  "_note": "Fictional sample answers for mock_demo_form. Not a real person. The PAN is the documented fake value ABCDE1234F.",
+  "form_id": "mock_demo_form",
+  "service": "demo",
+  "values": {
+    "full_name": "RAMESHBHAI PATEL",
+    "dob": "1991-04-17",
+    "gender": "M",
+    "mobile": "9876543210",
+    "pan": "ABCDE1234F",
+    "amount": 150000
+  },
+  "minor_variant": {
+    "dob": "2016-06-01",
+    "guardian_name": "KANTIBHAI PATEL"
+  }
+}

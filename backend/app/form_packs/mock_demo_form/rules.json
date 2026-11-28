@@ -1,0 +1,7 @@
+{
+  "minor": {
+    "trigger": "age(dob) < 18",
+    "effects": ["require:guardian_name", "say:minor_account_explain"],
+    "note": "An applicant under 18 needs a guardian. Person B owns the meaning of the trigger and the effect verbs."
+  }
+}

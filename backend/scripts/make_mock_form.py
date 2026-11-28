@@ -1,0 +1,201 @@
+"""Generate the PDF of the mock form pack from its field map.
+
+The field map is the source of truth. This script draws each box at the
+position that fieldmap.json gives. Thus the PDF and the map always agree.
+
+Usage, from the ``backend`` directory:
+
+    python scripts/make_mock_form.py            # write form.pdf, update source.json
+    python scripts/make_mock_form.py --check    # exit 1 if form.pdf is out of date
+
+The output is reproducible: ReportLab runs in invariant mode, so the same
+field map and the same ReportLab version give the same bytes.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import io
+import json
+import sys
+from pathlib import Path
+
+from reportlab.lib.colors import Color, black
+from reportlab.lib.pagesizes import A4
+from reportlab.pdfgen.canvas import Canvas
+
+BACKEND_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(BACKEND_DIR))
+
+from app.forms.models import (  # noqa: E402
+    CheckboxGroupPlacement,
+    CombPlacement,
+    FieldDef,
+    FieldMap,
+    LinePlacement,
+    RegionPlacement,
+)
+
+PACK_DIR = BACKEND_DIR / "app" / "form_packs" / "mock_demo_form"
+LABEL_X = 50
+GREY = Color(0.45, 0.45, 0.45)
+WATERMARK = Color(0.92, 0.92, 0.92)
+
+# Small help text under a label, as on a real bank form.
+HINTS = {
+    "full_name": "(in BLOCK CAPITALS)",
+    "dob": "(DD MM YYYY)",
+    "amount": "(in figures)",
+    "guardian_name": "(only if the applicant is under 18)",
+}
+SECTION_BEFORE = {"guardian_name": "FOR MINORS ONLY"}
+
+
+def _label(c: Canvas, field: FieldDef, y: float) -> None:
+    c.setFillColor(black)
+    c.setFont("Helvetica", 10)
+    c.drawString(LABEL_X, y, field.label.en)
+    hint = HINTS.get(field.id)
+    if hint:
+        c.setFillColor(GREY)
+        c.setFont("Helvetica", 7)
+        c.drawString(LABEL_X, y - 10, hint)
+        c.setFillColor(black)
+
+
+def _draw_field(c: Canvas, field: FieldDef) -> None:
+    p = field.placement
+    section = SECTION_BEFORE.get(field.id)
+
+    if isinstance(p, CombPlacement):
+        assert p.x is not None and p.y is not None
+        if section:
+            c.setFont("Helvetica-Bold", 10)
+            c.drawString(LABEL_X, p.y + p.height + 22, section)
+        _label(c, field, p.y + 5)
+        for i in range(p.cells):
+            c.rect(p.x + i * p.cell_width, p.y, p.cell_width, p.height)
+        if field.render.format == "DDMMYYYY":
+            c.setFillColor(GREY)
+            c.setFont("Helvetica", 6)
+            for i, ch in enumerate("DDMMYYYY"):
+                c.drawCentredString(p.x + (i + 0.5) * p.cell_width, p.y - 8, ch)
+            c.setFillColor(black)
+
+    elif isinstance(p, LinePlacement):
+        assert p.x is not None and p.y is not None
+        _label(c, field, p.y + 5)
+        c.rect(p.x, p.y, p.width, p.height)
+
+    elif isinstance(p, CheckboxGroupPlacement):
+        first = next(iter(p.options.values()))
+        assert first.y is not None
+        _label(c, field, first.y + 2)
+        c.setFont("Helvetica", 10)
+        for code, box in p.options.items():
+            assert box.x is not None and box.y is not None
+            c.rect(box.x, box.y, box.size, box.size)
+            option = (field.options or {})[code]
+            c.drawString(box.x + box.size + 5, box.y + 2, option.en)
+
+    elif isinstance(p, RegionPlacement):
+        assert p.x is not None and p.y is not None
+        _label(c, field, p.y + p.h / 2)
+        c.rect(p.x, p.y, p.w, p.h)
+        c.setFillColor(GREY)
+        c.setFont("Helvetica", 7)
+        c.drawString(p.x + 4, p.y + 4, "Sign or put your thumb impression here")
+        c.setFillColor(black)
+
+    else:  # an acroform placement has no drawing
+        raise ValueError(f"{field.id}: the mock form cannot draw {p.type!r}")
+
+
+def render(fieldmap: FieldMap) -> bytes:
+    buf = io.BytesIO()
+    c = Canvas(buf, pagesize=A4, invariant=1, pageCompression=0)
+    c.setTitle("Bolo Seva Demo Account Opening Form (specimen)")
+    c.setAuthor("Bolo Seva")
+    c.setCreator("backend/scripts/make_mock_form.py")
+    width, height = A4
+
+    # Watermark first, so the boxes draw on top of it.
+    c.saveState()
+    c.setFillColor(WATERMARK)
+    c.setFont("Helvetica-Bold", 90)
+    c.translate(width / 2, height / 2)
+    c.rotate(35)
+    c.drawCentredString(0, 0, "SPECIMEN")
+    c.restoreState()
+
+    c.setFillColor(black)
+    c.setFont("Helvetica-Bold", 16)
+    c.drawString(LABEL_X, 790, "BOLO SEVA DEMO BANK")
+    c.setFont("Helvetica", 10)
+    c.drawString(
+        LABEL_X, 773, "Demo Account Opening Form  -  SPECIMEN, NOT A REAL BANK FORM"
+    )
+    c.setLineWidth(1)
+    c.line(LABEL_X, 762, width - LABEL_X, 762)
+    c.setFont("Helvetica", 8)
+    c.drawString(
+        LABEL_X, 745, "Fill in BLOCK CAPITALS. Write one character in each box."
+    )
+
+    c.setLineWidth(0.7)
+    for field in fieldmap.fields:
+        _draw_field(c, field)
+
+    c.setFillColor(GREY)
+    c.setFont("Helvetica", 7)
+    c.drawString(
+        LABEL_X,
+        40,
+        "Generated by Bolo Seva for development and tests. "
+        "Fictional bank. Not affiliated with any bank.",
+    )
+    c.showPage()
+    c.save()
+    return buf.getvalue()
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--pack-dir", type=Path, default=PACK_DIR)
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="Do not write. Exit 1 if form.pdf or source.json is out of date.",
+    )
+    args = parser.parse_args(argv)
+    pack_dir: Path = args.pack_dir
+
+    fieldmap = FieldMap.model_validate_json(
+        (pack_dir / "fieldmap.json").read_text(encoding="utf-8")
+    )
+    pdf = render(fieldmap)
+    digest = hashlib.sha256(pdf).hexdigest()
+
+    source_path = pack_dir / "source.json"
+    source = json.loads(source_path.read_text(encoding="utf-8"))
+    pdf_path = pack_dir / "form.pdf"
+
+    if args.check:
+        current = pdf_path.read_bytes() if pdf_path.is_file() else b""
+        ok = current == pdf and source.get("sha256") == digest
+        print("up to date" if ok else "OUT OF DATE: run scripts/make_mock_form.py")
+        return 0 if ok else 1
+
+    pdf_path.write_bytes(pdf)
+    source["sha256"] = digest
+    source["pages"] = 1
+    source_path.write_text(
+        json.dumps(source, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    print(f"wrote {pdf_path} ({len(pdf)} bytes, sha256 {digest})")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

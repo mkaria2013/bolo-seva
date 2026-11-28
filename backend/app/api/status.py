@@ -1,0 +1,152 @@
+"""GET /api/health and GET /api/status.
+
+The status comes from the configuration only. It tells which provider each
+capability will try first. It does not call a provider. The provider router
+(task A5.1) adds the live health data later.
+
+A key value never goes into the response. Only "key set" or "key not set".
+"""
+
+from __future__ import annotations
+
+from fastapi import APIRouter, Request
+
+from app import APP_NAME, __version__
+from app.config import Settings
+from app.forms.models import (
+    CapabilityMode,
+    CapabilityName,
+    CapabilityStatus,
+    FormPackStatus,
+    HealthResponse,
+    ProviderReason,
+    ProviderState,
+    StatusResponse,
+)
+from app.forms.pack import PackRegistry
+
+router = APIRouter(tags=["status"])
+
+# Providers that need no key, for each capability.
+KEYLESS_PROVIDERS: dict[CapabilityName, set[str]] = {
+    CapabilityName.STT: {"browser", "mock"},
+    CapabilityName.TTS: {"browser", "mock"},
+    CapabilityName.LLM: {"rules"},
+    CapabilityName.OCR: {"fixture"},
+}
+
+
+def _key_state(settings: Settings, provider: str) -> ProviderReason | None:
+    """Return the key state of a keyed provider, or None for an unknown provider."""
+    keys = {"sarvam": settings.sarvam_api_key, "openai": settings.openai_api_key}
+    if provider not in keys:
+        return None
+    return ProviderReason.KEY_SET if keys[provider] else ProviderReason.KEY_NOT_SET
+
+
+def _provider(settings: Settings, cap: CapabilityName, name: str) -> ProviderState:
+    if name in KEYLESS_PROVIDERS[cap]:
+        return ProviderState(provider=name, ready=True, reason=ProviderReason.KEYLESS)
+    reason = _key_state(settings, name)
+    if reason is None:
+        return ProviderState(
+            provider=name, ready=False, reason=ProviderReason.UNKNOWN_PROVIDER
+        )
+    return ProviderState(
+        provider=name, ready=reason is ProviderReason.KEY_SET, reason=reason
+    )
+
+
+def _from_chain(states: list[ProviderState], cap: CapabilityName) -> CapabilityStatus:
+    active = next((s for s in states if s.ready), None)
+    if active is None:
+        mode = CapabilityMode.KEY_NOT_SET
+    elif active.reason is ProviderReason.KEY_SET:
+        mode = CapabilityMode.LOCAL_KEY
+    else:
+        mode = CapabilityMode.KEYLESS
+    return CapabilityStatus(
+        capability=cap,
+        active_provider=active.provider if active else None,
+        mode=mode,
+        chain=states,
+    )
+
+
+def _notify(cap: CapabilityName, provider: str, ready: bool) -> CapabilityStatus:
+    """WhatsApp and email have no keyless fallback. "mock" means: not sent."""
+    if provider == "mock":
+        state = ProviderState(provider="mock", ready=False, reason=ProviderReason.DISABLED)
+    elif ready:
+        state = ProviderState(provider=provider, ready=True, reason=ProviderReason.KEY_SET)
+    else:
+        state = ProviderState(
+            provider=provider, ready=False, reason=ProviderReason.KEY_NOT_SET
+        )
+    return CapabilityStatus(
+        capability=cap,
+        active_provider=provider if state.ready else None,
+        mode=CapabilityMode.LOCAL_KEY if state.ready else CapabilityMode.KEY_NOT_SET,
+        chain=[state],
+    )
+
+
+def build_status(settings: Settings, registry: PackRegistry) -> StatusResponse:
+    caps: list[CapabilityStatus] = []
+
+    # The live fetch (task A4.1, forms/source.py) does not exist yet. Until it
+    # does, report only the bundled copy, even when FORM_LIVE_FETCH is true.
+    form_chain = [ProviderState(provider="bundled", ready=True, reason=ProviderReason.KEYLESS)]
+    caps.append(_from_chain(form_chain, CapabilityName.FORM_SOURCE))
+
+    caps.append(
+        _from_chain(
+            [ProviderState(provider="bundled", ready=True, reason=ProviderReason.KEYLESS)],
+            CapabilityName.PRODUCT_FACTS,
+        )
+    )
+
+    chains = {
+        CapabilityName.STT: settings.stt_chain,
+        CapabilityName.TTS: settings.tts_chain,
+        CapabilityName.LLM: settings.llm_chain,
+        CapabilityName.OCR: settings.ocr_chain,
+    }
+    for cap, chain in chains.items():
+        caps.append(_from_chain([_provider(settings, cap, n) for n in chain], cap))
+
+    wa = settings.whatsapp_provider
+    caps.append(
+        _notify(
+            CapabilityName.WHATSAPP,
+            wa,
+            wa == "meta"
+            and bool(settings.meta_wa_token)
+            and bool(settings.meta_wa_phone_number_id),
+        )
+    )
+    em = settings.email_provider
+    caps.append(
+        _notify(CapabilityName.EMAIL, em, em == "smtp" and bool(settings.smtp_host))
+    )
+
+    return StatusResponse(
+        app=APP_NAME,
+        version=__version__,
+        keyless=all(c.mode is not CapabilityMode.LOCAL_KEY for c in caps),
+        capabilities=caps,
+        form_packs=FormPackStatus(
+            loaded=sorted(registry.packs), errors=list(registry.errors)
+        ),
+    )
+
+
+@router.get("/health", response_model=HealthResponse)
+def health() -> HealthResponse:
+    """Liveness. It answers when the process can serve a request."""
+    return HealthResponse()
+
+
+@router.get("/status", response_model=StatusResponse)
+def status(request: Request) -> StatusResponse:
+    return build_status(request.app.state.settings, request.app.state.packs)

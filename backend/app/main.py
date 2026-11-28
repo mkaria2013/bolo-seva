@@ -1,0 +1,107 @@
+"""FastAPI entry point.
+
+nginx serves the application on port 8080 and sends /api and /ws here.
+Everything is under /api, including the interactive docs at /api/docs.
+
+Error rule: every non-2xx response has the body
+``{"error": {"code": "...", "message": "...", "details": [...] | null}}``.
+"""
+
+from __future__ import annotations
+
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from http import HTTPStatus
+from pathlib import Path
+
+from fastapi import FastAPI, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+from app import APP_NAME, __version__
+from app.api import forms, status
+from app.config import Settings
+from app.forms.models import ApiError, ErrorResponse
+from app.forms.pack import PACKS_DIR, load_all
+
+log = logging.getLogger("app")
+
+ERROR_CODES = {
+    400: "bad_request",
+    404: "not_found",
+    405: "method_not_allowed",
+    409: "conflict",
+    413: "payload_too_large",
+    422: "validation_error",
+    429: "rate_limited",
+}
+
+
+def _error(status_code: int, code: str, message: str, details=None) -> JSONResponse:
+    body = ErrorResponse(error=ApiError(code=code, message=message, details=details))
+    return JSONResponse(status_code=status_code, content=body.model_dump(mode="json"))
+
+
+def _install_error_handlers(app: FastAPI) -> None:
+    @app.exception_handler(StarletteHTTPException)
+    async def http_error(_: Request, exc: StarletteHTTPException) -> JSONResponse:
+        code = ERROR_CODES.get(exc.status_code, "http_error")
+        message = exc.detail if isinstance(exc.detail, str) else HTTPStatus(exc.status_code).phrase
+        return _error(exc.status_code, code, message)
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:
+        # Drop the raw input from the details: it can hold an Aadhaar or a PAN.
+        details = [
+            {"loc": list(e.get("loc", ())), "msg": e.get("msg"), "type": e.get("type")}
+            for e in exc.errors()
+        ]
+        return _error(422, "validation_error", "The request is not valid.", jsonable_encoder(details))
+
+    @app.exception_handler(Exception)
+    async def unhandled(request: Request, exc: Exception) -> JSONResponse:
+        log.exception("Unhandled error on %s %s", request.method, request.url.path)
+        return _error(500, "internal_error", "Something went wrong on the server.")
+
+
+def create_app(settings: Settings | None = None, packs_dir: Path | None = None) -> FastAPI:
+    settings = settings or Settings.from_env()
+    logging.basicConfig(
+        level=getattr(logging, settings.log_level, logging.INFO),
+        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+    )
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        registry = load_all(packs_dir or PACKS_DIR)
+        app.state.packs = registry
+        log.info(
+            "%s %s started: %d form pack(s), %d pack error(s).",
+            APP_NAME,
+            __version__,
+            len(registry.packs),
+            len(registry.errors),
+        )
+        yield
+        log.info("%s stopped.", APP_NAME)
+
+    app = FastAPI(
+        title="Bolo Seva API",
+        version=__version__,
+        description="Gujarati-first voice agent that fills official bank forms.",
+        docs_url="/api/docs",
+        redoc_url=None,
+        openapi_url="/api/openapi.json",
+        lifespan=lifespan,
+    )
+    app.state.settings = settings
+    _install_error_handlers(app)
+    app.include_router(status.router, prefix="/api")
+    app.include_router(forms.router, prefix="/api")
+    return app
+
+
+app = create_app()
