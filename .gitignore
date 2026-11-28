@@ -1,0 +1,64 @@
+# --- secrets: never commit these ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets.json
+
+# --- reference material from the team (NOT committed, on purpose) ---
+# This folder holds bank PDFs we downloaded and, possibly, a photo/scan of a
+# REAL filled account-opening form. A filled AOF contains someone's Aadhaar,
+# PAN, address and signature. That must never reach a public repo.
+# Reviewed form packs live in backend/app/form_packs/ instead, and contain
+# only the blank official PDF plus our field map.
+reference/
+
+# --- generated output ---
+*.db
+*.sqlite
+*.sqlite3
+out/
+output/
+generated_pdfs/
+backend/app/static/
+filled_*.pdf
+
+# --- uploaded user documents (deleted after OCR, never committed) ---
+uploads/
+backend/uploads/
+
+# --- python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+
+# --- node / vite ---
+node_modules/
+dist/
+dist-ssr/
+.vite/
+*.local
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# --- editors / os ---
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+
+# --- claude code ---
+.claude/settings.local.json

@@ -1,0 +1,65 @@
+# gitleaks config for Bolo Seva
+#
+# Why: the hackathon rules require the app to run with NO keys, and any key we
+# use locally for voice quality must never reach the public repo. Run this
+# before every push, and ideally as a pre-commit hook (see docs/team-setup.md).
+#
+#   gitleaks detect --config .gitleaks.toml --redact
+#   gitleaks protect --staged --config .gitleaks.toml --redact
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "sarvam-api-key"
+description = "Sarvam AI API key"
+regex = '''(?i)sarvam[_-]?(api[_-]?)?key["'\s:=]+[a-zA-Z0-9_\-]{20,}'''
+tags = ["key", "sarvam"]
+
+[[rules]]
+id = "openai-api-key"
+description = "OpenAI API key"
+regex = '''sk-[a-zA-Z0-9_\-]{20,}'''
+tags = ["key", "openai"]
+
+[[rules]]
+id = "meta-whatsapp-token"
+description = "Meta WhatsApp Cloud API token"
+regex = '''EAA[a-zA-Z0-9]{60,}'''
+tags = ["key", "whatsapp"]
+
+[[rules]]
+id = "twilio-credentials"
+description = "Twilio account SID or auth token"
+regex = '''(?i)(AC[a-f0-9]{32}|twilio[_-]?auth[_-]?token["'\s:=]+[a-f0-9]{32})'''
+tags = ["key", "twilio"]
+
+# Aadhaar-shaped numbers must never be committed either. Our own fixtures use
+# clearly-fake values that fail the Verhoeff checksum; this catches real ones
+# pasted in by accident.
+[[rules]]
+id = "aadhaar-number"
+description = "Possible Aadhaar number (12 digits)"
+regex = '''\b[2-9][0-9]{3}[\s\-]?[0-9]{4}[\s\-]?[0-9]{4}\b'''
+tags = ["pii", "aadhaar"]
+
+[[rules]]
+id = "pan-number"
+description = "Possible PAN"
+regex = '''\b[A-Z]{5}[0-9]{4}[A-Z]\b'''
+tags = ["pii", "pan"]
+
+[allowlist]
+description = "Our own placeholders, docs and test fixtures"
+paths = [
+  '''\.env\.example$''',
+  '''\.gitleaks\.toml$''',
+  '''PLAN\.md$''',
+  '''docs/''',
+  '''backend/tests/fixtures/''',
+]
+regexes = [
+  '''sk-your-key-here''',
+  '''ABCDE1234F''',          # documented fake PAN used in examples
+  '''1234[\s\-]?5678[\s\-]?9012''',  # documented fake Aadhaar (fails Verhoeff)
+]

@@ -1,0 +1,27 @@
+# Normalise line endings. We're building on Windows and the app runs in Linux
+# containers: a shell script or Docker entrypoint committed with CRLF fails
+# inside the container with a confusing "no such file or directory".
+* text=auto eol=lf
+
+# Must stay LF or they break in the container
+*.sh        text eol=lf
+Dockerfile  text eol=lf
+*.yml       text eol=lf
+*.yaml      text eol=lf
+*.conf      text eol=lf
+
+# Windows-only files may keep CRLF
+*.ps1       text eol=crlf
+*.bat       text eol=crlf
+*.cmd       text eol=crlf
+
+# Binary — never touch, never diff
+*.pdf       binary
+*.png       binary
+*.jpg       binary
+*.jpeg      binary
+*.woff      binary
+*.woff2     binary
+*.ttf       binary
+*.mp3       binary
+*.wav       binary
