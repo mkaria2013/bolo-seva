@@ -6,7 +6,8 @@ costs, asks one question at a time, validates every answer, reads the whole form
 boxes your service needs. The signature stays yours. So does the branch visit.
 
 > 🚧 **Status: in development** (hackathon Round 2, submission 30 Nov 2026). The build plan is in
-> [PLAN.md](PLAN.md) — read that first. Teammates: [docs/team-setup.md](docs/team-setup.md).
+> [PLAN.md](PLAN.md) — read that first. Teammates: [docs/team-setup.md](docs/team-setup.md) and
+> your work order in [docs/work-orders.md](docs/work-orders.md).
 
 ---
 
