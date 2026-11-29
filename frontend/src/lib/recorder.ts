@@ -1,3 +1,4 @@
+import { createVad, rms } from "@/lib/vad";
 import { encodeWav, resample, SPEECH_RATE, toMono } from "@/lib/wav";
 
 /**
@@ -18,7 +19,12 @@ export interface Recording {
 export const canRecord = (): boolean =>
   typeof window !== "undefined" && !!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== "undefined" && window.isSecureContext;
 
-export async function startRecording(): Promise<Recording> {
+/**
+ * `onSilence` (C3.3): called once when the customer has finished speaking
+ * (see lib/vad.ts), with whether any speech was heard. Without it, the
+ * recording runs until stop() or cancel(), as push-to-talk.
+ */
+export async function startRecording(options: { onSilence?: (spoke: boolean) => void } = {}): Promise<Recording> {
   if (!canRecord()) throw "unsupported" as RecordError;
   let stream: MediaStream;
   try {
@@ -32,7 +38,35 @@ export async function startRecording(): Promise<Recording> {
   rec.ondataavailable = (e) => e.data.size > 0 && chunks.push(e.data);
   const started = performance.now();
   rec.start();
-  const release = () => stream.getTracks().forEach((t) => t.stop());
+  let watch: { timer: number; ctx: AudioContext } | null = null;
+  if (options.onSilence) {
+    try {
+      const ctx = new AudioContext();
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 1024;
+      ctx.createMediaStreamSource(stream).connect(analyser);
+      const block = new Float32Array(analyser.fftSize);
+      const vad = createVad();
+      const timer = window.setInterval(() => {
+        analyser.getFloatTimeDomainData(block);
+        if (vad.feed(rms(block), performance.now()) === "done") {
+          window.clearInterval(timer);
+          options.onSilence?.(vad.spoke);
+        }
+      }, 50);
+      watch = { timer, ctx };
+    } catch {
+      watch = null; // no analyser: the customer stops it by hand, as push-to-talk
+    }
+  }
+  const release = () => {
+    if (watch) {
+      window.clearInterval(watch.timer);
+      void watch.ctx.close();
+      watch = null;
+    }
+    stream.getTracks().forEach((t) => t.stop());
+  };
 
   return {
     cancel: () => {

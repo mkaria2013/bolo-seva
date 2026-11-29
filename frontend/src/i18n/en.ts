@@ -203,7 +203,7 @@ export const en = {
     exit: "Exit",
     filledOf: "{n} of {total} filled",
     customerConversation: "Customer · conversation",
-    holdToSpeak: "Hold and speak, or tap an answer",
+    holdToSpeak: "Tap once and speak, or tap an answer",
     listening: "Listening…",
     formOnItsWay: "Form on its way…",
     micUnsupported: "This browser cannot listen. Tap an answer instead.",

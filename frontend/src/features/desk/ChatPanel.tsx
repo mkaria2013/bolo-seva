@@ -146,6 +146,9 @@ function ChatCard({ msg, conv, form }: { msg: Message; conv: ConversationState; 
 
 type MicProblem = "nosupport" | "denied" | "nospeech" | "fallback" | null;
 
+/** A press shorter than this is a tap: the mic keeps listening and stops by itself. */
+const TAP_MS = 350;
+
 /**
  * Real push-to-talk (live mode): the browser's speech engine (Chrome, Edge),
  * the keyless path of PLAN.md section 8. Hold to speak, release to send.
@@ -158,6 +161,7 @@ function useLiveMic(enabled: boolean, lang: LanguageCode, onFinal: (text: string
   const rec = useRef<Listener | null>(null);
   const last = useRef("");
   const done = useRef(true);
+  const downAt = useRef(0);
   const supported = canListen();
 
   const finish = (text: string, why: MicProblem = null) => {
@@ -174,6 +178,11 @@ function useLiveMic(enabled: boolean, lang: LanguageCode, onFinal: (text: string
   const start = (e: PointerEvent) => {
     if (!enabled) return;
     e.preventDefault();
+    if (rec.current) {
+      rec.current.stop(); // a second tap while listening: done now
+      return;
+    }
+    downAt.current = performance.now();
     if (!supported) {
       setProblem("nosupport");
       return;
@@ -198,7 +207,10 @@ function useLiveMic(enabled: boolean, lang: LanguageCode, onFinal: (text: string
       setProblem("nosupport");
     }
   };
-  const stop = () => rec.current?.stop();
+  // A quick tap keeps listening: the browser's engine ends by itself when the customer stops (C3.3).
+  const stop = () => {
+    if (performance.now() - downAt.current >= TAP_MS) rec.current?.stop();
+  };
   useEffect(() => () => rec.current?.abort(), []);
   return { can: enabled, listening, partial, problem, start, stop };
 }
@@ -215,6 +227,8 @@ function useServerMic(enabled: boolean, lang: LanguageCode, onFinal: (text: stri
   const [problem, setProblem] = useState<MicProblem>(null);
   const rec = useRef<Recording | null>(null);
   const released = useRef(false);
+  const tapped = useRef(false); // a quick tap: the silence detector ends the recording
+  const downAt = useRef(0);
 
   const send = (r: Recording) => {
     rec.current = null;
@@ -233,17 +247,35 @@ function useServerMic(enabled: boolean, lang: LanguageCode, onFinal: (text: stri
       .finally(() => setWorking(false));
   };
 
+  const onSilence = (spoke: boolean) => {
+    const r = rec.current;
+    if (!tapped.current || !r) return; // held: the customer decides when to stop
+    if (spoke) send(r);
+    else {
+      rec.current = null;
+      r.cancel();
+      setListening(false);
+      setProblem("nospeech");
+    }
+  };
+
   const start = (e: PointerEvent) => {
     if (!enabled || working) return;
     e.preventDefault();
+    if (rec.current) {
+      send(rec.current); // a second tap while listening: done now
+      return;
+    }
     stopSpeaking(); // barge-in
     setProblem(null);
     released.current = false;
+    tapped.current = false;
+    downAt.current = performance.now();
     setListening(true);
-    startRecording()
+    startRecording({ onSilence })
       .then((r) => {
         rec.current = r;
-        if (released.current) send(r); // a quick tap ended before the mic opened
+        if (released.current && !tapped.current) send(r); // released (held long) before the mic opened
       })
       .catch((err: RecordError) => {
         setListening(false);
@@ -251,7 +283,12 @@ function useServerMic(enabled: boolean, lang: LanguageCode, onFinal: (text: stri
       });
   };
   const stop = () => {
+    if (released.current) return;
     released.current = true;
+    if (performance.now() - downAt.current < TAP_MS) {
+      tapped.current = true; // tap and speak: it stops by itself (C3.3)
+      return;
+    }
     if (rec.current) send(rec.current);
   };
   useEffect(() => () => rec.current?.cancel(), []);

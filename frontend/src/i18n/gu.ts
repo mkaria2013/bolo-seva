@@ -204,7 +204,7 @@ export const gu: DeepPartial<Messages> = {
     exit: "બહાર નીકળો",
     filledOf: "{total} માંથી {n} ભર્યા",
     customerConversation: "ગ્રાહક · વાતચીત",
-    holdToSpeak: "દબાવી રાખો અને બોલો, અથવા જવાબ દબાવો",
+    holdToSpeak: "એક વાર દબાવો અને બોલો, અથવા જવાબ દબાવો",
     listening: "સાંભળું છું…",
     formOnItsWay: "ફોર્મ આવે છે…",
     micUnsupported: "આ બ્રાઉઝર સાંભળી શકતું નથી. જવાબ દબાવો.",

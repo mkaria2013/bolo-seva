@@ -25,7 +25,7 @@ export const hi: DeepPartial<Messages> = {
     title: "सहायक डेस्क", consentTitle: "शुरू करने से पहले", consent: "मैं सहमत हूँ: मेरी जानकारी सिर्फ़ इस फ़ॉर्म को भरने के लिए इस्तेमाल होगी। बोलो सेवा कभी OTP, पासवर्ड या बैंक लॉगिन नहीं माँगेगा, और फ़ॉर्म पर हस्ताक्षर मैं ख़ुद बैंक में करूँगा।", consentStart: "बातचीत शुरू करें", newConversation: "नई बातचीत · फ़ॉर्म अभी तय नहीं", fetching: "फ़ॉर्म ला रहे हैं…",
     explainEach: "हर खाना समझाएँ", explainEachHint: "हर खाना पूछने से पहले समझाएँ", largerText: "बड़े अक्षर", turn: "ग्राहक की ओर घुमाएँ",
     nextCustomer: "अगला ग्राहक", fullScreen: "पूरी स्क्रीन", fullScreenBlocked: "यहाँ पूरी स्क्रीन उपलब्ध नहीं है।", exit: "बाहर निकलें",
-    filledOf: "{total} में से {n} भरे", customerConversation: "ग्राहक · बातचीत", holdToSpeak: "दबाकर रखें और बोलें, या जवाब दबाएँ",
+    filledOf: "{total} में से {n} भरे", customerConversation: "ग्राहक · बातचीत", holdToSpeak: "एक बार दबाएँ और बोलें, या जवाब दबाएँ",
     listening: "सुन रहा हूँ…", formOnItsWay: "फ़ॉर्म आ रहा है…", micUnsupported: "यह ब्राउज़र सुन नहीं सकता। जवाब दबाएँ।",
     whatMeans: "इसका मतलब क्या है?", thisBox: "यह खाना: {label}", box: "खाना {n} / {total}", printedAs: "फ़ॉर्म पर ऐसे छपेगा",
     checkDigits: "हर अंक जाँचें", helperChanged: "आपके सहायक ने बदला", sayYesOnly: "सही हो तभी \"हाँ\" कहें।", yourDetails: "आपकी जानकारी",
