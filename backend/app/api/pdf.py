@@ -24,7 +24,7 @@ import logging
 from fastapi import APIRouter, HTTPException, Request, Response
 
 from app.agent import planner
-from app.agent.orchestrator import ConversationEngine
+from app.agent.orchestrator import ConversationEngine, SessionNotFound
 from app.forms import cover, filler, preflight
 from app.forms.models import ErrorResponse, Language
 from app.forms.pack import FormPack, PackRegistry
@@ -113,7 +113,7 @@ def render(session_id: str, request: Request) -> Response:
     engine = _engine(request)
     try:
         state = engine.get(session_id)
-    except KeyError:
+    except SessionNotFound:
         raise HTTPException(status_code=404, detail=f"No session {session_id!r}.") from None
 
     if not state.confirmed:
@@ -212,7 +212,7 @@ def check(session_id: str, request: Request) -> dict[str, object]:
     engine = _engine(request)
     try:
         state = engine.get(session_id)
-    except KeyError:
+    except SessionNotFound:
         raise HTTPException(status_code=404, detail=f"No session {session_id!r}.") from None
 
     if not state.form_id or not state.service_id:

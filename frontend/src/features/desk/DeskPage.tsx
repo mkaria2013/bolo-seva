@@ -109,7 +109,7 @@ function MoreMenu({ onFullScreen, onScan }: { onFullScreen: () => void; onScan: 
 export default function DeskPage() {
   const { m, fmt, pick, digits, code, setLang } = useI18n();
   const toast = useToast();
-  const { state: conv, busy, act, send, start, mode, setLanguage } = useDeskConversation();
+  const { state: conv, busy, act, send, start, mode, setLanguage, sessionRef } = useDeskConversation();
   // The latest state, for the development-only auto-play below.
   const latest = useRef({ conv, busy });
   latest.current = { conv, busy };
@@ -324,7 +324,7 @@ export default function DeskPage() {
         {/* Laptops: the guide is the third column, always visible next to the form. */}
         {formOpen && (
           <div className="slide-in-right hidden min-h-0 flex-col border-l border-line lg:flex">
-            <GuidePanel conv={conv} form={form} tab={tab} setTab={setTab} picked={picked} setPicked={setPicked} act={act} />
+            <GuidePanel conv={conv} sessionRef={sessionRef} form={form} tab={tab} setTab={setTab} picked={picked} setPicked={setPicked} act={act} />
           </div>
         )}
 
@@ -337,7 +337,7 @@ export default function DeskPage() {
                 <b className="font-display text-lg">{m.desk.panelTitle}</b>
                 <Button size="sm" icon="x" onClick={() => setPanel(false)}>{m.common.close}</Button>
               </div>
-              <GuidePanel conv={conv} form={form} tab={tab} setTab={setTab} picked={picked} setPicked={setPicked} act={act} />
+              <GuidePanel conv={conv} sessionRef={sessionRef} form={form} tab={tab} setTab={setTab} picked={picked} setPicked={setPicked} act={act} />
             </aside>
           </>
         )}

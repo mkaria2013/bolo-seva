@@ -96,6 +96,43 @@ async function postJson<T>(path: string, body: unknown, signal?: AbortSignal): P
   }
 }
 
+/**
+ * The filled PDF for a session: Person A's POST /api/sessions/{id}/render.
+ *
+ * The answer is a PDF, not JSON, so this does not go through fetchJson. A
+ * refusal still arrives as the project error body, so a blocked render tells
+ * the user why: no confirmation yet, a missing value, or a value too long for
+ * its box.
+ */
+async function renderPdf(id: string, signal?: AbortSignal): Promise<{ blob: Blob; filename: string }> {
+  const path = `/api/sessions/${encodeURIComponent(id)}/render`;
+  const t0 = performance.now();
+  const note = (status: number | "network", answered: boolean) =>
+    recordCall({ method: "POST", path, status, ms: Math.round(performance.now() - t0), by: answered ? "backend" : "none" });
+  let res: Response;
+  try {
+    res = await fetch(path, { method: "POST", headers: { Accept: "application/pdf" }, signal });
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") throw err;
+    note("network", false);
+    throw new ApiError(0, "network_error", "The server cannot be reached.");
+  }
+  note(res.status, true);
+  if (!res.ok) {
+    let body: { error?: ApiErrorBody } = {};
+    try {
+      body = await res.json();
+    } catch {
+      /* not JSON: fall through to the status text */
+    }
+    throw new ApiError(res.status, body.error?.code ?? "http_error", body.error?.message ?? res.statusText);
+  }
+  // The server names the file in Content-Disposition. Fall back to a sane name.
+  const disposition = res.headers.get("content-disposition") ?? "";
+  const match = /filename="?([^";]+)"?/i.exec(disposition);
+  return { blob: await res.blob(), filename: match?.[1] ?? "bolo-seva-form.pdf" };
+}
+
 export const api = {
   status: (signal?: AbortSignal) => getJson<StatusResponse>("/api/status", signal),
   forms: (signal?: AbortSignal) => getJson<FormSummary[]>("/api/forms", signal, "forms/index.json"),
@@ -106,6 +143,8 @@ export const api = {
   setLanguage: (id: string, language: LanguageCode, signal?: AbortSignal) => postJson<unknown>(`/api/sessions/${encodeURIComponent(id)}/language`, { language }, signal),
   /** A session as the engine sees it. Aadhaar and PAN come back masked. */
   session: (id: string, signal?: AbortSignal) => getJson<SessionView>(`/api/sessions/${encodeURIComponent(id)}`, signal),
+  /** The filled PDF. It needs a backend, and a session the user has confirmed. */
+  renderPdf,
   /** The blank official PDF. The form viewer renders it with pdf.js. */
   formPdfUrl: (id: string) => (demoCopy ? `${DEMO_BASE}forms/${encodeURIComponent(id)}.pdf` : `/api/forms/${encodeURIComponent(id)}/pdf`),
 };

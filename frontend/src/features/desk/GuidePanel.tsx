@@ -1,6 +1,7 @@
-import { useState, type ReactNode } from "react";
+import { useState, type ReactNode, type MutableRefObject } from "react";
 
 import type { FormDetail } from "@/lib/contracts";
+import { api, ApiError } from "@/lib/api";
 import { cx } from "@/lib/cx";
 import { speak } from "@/lib/speech";
 import { combText } from "@/lib/overlay";
@@ -62,6 +63,51 @@ function FlowCard({ conv }: { conv: ConversationState }) {
   );
 }
 
+/**
+ * Fetch the filled PDF and hand it to the browser.
+ *
+ * Without a live session there is nothing to render, which is the demo path:
+ * say so instead of failing. A refusal from the server carries its reason,
+ * so the user learns that the form is not confirmed or a value does not fit.
+ */
+function DownloadButton({ sessionRef }: { sessionRef?: MutableRefObject<string | null> }) {
+  const { m } = useI18n();
+  const g = m.desk.guide;
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+
+  async function download() {
+    const id = sessionRef?.current;
+    if (!id) {
+      toast(g.downloadNeedsLive);
+      return;
+    }
+    setBusy(true);
+    try {
+      const { blob, filename } = await api.renderPdf(id);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      // Give the browser time to start the save before the blob goes away.
+      window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+    } catch (err) {
+      toast(err instanceof ApiError ? err.message : g.downloadFailed);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Button variant="primary" icon="download" disabled={busy} onClick={download}>
+      {busy ? g.downloading : g.download}
+    </Button>
+  );
+}
+
 function FactsCard({ conv }: { conv: ConversationState }) {
   const { m, code } = useI18n();
   const f = m.desk.facts;
@@ -81,9 +127,8 @@ function FactsCard({ conv }: { conv: ConversationState }) {
   );
 }
 
-function GuideTabView({ conv, form, picked, onFollow, act }: { conv: ConversationState; form: FormDetail | null; picked: string | null; onFollow: () => void; act: (a: Action) => void }) {
+function GuideTabView({ conv, form, picked, onFollow, act, sessionRef }: { conv: ConversationState; form: FormDetail | null; picked: string | null; onFollow: () => void; act: (a: Action) => void; sessionRef?: MutableRefObject<string | null> }) {
   const { m, pick, code, fmt, lang } = useI18n();
-  const toast = useToast();
   const g = m.desk.guide;
   if (isDone(conv)) {
     return (
@@ -91,7 +136,7 @@ function GuideTabView({ conv, form, picked, onFollow, act }: { conv: Conversatio
         <Card>
           <b>{g.nextSteps}</b>
           <ol className="grid list-decimal gap-1.5 pl-5">{g.steps.map((s) => <li key={s}>{s}</li>)}</ol>
-          <Button variant="primary" icon="download" onClick={() => toast(g.downloadSoon)}>{g.download}</Button>
+          <DownloadButton sessionRef={sessionRef} />
         </Card>
         <FactsCard conv={conv} />
       </>
@@ -242,7 +287,7 @@ function LogTabView({ conv }: { conv: ConversationState }) {
   );
 }
 
-export function GuidePanel({ conv, form, tab, setTab, picked, setPicked, act }: { conv: ConversationState; form: FormDetail | null; tab: GuideTab; setTab: (t: GuideTab) => void; picked: string | null; setPicked: (id: string | null) => void; act: (a: Action) => void }) {
+export function GuidePanel({ conv, form, tab, setTab, picked, setPicked, act, sessionRef }: { conv: ConversationState; form: FormDetail | null; tab: GuideTab; setTab: (t: GuideTab) => void; picked: string | null; setPicked: (id: string | null) => void; act: (a: Action) => void; sessionRef?: MutableRefObject<string | null> }) {
   const { m } = useI18n();
   return (
     <section aria-label={m.desk.title} className="flex h-full min-h-0 flex-1 flex-col bg-bg">
@@ -256,7 +301,7 @@ export function GuidePanel({ conv, form, tab, setTab, picked, setPicked, act }: 
         ]}
       />
       <div className="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto p-4">
-        {tab === "guide" && <GuideTabView conv={conv} form={form} picked={picked} onFollow={() => setPicked(null)} act={act} />}
+        {tab === "guide" && <GuideTabView sessionRef={sessionRef} conv={conv} form={form} picked={picked} onFollow={() => setPicked(null)} act={act} />}
         {tab === "fields" && <FieldsTabView conv={conv} form={form} onPick={(id) => { setPicked(id); setTab("guide"); }} act={act} />}
         {tab === "log" && <LogTabView conv={conv} />}
       </div>
