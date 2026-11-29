@@ -1,0 +1,11 @@
+{
+  "doc_type": "pan",
+  "readable": true,
+  "fields": {
+    "full_name": {"value": "SAMPLE NAME / નમૂનો", "confidence": 0.5},
+    "father_name": {"value": "SAMPLE FATHER / નમૂનો", "confidence": 0.5},
+    "dob": {"value": "1990-01-01", "confidence": 0.5},
+    "pan": {"value": "SAMPL0000X", "confidence": 0.5}
+  },
+  "issues": []
+}

@@ -4,3 +4,9 @@ uvicorn[standard]==0.34.0
 pydantic==2.11.3
 pypdf==5.4.0
 reportlab==4.4.0
+# Label and comb-cell detection for the ingester and anchored fields.
+pdfplumber==0.11.5
+# The document upload endpoint needs this for multipart parsing.
+python-multipart==0.0.20
+# Used only when a provider key is set. The app runs without it.
+httpx==0.28.1

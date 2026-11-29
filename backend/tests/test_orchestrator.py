@@ -15,8 +15,10 @@ TODAY = dt.date(2026, 11, 29)
 
 
 @pytest.fixture
-def engine() -> ConversationEngine:
-    return ConversationEngine(SessionStore(":memory:"), load_all(), today=lambda: TODAY)
+def engine(mock_packs) -> ConversationEngine:
+    return ConversationEngine(
+        SessionStore(":memory:"), load_all(mock_packs), today=lambda: TODAY
+    )
 
 
 def talk(engine: ConversationEngine, sid: str, *texts: str):

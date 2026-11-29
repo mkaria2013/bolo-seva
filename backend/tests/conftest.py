@@ -14,7 +14,25 @@ sys.path.insert(0, str(BACKEND_DIR))
 os.environ.setdefault("SESSION_DB_PATH", ":memory:")
 
 from app.config import Settings  # noqa: E402
+from app.forms.pack import PACKS_DIR  # noqa: E402
 from app.main import create_app  # noqa: E402
+
+
+ONLY_PACK = "mock_demo_form"
+
+
+@pytest.fixture(scope="session")
+def mock_packs(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """A packs directory with the specimen pack only.
+
+    The real bank pack makes the agent ask which bank first. That is correct,
+    and it is not what most tests measure, so they get one pack.
+    """
+    import shutil
+
+    root = tmp_path_factory.mktemp("form_packs")
+    shutil.copytree(PACKS_DIR / ONLY_PACK, root / ONLY_PACK)
+    return root
 
 
 @pytest.fixture
@@ -24,6 +42,6 @@ def keyless_settings() -> Settings:
 
 
 @pytest.fixture
-def client(keyless_settings: Settings) -> Iterator[TestClient]:
-    with TestClient(create_app(settings=keyless_settings)) as c:
+def client(keyless_settings: Settings, mock_packs: Path) -> Iterator[TestClient]:
+    with TestClient(create_app(settings=keyless_settings, packs_dir=mock_packs)) as c:
         yield c

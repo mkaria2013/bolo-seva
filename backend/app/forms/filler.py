@@ -1,0 +1,559 @@
+"""Put the canonical values on the official PDF. Task A2.5.
+
+The rule from PLAN.md section 7: we add a text layer and nothing else. We never
+restyle, re-flow, re-brand or watermark the bank's own page. A watermark is the
+fastest way to get a form rejected at the counter.
+
+How it works:
+
+1. Build one overlay page for each page of the source PDF, with ReportLab.
+2. Draw each value at its position from ``fieldmap.json``.
+3. Merge the overlays onto the source pages with pypdf.
+
+Coordinates are PDF points. The origin is the bottom-left of the page. For a
+box, ``(x, y)`` is its bottom-left corner.
+
+A field with ``render.leave_blank`` is never drawn (task A3.3). A signature, a
+thumb impression and a photo stay empty. The citizen signs the printed form.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import io
+import logging
+from dataclasses import dataclass, field as dataclass_field
+from typing import Literal, Mapping, Sequence
+
+from pypdf import PdfReader, PdfWriter
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfgen import canvas
+
+from app.forms import fonts
+from app.forms.models import (
+    AcroFormPlacement,
+    CheckboxGroupPlacement,
+    CombPlacement,
+    FieldDef,
+    FieldType,
+    FieldValue,
+    Language,
+    LinePlacement,
+    Positioned,
+    RegionPlacement,
+)
+from app.forms.pack import FormPack
+
+log = logging.getLogger("app.forms.filler")
+
+# The ratio of cap height to font size, for most fonts. We centre capitals in a
+# box with it. A bank form holds capitals, so this is the right measure.
+_CAP_RATIO = 0.70
+
+# A label phrase is at most this many words. The ingester uses the same cap.
+_MAX_ANCHOR_WORDS = 10
+# Words within this many points of each other sit on one line.
+_LINE_TOLERANCE = 3.0
+
+IssueKind = Literal[
+    "overflow",
+    "unknown_option",
+    "bad_date",
+    "anchor_not_found",
+    "anchor_unsupported",
+    "acroform_unsupported",
+    "no_position",
+    "unprintable",
+]
+
+
+@dataclass(frozen=True)
+class FillIssue:
+    """One problem with one field. ``preflight`` decides if it blocks."""
+
+    field_id: str
+    kind: IssueKind
+    detail: str
+
+
+@dataclass
+class FillResult:
+    pdf: bytes
+    filled: list[str] = dataclass_field(default_factory=list)
+    blank_by_design: list[str] = dataclass_field(default_factory=list)
+    issues: list[FillIssue] = dataclass_field(default_factory=list)
+
+    @property
+    def ok(self) -> bool:
+        return not self.issues
+
+
+# ---------------------------------------------------------------------------
+# 1. Turn a canonical value into the exact characters for the box
+# ---------------------------------------------------------------------------
+
+
+def _format_date(raw: str, layout: str | None) -> tuple[str | None, str | None]:
+    """ISO date to the layout the box wants. Return (text, error)."""
+    try:
+        day = dt.date.fromisoformat(raw)
+    except ValueError:
+        return None, f"not an ISO date: {raw!r}"
+    pattern = (layout or "DDMMYYYY").upper()
+    out = (
+        pattern.replace("DD", f"{day.day:02d}")
+        .replace("MM", f"{day.month:02d}")
+        .replace("YYYY", f"{day.year:04d}")
+        .replace("YY", f"{day.year % 100:02d}")
+    )
+    return out, None
+
+
+def _enum_text(field: FieldDef, code: str, language: Language) -> tuple[str | None, str | None]:
+    """An option code to its label. A form holds words, not our internal code."""
+    options = field.options or {}
+    label = options.get(code)
+    if label is None:
+        return None, f"{code!r} is not an option of {field.id}"
+    text = getattr(label, language.value.split("-")[0], None) or label.en
+    return text, None
+
+
+def format_value(
+    field: FieldDef, value: FieldValue, language: Language = Language.EN
+) -> tuple[str | None, FillIssue | None]:
+    """The characters to draw, or an issue. ``None`` text means draw nothing."""
+    if value is None or value == "":
+        return None, None
+
+    if field.type is FieldType.DATE and isinstance(value, str):
+        text, err = _format_date(value, field.render.format)
+        if err:
+            return None, FillIssue(field.id, "bad_date", err)
+    elif field.type is FieldType.ENUM and isinstance(value, str):
+        text, err = _enum_text(field, value, language)
+        if err:
+            return None, FillIssue(field.id, "unknown_option", err)
+    elif isinstance(value, bool):
+        # A yes or no box. The form holds a word, not "True".
+        text = "YES" if value else "NO"
+    elif isinstance(value, int):
+        text = str(value)
+    else:
+        text = str(value)
+
+    if text is None:
+        return None, None
+    text = text.strip()
+    if field.render.case == "upper":
+        text = text.upper()
+    return text, None
+
+
+# ---------------------------------------------------------------------------
+# 2. Find the position
+# ---------------------------------------------------------------------------
+
+
+def _anchor_index(pdf_bytes: bytes) -> dict[tuple[int, str, int], tuple[float, float, float, float]]:
+    """Map (page, label text, occurrence) to a box, for anchored placements.
+
+    An anchor survives a re-issue of the PDF, so PLAN.md prefers it. This needs
+    pdfplumber. Without pdfplumber, anchored fields report an issue and the
+    absolute fields still work.
+    """
+    try:
+        import pdfplumber  # imported here: the module is optional
+    except ImportError:
+        return {}
+
+    index: dict[tuple[int, str, int], tuple[float, float, float, float]] = {}
+    with pdfplumber.open(io.BytesIO(pdf_bytes)) as doc:
+        for page_no, page in enumerate(doc.pages, start=1):
+            height = float(page.height)
+            seen: dict[str, int] = {}
+            for line in _lines_of(page):
+                # A label is often several words, such as "Date of Birth". The
+                # ingester writes the whole phrase as the anchor, so index every
+                # run of words on a line, not single words only.
+                for start in range(len(line)):
+                    for length in range(1, _MAX_ANCHOR_WORDS + 1):
+                        run = line[start : start + length]
+                        if len(run) < length:
+                            break
+                        text = " ".join(str(w["text"]) for w in run).strip()
+                        if not text:
+                            continue
+                        seen[text] = seen.get(text, 0) + 1
+                        # pdfplumber measures from the top of the page. PDF
+                        # measures from the bottom. Convert once, here, so the
+                        # rest of this module uses one coordinate system.
+                        box = (
+                            min(float(w["x0"]) for w in run),
+                            height - max(float(w["bottom"]) for w in run),
+                            max(float(w["x1"]) for w in run),
+                            height - min(float(w["top"]) for w in run),
+                        )
+                        index.setdefault((page_no, text, seen[text]), box)
+    return index
+
+
+def _lines_of(page: object) -> list[list[dict[str, object]]]:
+    """Group the words of a page into lines, in reading order.
+
+    The ingester groups by baseline in the same way. Both sides must agree, or
+    an anchor stops matching.
+    """
+    words = page.extract_words(use_text_flow=False)  # type: ignore[attr-defined]
+    rows: dict[int, list[dict[str, object]]] = {}
+    for word in words:
+        key = int(round(float(word["top"]) / _LINE_TOLERANCE))
+        rows.setdefault(key, []).append(word)
+    return [
+        sorted(rows[key], key=lambda w: float(w["x0"])) for key in sorted(rows)
+    ]
+
+
+def _normalise(label: str) -> str:
+    """Loosen a label for a second try: case, spacing and edge punctuation."""
+    return " ".join(label.split()).strip(" :*.-–—()").casefold()
+
+
+def _origin(
+    placement: Positioned,
+    field_id: str,
+    page: int,
+    anchors: Mapping[tuple[int, str, int], tuple[float, float, float, float]],
+    have_plumber: bool,
+) -> tuple[tuple[float, float] | None, FillIssue | None]:
+    """The bottom-left corner of the box, from an anchor or an absolute x and y."""
+    if placement.x is not None and placement.y is not None:
+        return (placement.x + placement.dx, placement.y + placement.dy), None
+
+    anchor = placement.anchor
+    if anchor is None:
+        return None, FillIssue(field_id, "no_position", "no anchor and no absolute x or y")
+    if not have_plumber:
+        return None, FillIssue(
+            field_id,
+            "anchor_unsupported",
+            "an anchored field needs pdfplumber; install it or use absolute x and y",
+        )
+    box = anchors.get((page, anchor.text, anchor.occurrence))
+    if box is None:
+        # Try again without case and edge punctuation. A PDF often holds a
+        # colon or a stray glyph that the field map does not.
+        want = _normalise(anchor.text)
+        for (pg, text, occurrence), found in anchors.items():
+            if pg == page and occurrence == anchor.occurrence and _normalise(text) == want:
+                box = found
+                break
+    if box is None:
+        return None, FillIssue(
+            field_id,
+            "anchor_not_found",
+            f"label {anchor.text!r} occurrence {anchor.occurrence} is not on page {page}",
+        )
+    # dx and dy run from the label's bottom-left corner, which is the rule the
+    # ingester writes into strategy_notes. Both sides must use the same corner.
+    return (box[0] + placement.dx, box[1] + placement.dy), None
+
+
+# ---------------------------------------------------------------------------
+# 3. Measure and split
+# ---------------------------------------------------------------------------
+
+
+def font_name(field: FieldDef) -> str:
+    """The built-in font for a value. A value on a bank form is Latin."""
+    return fonts.MONO if field.render.font == "mono" else fonts.SANS
+
+
+def text_width(text: str, field: FieldDef) -> float:
+    """The width of this text in points."""
+    return pdfmetrics.stringWidth(text, font_name(field), field.render.size)
+
+
+def capacity(field: FieldDef) -> int | None:
+    """How many characters the box holds, or ``None`` when it is not countable."""
+    if isinstance(field.placement, CombPlacement):
+        cells = field.placement.cells
+        return min(cells, field.max_chars) if field.max_chars else cells
+    return field.max_chars
+
+
+def _split_for_boxes(text: str, fields: Sequence[FieldDef]) -> list[str]:
+    """Share text across a field and its ``wrap_to`` fields.
+
+    Split on a space where possible, because a bank clerk reads words. Split
+    inside a word only when one word is longer than the box.
+    """
+    parts: list[str] = []
+    rest = text
+    for index, fld in enumerate(fields):
+        if not rest:
+            parts.append("")
+            continue
+        last = index == len(fields) - 1
+        room = capacity(fld)
+        if room is None:
+            room = _chars_that_fit(rest, fld)
+        if last or len(rest) <= room:
+            parts.append(rest[:room])
+            rest = rest[room:]
+            continue
+        cut = rest.rfind(" ", 0, room + 1)
+        if cut <= 0:
+            cut = room
+        parts.append(rest[:cut].rstrip())
+        rest = rest[cut:].lstrip()
+    return parts
+
+
+def _chars_that_fit(text: str, field: FieldDef) -> int:
+    """How many characters fit a line box, by real font width."""
+    placement = field.placement
+    if not isinstance(placement, LinePlacement):
+        return len(text)
+    for cut in range(len(text), 0, -1):
+        if text_width(text[:cut], field) <= placement.width:
+            return cut
+    return 0
+
+
+# ---------------------------------------------------------------------------
+# 4. Draw
+# ---------------------------------------------------------------------------
+
+
+def _baseline(bottom: float, height: float, size: float) -> float:
+    """Centre capitals inside a box of this height."""
+    return bottom + (height - size * _CAP_RATIO) / 2.0
+
+
+def _draw_comb(c: canvas.Canvas, field: FieldDef, text: str, at: tuple[float, float]) -> None:
+    """One character in each cell. This is what a hand-filled form looks like."""
+    placement = field.placement
+    assert isinstance(placement, CombPlacement)
+    x, y = at
+    baseline = _baseline(y, placement.height, field.render.size)
+    c.setFont(font_name(field), field.render.size)
+    for index, ch in enumerate(text[: placement.cells]):
+        centre = x + (index + 0.5) * placement.cell_width
+        c.drawCentredString(centre, baseline, ch)
+
+
+def _draw_line(c: canvas.Canvas, field: FieldDef, text: str, at: tuple[float, float]) -> None:
+    placement = field.placement
+    assert isinstance(placement, LinePlacement)
+    x, y = at
+    baseline = _baseline(y, placement.height, field.render.size)
+    c.setFont(font_name(field), field.render.size)
+    align = field.render.align
+    if align == "center":
+        c.drawCentredString(x + placement.width / 2.0, baseline, text)
+    elif align == "right":
+        c.drawRightString(x + placement.width, baseline, text)
+    else:
+        c.drawString(x, baseline, text)
+
+
+def _draw_checkbox(
+    c: canvas.Canvas,
+    field: FieldDef,
+    code: str,
+    anchors: Mapping[tuple[int, str, int], tuple[float, float, float, float]],
+    have_plumber: bool,
+) -> FillIssue | None:
+    """Mark one box of the group. Leave every other box empty."""
+    placement = field.placement
+    assert isinstance(placement, CheckboxGroupPlacement)
+    option = placement.options.get(code)
+    if option is None:
+        return FillIssue(field.id, "unknown_option", f"{code!r} has no tick box")
+    at, issue = _origin(option, field.id, field.page, anchors, have_plumber)
+    if issue or at is None:
+        return issue
+    mark = field.render.mark or "X"
+    size = min(option.size * 0.85, field.render.size)
+    c.setFont(fonts.SANS_BOLD, size)
+    c.drawCentredString(
+        at[0] + option.size / 2.0,
+        _baseline(at[1], option.size, size),
+        mark,
+    )
+    return None
+
+
+# ---------------------------------------------------------------------------
+# 5. The public entry point
+# ---------------------------------------------------------------------------
+
+
+def fill(
+    pack: FormPack,
+    values: Mapping[str, FieldValue],
+    *,
+    language: Language = Language.EN,
+    pdf_bytes: bytes | None = None,
+) -> FillResult:
+    """Draw the values on the pack PDF and return the merged file.
+
+    ``values`` holds canonical values, keyed by field id. A field that is absent
+    from ``values`` stays empty. ``pdf_bytes`` overrides the bundled file, for
+    the live-fetch path.
+    """
+    fonts.ensure_fonts()
+    source = pdf_bytes if pdf_bytes is not None else pack.pdf_path.read_bytes()
+    reader = PdfReader(io.BytesIO(source))
+
+    try:
+        import pdfplumber  # noqa: F401
+
+        have_plumber = True
+    except ImportError:
+        have_plumber = False
+
+    needs_anchor = any(
+        isinstance(f.placement, Positioned) and f.placement.anchor is not None
+        for f in pack.fieldmap.fields
+    ) or any(
+        isinstance(f.placement, CheckboxGroupPlacement)
+        and any(o.anchor is not None for o in f.placement.options.values())
+        for f in pack.fieldmap.fields
+    )
+    anchors = _anchor_index(source) if (needs_anchor and have_plumber) else {}
+
+    result = FillResult(pdf=b"")
+    by_page: dict[int, list[FieldDef]] = {}
+    for fld in pack.fieldmap.fields:
+        if fld.render.leave_blank:
+            result.blank_by_design.append(fld.id)
+            continue
+        by_page.setdefault(fld.page, []).append(fld)
+
+    overlay = io.BytesIO()
+    c = canvas.Canvas(overlay)
+    for page_no, page in enumerate(reader.pages, start=1):
+        width = float(page.mediabox.width)
+        height = float(page.mediabox.height)
+        c.setPageSize((width, height))
+        c.setFillColorRGB(0, 0, 0)  # black ink, like a pen
+        for fld in by_page.get(page_no, []):
+            issue = _draw_field(c, fld, values, anchors, have_plumber, language, result)
+            if issue:
+                result.issues.append(issue)
+        c.showPage()
+    c.save()
+
+    overlay.seek(0)
+    stamp = PdfReader(overlay)
+    # Clone into the writer first. pypdf 7 removed merging onto a page that no
+    # writer owns, and this form works on pypdf 5 as well.
+    writer = PdfWriter(clone_from=io.BytesIO(source))
+    for index, page in enumerate(writer.pages):
+        if index < len(stamp.pages):
+            page.merge_page(stamp.pages[index], over=True)
+    out = io.BytesIO()
+    writer.write(out)
+    result.pdf = out.getvalue()
+    log.info(
+        "Filled %s: %d value(s), %d blank by design, %d issue(s).",
+        pack.form_id,
+        len(result.filled),
+        len(result.blank_by_design),
+        len(result.issues),
+    )
+    return result
+
+
+def _draw_field(
+    c: canvas.Canvas,
+    field: FieldDef,
+    values: Mapping[str, FieldValue],
+    anchors: Mapping[tuple[int, str, int], tuple[float, float, float, float]],
+    have_plumber: bool,
+    language: Language,
+    result: FillResult,
+) -> FillIssue | None:
+    """Draw one field. Return an issue, or ``None`` on success."""
+    placement = field.placement
+
+    if isinstance(placement, AcroFormPlacement):
+        return FillIssue(
+            field.id,
+            "acroform_unsupported",
+            "this build draws an overlay; convert the field map to comb or line",
+        )
+
+    raw = values.get(field.id)
+    if raw is None or raw == "":
+        return None
+
+    if isinstance(placement, CheckboxGroupPlacement):
+        issue = _draw_checkbox(c, field, str(raw), anchors, have_plumber)
+        if issue is None:
+            result.filled.append(field.id)
+        return issue
+
+    if isinstance(placement, RegionPlacement):
+        # A region with no leave_blank is an area for free text.
+        pass
+
+    text, issue = format_value(field, raw, language)
+    if issue:
+        return issue
+    if not text:
+        return None
+    if not fonts.can_draw(text):
+        return FillIssue(
+            field.id,
+            "unprintable",
+            "this server has no font for that script; the value needs Latin capitals",
+        )
+
+    at, issue = _origin(placement, field.id, field.page, anchors, have_plumber)
+    if issue or at is None:
+        return issue
+
+    room = capacity(field)
+    if room is not None and len(text) > room and not field.render.wrap_to:
+        return FillIssue(
+            field.id,
+            "overflow",
+            f"{len(text)} characters do not fit {room}; shorten it or add wrap_to",
+        )
+    if isinstance(placement, LinePlacement) and text_width(text, field) > placement.width:
+        if not field.render.wrap_to:
+            return FillIssue(
+                field.id,
+                "overflow",
+                f"the text is {text_width(text, field):.0f}pt wide and the box is "
+                f"{placement.width:.0f}pt",
+            )
+
+    if isinstance(placement, CombPlacement):
+        _draw_comb(c, field, text, at)
+    elif isinstance(placement, LinePlacement):
+        _draw_line(c, field, text, at)
+    elif isinstance(placement, RegionPlacement):
+        c.setFont(font_name(field), field.render.size)
+        c.drawString(at[0], _baseline(at[1], placement.h, field.render.size), text)
+    result.filled.append(field.id)
+    return None
+
+
+def plan_wrap(
+    pack: FormPack, field: FieldDef, text: str
+) -> dict[str, str]:
+    """Share a long value across a field and its ``wrap_to`` fields.
+
+    The caller writes the result into the value map before it calls ``fill``.
+    """
+    chain = [field]
+    for ref in field.render.wrap_to:
+        nxt = pack.fieldmap.get(ref)
+        if nxt is not None:
+            chain.append(nxt)
+    parts = _split_for_boxes(text, chain)
+    return {fld.id: part for fld, part in zip(chain, parts) if part}

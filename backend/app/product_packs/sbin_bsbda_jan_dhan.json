@@ -1,0 +1,76 @@
+{
+  "product_id": "sbin_bsbda_jan_dhan",
+  "bank_code": "SBIN",
+  "name": {
+    "gu": "બેઝિક બચત ખાતું (જન ધન)",
+    "hi": "बेसिक बचत खाता (जन धन)",
+    "en": "Basic Savings Account (Jan Dhan)"
+  },
+  "as_of": "2026-11-28",
+  "official_pages": [
+    "https://sbi.co.in/web/interest-rates/deposit-rates",
+    "https://sbi.co.in/web/personal-banking/accounts/saving-account"
+  ],
+  "verified": false,
+  "facts": [
+    {
+      "key": "interest_rate",
+      "value": {"rate_pa": 2.5, "effective_from": "2025-06-15"},
+      "say": {
+        "gu": "વ્યાજ વર્ષે ૨.૫૦ ટકા છે, ૨૮ નવેમ્બર ૨૦૨૬ મુજબ.",
+        "hi": "ब्याज साल का २.५० प्रतिशत है, २८ नवंबर २०२६ तक।",
+        "en": "Interest is 2.50% per year, as of 28 November 2026."
+      },
+      "source_url": "https://sbi.co.in/web/interest-rates/deposit-rates",
+      "as_of": "2026-11-28",
+      "confidence": "unconfirmed_official_page",
+      "verified": false
+    },
+    {
+      "key": "minimum_balance",
+      "value": {"required": false, "penalty": null},
+      "say": {
+        "gu": "ઓછામાં ઓછી રકમ રાખવાની જરૂર નથી, દંડ પણ નથી, ૨૮ નવેમ્બર ૨૦૨૬ મુજબ.",
+        "hi": "न्यूनतम बैलेंस रखना ज़रूरी नहीं, जुर्माना भी नहीं, २८ नवंबर २०२६ तक।",
+        "en": "No minimum balance and no penalty, as of 28 November 2026."
+      },
+      "source_url": "https://sbi.co.in/web/personal-banking/accounts/saving-account",
+      "as_of": "2026-11-28",
+      "confidence": "third_party",
+      "verified": false
+    },
+    {
+      "key": "debit_card",
+      "variants": [
+        {
+          "code": "RUPAY",
+          "label": {"gu": "રૂપે", "hi": "रुपे", "en": "RuPay"},
+          "gst_extra": true,
+          "say": {
+            "gu": "રૂપે કાર્ડ મળે છે; ફી મારી પાસે નથી, ૨૮ નવેમ્બર ૨૦૨૬ મુજબ.",
+            "hi": "रुपे कार्ड मिलता है; शुल्क मेरे पास नहीं है, २८ नवंबर २०२६ तक।",
+            "en": "A RuPay card is given; I have no fee data, as of 28 November 2026."
+          },
+          "form_field": "debit_card_variant",
+          "form_value": "RUPAY"
+        }
+      ],
+      "say": {
+        "gu": "રૂપે ડેબિટ કાર્ડ મળે છે, ૨૮ નવેમ્બર ૨૦૨૬ મુજબ.",
+        "hi": "रुपे डेबिट कार्ड मिलता है, २८ नवंबर २०२६ तक।",
+        "en": "A RuPay debit card is given, as of 28 November 2026."
+      },
+      "source_url": "https://sbi.co.in/web/personal-banking/accounts/saving-account",
+      "as_of": "2026-11-28",
+      "confidence": "third_party",
+      "verified": false
+    }
+  ],
+  "absent": ["cheque_book", "passbook", "digital", "nomination", "eligibility", "closure"],
+  "alternatives": ["sbin_savings_regular", "sbin_savings_minor"],
+  "disclaimer": {
+    "gu": "આ માહિતી {as_of} ની છે અને બેંક બદલી શકે છે. બેંકમાં ખાતરી કરી લેવી.",
+    "hi": "यह जानकारी {as_of} की है और बैंक इसे बदल सकता है। बैंक में पुष्टि कर लें।",
+    "en": "These terms are as of {as_of} and the bank may change them. Confirm at the branch."
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "product_id": "sbin_savings_minor",
+  "bank_code": "SBIN",
+  "name": {
+    "gu": "સગીર માટે બચત ખાતું",
+    "hi": "नाबालिग के लिए बचत खाता",
+    "en": "Savings Account for a Minor"
+  },
+  "as_of": "2026-11-28",
+  "official_pages": [
+    "https://sbi.co.in/web/personal-banking/accounts/saving-account"
+  ],
+  "verified": false,
+  "facts": [
+    {
+      "key": "operation",
+      "value": {"guardian_operated": true},
+      "say": {
+        "gu": "ખાતું વાલી ચલાવે છે, ૨૮ નવેમ્બર ૨૦૨૬ મુજબ.",
+        "hi": "खाता अभिभावक चलाते हैं, २८ नवंबर २०२६ तक।",
+        "en": "A guardian operates the account, as of 28 November 2026."
+      },
+      "source_url": "https://sbi.co.in/web/personal-banking/accounts/saving-account",
+      "as_of": "2026-11-28",
+      "confidence": "third_party",
+      "verified": false
+    },
+    {
+      "key": "eligibility",
+      "value": {"min_age": 0},
+      "say": {
+        "gu": "ઓછામાં ઓછી ઉંમર ૦ વર્ષ, ૨૮ નવેમ્બર ૨૦૨૬ મુજબ.",
+        "hi": "न्यूनतम उम्र ० साल, २८ नवंबर २०२६ तक।",
+        "en": "Minimum age is 0 years, as of 28 November 2026."
+      },
+      "source_url": "https://sbi.co.in/web/personal-banking/accounts/saving-account",
+      "as_of": "2026-11-28",
+      "confidence": "third_party",
+      "verified": false
+    },
+    {
+      "key": "cheque_book",
+      "value": {"available": false},
+      "say": {
+        "gu": "ચેકબુક મળતી નથી, ૨૮ નવેમ્બર ૨૦૨૬ મુજબ.",
+        "hi": "चेकबुक नहीं मिलती, २८ नवंबर २०२६ तक।",
+        "en": "No cheque book is given, as of 28 November 2026."
+      },
+      "source_url": "https://sbi.co.in/web/personal-banking/accounts/saving-account",
+      "as_of": "2026-11-28",
+      "confidence": "third_party",
+      "verified": false
+    },
+    {
+      "key": "international_card",
+      "value": {"available": false},
+      "say": {
+        "gu": "આંતરરાષ્ટ્રીય કાર્ડ મળતું નથી, ૨૮ નવેમ્બર ૨૦૨૬ મુજબ.",
+        "hi": "अंतरराष्ट्रीय कार्ड नहीं मिलता, २८ नवंबर २०२६ तक।",
+        "en": "No international card is given, as of 28 November 2026."
+      },
+      "source_url": "https://sbi.co.in/web/personal-banking/accounts/saving-account",
+      "as_of": "2026-11-28",
+      "confidence": "third_party",
+      "verified": false
+    }
+  ],
+  "absent": [
+    "interest_rate",
+    "minimum_balance",
+    "debit_card",
+    "nomination",
+    "passbook",
+    "digital",
+    "closure"
+  ],
+  "alternatives": ["sbin_savings_regular", "sbin_bsbda_jan_dhan"],
+  "disclaimer": {
+    "gu": "આ માહિતી {as_of} ની છે અને બેંક બદલી શકે છે. બેંકમાં ખાતરી કરી લેવી.",
+    "hi": "यह जानकारी {as_of} की है और बैंक इसे बदल सकता है। बैंक में पुष्टि कर लें।",
+    "en": "These terms are as of {as_of} and the bank may change them. Confirm at the branch."
+  }
+}

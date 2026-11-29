@@ -1,0 +1,25 @@
+{
+  "form_id": "bob_aof_individual",
+  "version": "2026-11",
+  "bank": {
+    "code": "BARB",
+    "name": {
+      "en": "Bank of Baroda",
+      "gu": "બેંક ઓફ બરોડા",
+      "hi": "बैंक ऑफ़ बड़ौदा"
+    }
+  },
+  "title": {
+    "en": "Account Opening Form for Individuals",
+    "gu": "વ્યક્તિગત ખાતું ખોલવાનું ફોર્મ",
+    "hi": "व्यक्तिगत खाता खोलने का फॉर्म"
+  },
+  "official_page": "https://bankofbaroda.bank.in/download-forms",
+  "pdf_url": "https://ifsc.bankofbaroda.in/-/media/project/bob/countrywebsites/IFSC/Uploader/AOF-Individual-Final.pdf",
+  "sha256": "6e0d0dd9ac9a3641dd211da9d2ef5a23a5cd820e02a81db9bc223586fc209c35",
+  "downloaded_at": "2026-11-30",
+  "pages": 20,
+  "verified": false,
+  "verification_note": "The PDF is the bank's own published file, unmodified. The field positions were auto-scanned and then curated by hand. Nobody has checked them against a branch copy. See README.md in this pack.",
+  "specimen": false
+}

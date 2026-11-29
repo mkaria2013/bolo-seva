@@ -1,0 +1,168 @@
+{
+  "product_id": "sbin_savings_regular",
+  "bank_code": "SBIN",
+  "name": {"gu": "સામાન્ય બચત ખાતું", "hi": "नियमित बचत खाता", "en": "Regular Savings Account"},
+  "as_of": "2026-11-28",
+  "official_pages": [
+    "https://sbi.co.in/web/interest-rates/deposit-rates",
+    "https://sbi.co.in/web/personal-banking/accounts/saving-account"
+  ],
+  "verified": false,
+  "facts": [
+    {
+      "key": "interest_rate",
+      "value": {"rate_pa": 2.5, "effective_from": "2025-06-15"},
+      "say": {
+        "gu": "વ્યાજ વર્ષે ૨.૫૦ ટકા છે, ૨૮ નવેમ્બર ૨૦૨૬ મુજબ.",
+        "hi": "ब्याज साल का २.५० प्रतिशत है, २८ नवंबर २०२६ तक।",
+        "en": "Interest is 2.50% per year, as of 28 November 2026."
+      },
+      "source_url": "https://sbi.co.in/web/interest-rates/deposit-rates",
+      "as_of": "2026-11-28",
+      "confidence": "unconfirmed_official_page",
+      "verified": false
+    },
+    {
+      "key": "minimum_balance",
+      "value": {
+        "required": false,
+        "penalty": null,
+        "waived_in": 2020,
+        "historic_note": "tiered 3000 metro/urban, 2000 semi-urban, 1000 rural before the 2020 waiver"
+      },
+      "say": {
+        "gu": "ઓછામાં ઓછી રકમ રાખવાની જરૂર નથી, દંડ પણ નથી, ૨૮ નવેમ્બર ૨૦૨૬ મુજબ.",
+        "hi": "न्यूनतम बैलेंस रखना ज़रूरी नहीं, जुर्माना भी नहीं, २८ नवंबर २०२६ तक।",
+        "en": "No minimum balance and no penalty, as of 28 November 2026."
+      },
+      "source_url": "https://sbi.co.in/web/personal-banking/accounts/saving-account",
+      "as_of": "2026-11-28",
+      "confidence": "third_party",
+      "verified": false
+    },
+    {
+      "key": "debit_card",
+      "variants": [
+        {
+          "code": "GLOBAL",
+          "label": {"gu": "ગ્લોબલ", "hi": "ग्लोबल", "en": "Global"},
+          "issuance_inr": 0,
+          "amc_inr": 125,
+          "gst_extra": true,
+          "atm_daily_max_inr": 40000,
+          "say": {
+            "gu": "ગ્લોબલ કાર્ડ વર્ષે ₹૧૨૫ વત્તા GST, ATM રોજ ₹૪૦,૦૦૦, ૨૮ નવેમ્બર ૨૦૨૬ મુજબ.",
+            "hi": "ग्लोबल कार्ड साल का ₹१२५ प्लस GST, ATM रोज़ ₹४०,०००, २८ नवंबर २०२६ तक।",
+            "en": "Global card: ₹125 plus GST yearly, ATM ₹40,000 daily, as of 28 November 2026."
+          },
+          "form_field": "debit_card_variant",
+          "form_value": "GLOBAL"
+        },
+        {
+          "code": "GOLD",
+          "label": {"gu": "ગોલ્ડ", "hi": "गोल्ड", "en": "Gold"},
+          "issuance_inr": 250,
+          "amc_inr": 250,
+          "gst_extra": true,
+          "atm_daily_max_inr": 40000,
+          "say": {
+            "gu": "ગોલ્ડ કાર્ડ વર્ષે ₹૨૫૦ વત્તા GST, ATM રોજ ₹૪૦,૦૦૦, ૨૮ નવેમ્બર ૨૦૨૬ મુજબ.",
+            "hi": "गोल्ड कार्ड साल का ₹२५० प्लस GST, ATM रोज़ ₹४०,०००, २८ नवंबर २०२६ तक।",
+            "en": "Gold card: ₹250 plus GST yearly, ATM ₹40,000 daily, as of 28 November 2026."
+          },
+          "form_field": "debit_card_variant",
+          "form_value": "GOLD"
+        },
+        {
+          "code": "PLATINUM",
+          "label": {"gu": "પ્લેટિનમ", "hi": "प्लैटिनम", "en": "Platinum"},
+          "issuance_inr": 499,
+          "amc_inr": 399,
+          "gst_extra": true,
+          "atm_daily_max_inr": 100000,
+          "say": {
+            "gu": "પ્લેટિનમ કાર્ડ વર્ષે ₹૩૯૯ વત્તા GST, ATM રોજ ₹૧,૦૦,૦૦૦, ૨૮ નવેમ્બર ૨૦૨૬ મુજબ.",
+            "hi": "प्लैटिनम कार्ड साल का ₹३९९ प्लस GST, ATM रोज़ ₹१,००,०००, २८ नवंबर २०२६ तक।",
+            "en": "Platinum card: ₹399 plus GST yearly, ATM ₹1,00,000 daily, as of 28 November 2026."
+          },
+          "form_field": "debit_card_variant",
+          "form_value": "PLATINUM"
+        },
+        {
+          "code": "MASTERCARD_WORLD",
+          "label": {"gu": "માસ્ટરકાર્ડ વર્લ્ડ", "hi": "मास्टरकार्ड वर्ल्ड", "en": "Mastercard World"},
+          "amc_inr": 800,
+          "gst_extra": true,
+          "atm_daily_max_inr": 200000,
+          "say": {
+            "gu": "માસ્ટરકાર્ડ વર્લ્ડ વર્ષે ₹૮૦૦ વત્તા GST, ATM રોજ ₹૨,૦૦,૦૦૦, ૨૮ નવેમ્બર ૨૦૨૬ મુજબ.",
+            "hi": "मास्टरकार्ड वर्ल्ड साल का ₹८०० प्लस GST, ATM रोज़ ₹२,००,०००, २८ नवंबर २०२६ तक।",
+            "en": "Mastercard World: ₹800 plus GST yearly, ATM ₹2,00,000 daily, as of 28 November 2026."
+          },
+          "form_field": "debit_card_variant",
+          "form_value": "MASTERCARD_WORLD"
+        },
+        {
+          "code": "MY_CARD",
+          "label": {"gu": "માય કાર્ડ", "hi": "माय कार्ड", "en": "My Card"},
+          "amc_inr": 175,
+          "gst_extra": true,
+          "note": {
+            "gu": "બીજા વર્ષથી",
+            "hi": "दूसरे साल से",
+            "en": "from the second year of issue"
+          },
+          "say": {
+            "gu": "માય કાર્ડ બીજા વર્ષથી વર્ષે ₹૧૭૫ વત્તા GST, ૨૮ નવેમ્બર ૨૦૨૬ મુજબ.",
+            "hi": "माय कार्ड दूसरे साल से साल का ₹१७५ प्लस GST, २८ नवंबर २०२६ तक।",
+            "en": "My Card: ₹175 plus GST yearly from year two, as of 28 November 2026."
+          },
+          "form_field": "debit_card_variant",
+          "form_value": "MY_CARD"
+        }
+      ],
+      "say": {
+        "gu": "ડેબિટ કાર્ડ પાંચ પ્રકારના છે, ૨૮ નવેમ્બર ૨૦૨૬ મુજબ.",
+        "hi": "डेबिट कार्ड पाँच प्रकार के हैं, २८ नवंबर २०२६ तक।",
+        "en": "Five debit card types exist, as of 28 November 2026."
+      },
+      "source_url": "https://sbi.co.in/web/personal-banking/cards",
+      "as_of": "2026-11-28",
+      "confidence": "official_page",
+      "verified": false
+    },
+    {
+      "key": "nomination",
+      "value": {"free": true, "one_nominee_only": true},
+      "say": {
+        "gu": "નોમિનેશન ફ્રી છે, ફક્ત એક જ નોમિની, ૨૮ નવેમ્બર ૨૦૨૬ મુજબ.",
+        "hi": "नामांकन मुफ़्त है, सिर्फ़ एक नामित व्यक्ति, २८ नवंबर २०२६ तक।",
+        "en": "Nomination is free, one nominee only, as of 28 November 2026."
+      },
+      "source_url": "https://sbi.co.in/web/personal-banking/accounts/saving-account",
+      "as_of": "2026-11-28",
+      "confidence": "third_party",
+      "verified": false
+    },
+    {
+      "key": "eligibility",
+      "value": {"min_age": 18},
+      "say": {
+        "gu": "ખાતું ખોલવા ઓછામાં ઓછી ઉંમર ૧૮ વર્ષ, ૨૮ નવેમ્બર ૨૦૨૬ મુજબ.",
+        "hi": "खाता खोलने की न्यूनतम उम्र १८ साल, २८ नवंबर २०२६ तक।",
+        "en": "Minimum age is 18 years, as of 28 November 2026."
+      },
+      "source_url": "https://sbi.co.in/web/personal-banking/accounts/saving-account",
+      "as_of": "2026-11-28",
+      "confidence": "third_party",
+      "verified": false
+    }
+  ],
+  "absent": ["cheque_book", "passbook", "digital", "closure"],
+  "alternatives": ["sbin_bsbda_jan_dhan", "sbin_savings_minor"],
+  "disclaimer": {
+    "gu": "આ માહિતી {as_of} ની છે અને બેંક બદલી શકે છે. બેંકમાં ખાતરી કરી લેવી.",
+    "hi": "यह जानकारी {as_of} की है और बैंक इसे बदल सकता है। बैंक में पुष्टि कर लें।",
+    "en": "These terms are as of {as_of} and the bank may change them. Confirm at the branch."
+  }
+}
