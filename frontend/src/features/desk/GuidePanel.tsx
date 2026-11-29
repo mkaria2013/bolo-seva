@@ -154,7 +154,7 @@ function GuideTabView({ conv, form, picked, onFollow, act, sessionRef }: { conv:
   );
 }
 
-function FieldsTabView({ conv, form, onPick, act }: { conv: ConversationState; form: FormDetail | null; onPick: (id: string) => void; act: (a: Action) => void }) {
+function FieldsTabView({ conv, form, onPick, act, send }: { conv: ConversationState; form: FormDetail | null; onPick: (id: string) => void; act: (a: Action) => void; send?: (text: string, source: "typed" | "voice") => void }) {
   const { m, pick } = useI18n();
   const toast = useToast();
   const [editing, setEditing] = useState<string | null>(null);
@@ -173,6 +173,8 @@ function FieldsTabView({ conv, form, onPick, act }: { conv: ConversationState; f
             const status = boxStatus(conv, f.id, form);
             const value = conv.pending?.field === f.id ? conv.pending.value : conv.values[f.id];
             const editable = conv.mode === "demo" && (REQUIRED as readonly string[]).includes(f.id) && conv.values[f.id] != null && !conv.pending && !isDone(conv);
+            // C4.1, live: "<box> બદલો" is a correction the engine understands; it asks the customer again.
+            const changeable = conv.mode === "live" && !!send && conv.values[f.id] != null && !conv.pending;
             return (
               <li key={f.id} className={cx("grid grid-cols-[28px_1fr_auto] items-center gap-x-3 gap-y-2 border-t border-line px-4 py-3 first:border-t-0", status === "now" && "bg-now-soft", status === "confirm" && "bg-warn-soft")}>
                 <span className={cx("grid h-6 w-6 place-items-center rounded-full text-xs font-bold", status === "ok" && "bg-ok-soft text-ok", status === "now" && "bg-now text-white", status === "confirm" && "bg-warn text-white", status === "todo" && "border border-dashed border-ink-3", ["skip", "cond", "sign"].includes(status) && "bg-surface-2 text-ink-3")}>{STATUS_MARK[status]}</span>
@@ -182,6 +184,19 @@ function FieldsTabView({ conv, form, onPick, act }: { conv: ConversationState; f
                 </div>
                 <span className="flex gap-1">
                   <button type="button" onClick={() => onPick(f.id)} aria-label={d.explain} className="grid h-9 w-9 place-items-center rounded-lg border border-line"><Icon name="info" size={16} /></button>
+                  {changeable && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        send?.(`${pick(f.label)} ${d.changeWord}`, "typed");
+                        toast(d.changeAsked);
+                      }}
+                      className="inline-flex h-9 items-center gap-1 rounded-lg border border-line px-2.5 text-sm"
+                    >
+                      <Icon name="edit" size={14} />
+                      {d.changeBox}
+                    </button>
+                  )}
                   {editable && editing !== f.id && (
                     <button type="button" onClick={() => { setEditing(f.id); setDraft(conv.values[f.id] ?? ""); }} className="inline-flex h-9 items-center gap-1 rounded-lg border border-line px-2.5 text-sm"><Icon name="edit" size={14} />{d.fix}</button>
                   )}
@@ -250,7 +265,7 @@ function LogTabView({ conv }: { conv: ConversationState }) {
   );
 }
 
-export function GuidePanel({ conv, form, tab, setTab, picked, setPicked, act, sessionRef }: { conv: ConversationState; form: FormDetail | null; tab: GuideTab; setTab: (t: GuideTab) => void; picked: string | null; setPicked: (id: string | null) => void; act: (a: Action) => void; sessionRef?: MutableRefObject<string | null> }) {
+export function GuidePanel({ conv, form, tab, setTab, picked, setPicked, act, sessionRef, send }: { conv: ConversationState; form: FormDetail | null; tab: GuideTab; setTab: (t: GuideTab) => void; picked: string | null; setPicked: (id: string | null) => void; act: (a: Action) => void; sessionRef?: MutableRefObject<string | null>; send?: (text: string, source: "typed" | "voice") => void }) {
   const { m } = useI18n();
   return (
     <section aria-label={m.desk.title} className="flex h-full min-h-0 flex-1 flex-col bg-bg">
@@ -265,7 +280,7 @@ export function GuidePanel({ conv, form, tab, setTab, picked, setPicked, act, se
       />
       <div className="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto p-4">
         {tab === "guide" && <GuideTabView sessionRef={sessionRef} conv={conv} form={form} picked={picked} onFollow={() => setPicked(null)} act={act} />}
-        {tab === "fields" && <FieldsTabView conv={conv} form={form} onPick={(id) => { setPicked(id); setTab("guide"); }} act={act} />}
+        {tab === "fields" && <FieldsTabView conv={conv} form={form} onPick={(id) => { setPicked(id); setTab("guide"); }} act={act} send={send} />}
         {tab === "log" && <LogTabView conv={conv} />}
       </div>
     </section>

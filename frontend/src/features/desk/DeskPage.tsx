@@ -342,7 +342,7 @@ export default function DeskPage() {
         {/* Laptops: the guide is the third column, always visible next to the form. */}
         {formOpen && (
           <div className="slide-in-right hidden min-h-0 flex-col border-l border-line lg:flex">
-            <GuidePanel conv={conv} sessionRef={sessionRef} form={form} tab={tab} setTab={setTab} picked={picked} setPicked={setPicked} act={act} />
+            <GuidePanel conv={conv} sessionRef={sessionRef} form={form} tab={tab} setTab={setTab} picked={picked} setPicked={setPicked} act={act} send={send} />
           </div>
         )}
 
@@ -355,7 +355,7 @@ export default function DeskPage() {
                 <b className="font-display text-lg">{m.desk.panelTitle}</b>
                 <Button size="sm" icon="x" onClick={() => setPanel(false)}>{m.common.close}</Button>
               </div>
-              <GuidePanel conv={conv} sessionRef={sessionRef} form={form} tab={tab} setTab={setTab} picked={picked} setPicked={setPicked} act={act} />
+              <GuidePanel conv={conv} sessionRef={sessionRef} form={form} tab={tab} setTab={setTab} picked={picked} setPicked={setPicked} act={act} send={send} />
             </aside>
           </>
         )}

@@ -50,7 +50,7 @@ export const hi: DeepPartial<Messages> = {
     fix: "सुधारें", askCustomer: "ग्राहक से पूछें", cancel: "रद्द", explain: "समझ", typeFor: "ग्राहक के लिए लिखें", type: "लिखें",
     typePlaceholder: "ग्राहक का जवाब (डेमो)", guardType: "सहायक लिख या सुधार सकता है; हर बदलाव ग्राहक की हाँ के बाद ही छपता है।",
     guardFinal: "अंतिम \"हाँ, फ़ॉर्म बनाओ\" सिर्फ़ ग्राहक कह सकता है।", mobileDigits: "मोबाइल नंबर में 10 अंक होते हैं।",
-    askedToConfirm: "ग्राहक की बातचीत में पुष्टि माँगी गई है।", readyNext: "अगले ग्राहक के लिए तैयार", demoPath: "डेमो एक ही रास्ता चलता है। चमकता जवाब चुनें।",
+    askedToConfirm: "ग्राहक की बातचीत में पुष्टि माँगी गई है।", changeBox: "बदलें", changeWord: "बदलो", changeAsked: "अब एजेंट ग्राहक से यह खाना फिर पूछेगा।", readyNext: "अगले ग्राहक के लिए तैयार", demoPath: "डेमो एक ही रास्ता चलता है। चमकता जवाब चुनें।",
     who: { customer: "ग्राहक", helper: "सहायक", agent: "बोलो सेवा" }, sections: { chat: "बातचीत", form: "फ़ॉर्म", guide: "समझ" },
   },
   modern: {
