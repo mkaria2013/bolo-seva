@@ -15,6 +15,7 @@ import sqlite3
 import threading
 from pathlib import Path
 
+from app.db import seal
 from app.db.models import SessionState
 
 log = logging.getLogger(__name__)
@@ -54,6 +55,9 @@ class SessionStore:
                 (session.session_id, session.model_dump_json(), session.updated_at.isoformat()),
             )
             self._db.commit()
+        saved = seal.saved_in_request.get()
+        if saved is not None:  # sealed sessions are on: the response carries this one
+            saved.append(session)
 
     def get(self, session_id: str) -> SessionState | None:
         with self._lock:

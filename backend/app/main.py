@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from http import HTTPStatus
@@ -26,6 +27,7 @@ from app import APP_NAME, __version__
 from app.agent import orchestrator
 from app.api import documents, forms, pdf, products, sessions, speech, status
 from app.config import Settings
+from app.db import seal
 from app.db.store import DEFAULT_DB_PATH, SessionStore
 from app.forms.models import ApiError, ErrorResponse
 from app.forms.pack import PACKS_DIR, load_all
@@ -135,6 +137,9 @@ def create_app(
     )
     app.state.settings = settings
     _install_error_handlers(app)
+    seal_key = seal.secret()
+    if seal_key is not None:
+        _install_sealed_sessions(app, seal_key)
     app.include_router(status.router, prefix="/api")
     app.include_router(forms.router, prefix="/api")
     app.include_router(sessions.router, prefix="/api")
@@ -145,6 +150,37 @@ def create_app(
     # nginx proxies /ws straight to here, so this router takes no prefix.
     app.include_router(voice.router)
     return app
+
+
+
+_SESSION_PATH = re.compile(r"^/api/sessions/([^/]+)")
+
+
+def _install_sealed_sessions(app: FastAPI, key: bytes) -> None:
+    """Serverless hosting: any copy of the app can serve any session (see app/db/seal.py)."""
+    log.info("Sealed sessions are on: the browser carries each session.")
+
+    @app.middleware("http")
+    async def sealed_sessions(request: Request, call_next):  # type: ignore[no-untyped-def]
+        match = _SESSION_PATH.match(request.url.path)
+        token = request.headers.get(seal.HEADER)
+        engine = getattr(request.app.state, "engine", None)
+        if match and token and engine is not None:
+            carried = seal.unseal(token, key, match.group(1))
+            if carried is not None:
+                here = engine.store.get(carried.session_id)
+                # Restore when this copy has never seen the session, or has an older turn of it.
+                if here is None or (here.turns, here.updated_at) < (carried.turns, carried.updated_at):
+                    engine.store.save(carried)
+        saved: list = []
+        reset = seal.saved_in_request.set(saved)
+        try:
+            response = await call_next(request)
+        finally:
+            seal.saved_in_request.reset(reset)
+        if saved:
+            response.headers[seal.HEADER] = seal.seal(saved[-1], key)
+        return response
 
 
 app = create_app()

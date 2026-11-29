@@ -2,6 +2,7 @@ import type {
   ApiErrorBody, CreateSessionRequest, FormDetail, FormSummary, LanguageCode, SessionCreated, SessionView, StatusResponse, TurnRequest, TurnResponse,
 } from "@/lib/contracts";
 import { recordCall } from "@/lib/callLog";
+import { sealedFetch } from "@/lib/sealedSession";
 
 /** An error from the API, carrying the backend's {"error": {code, message}} body. */
 export class ApiError extends Error {
@@ -40,7 +41,7 @@ async function fetchJson<T>(path: string, signal?: AbortSignal, body?: unknown):
     recordCall({ method, path, status, ms: Math.round(performance.now() - t0), by: answered ? by : "none" });
   let res: Response;
   try {
-    res = await fetch(
+    res = await sealedFetch(
       path,
       body === undefined
         ? { headers: { Accept: "application/json" }, signal }
@@ -110,7 +111,7 @@ async function renderPdf(sessionId: string, signal?: AbortSignal): Promise<Rende
   const t0 = performance.now();
   let res: Response;
   try {
-    res = await fetch(path, { method: "POST", headers: { Accept: "application/pdf, application/json", "Content-Type": "application/json" }, body: "{}", signal });
+    res = await sealedFetch(path, { method: "POST", headers: { Accept: "application/pdf, application/json", "Content-Type": "application/json" }, body: "{}", signal });
   } catch (err) {
     if (err instanceof DOMException && err.name === "AbortError") throw err;
     recordCall({ method: "POST", path, status: "network", ms: Math.round(performance.now() - t0), by: "none" });
@@ -146,7 +147,7 @@ async function speechToText(wav: Blob, language: LanguageCode, signal?: AbortSig
   const t0 = performance.now();
   let res: Response;
   try {
-    res = await fetch(path, { method: "POST", body: form, signal });
+    res = await sealedFetch(path, { method: "POST", body: form, signal });
   } catch (err) {
     if (err instanceof DOMException && err.name === "AbortError") throw err;
     recordCall({ method: "POST", path, status: "network", ms: Math.round(performance.now() - t0), by: "none" });
@@ -167,7 +168,7 @@ async function textToSpeech(text: string, language: LanguageCode, signal?: Abort
   const t0 = performance.now();
   let res: Response;
   try {
-    res = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, language }), signal });
+    res = await sealedFetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, language }), signal });
   } catch (err) {
     if (err instanceof DOMException && err.name === "AbortError") throw err;
     recordCall({ method: "POST", path, status: "network", ms: Math.round(performance.now() - t0), by: "none" });
