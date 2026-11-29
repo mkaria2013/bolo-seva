@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import sys
 from collections.abc import Iterator
 from pathlib import Path
@@ -9,6 +10,8 @@ from fastapi.testclient import TestClient
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BACKEND_DIR))
+# Sessions stay in RAM during tests: no data/sessions.db file is written.
+os.environ.setdefault("SESSION_DB_PATH", ":memory:")
 
 from app.config import Settings  # noqa: E402
 from app.main import create_app  # noqa: E402
