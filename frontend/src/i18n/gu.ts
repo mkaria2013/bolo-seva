@@ -261,6 +261,8 @@ export const gu: DeepPartial<Messages> = {
       downloadSoon: "ભરેલું PDF render endpoint (POST /api/sessions/{id}/render) સાથે આવશે.",
     },
     status: { ok: "ભર્યું", now: "હમણાં", todo: "બાકી", skip: "જરૂર નથી", cond: "૧૮ થી નાના હોય તો", sign: "ગ્રાહક સહી કરે", confirm: "ગ્રાહકની હા બાકી" },
+    pageOf: "પાનું {n} / {total}",
+    liveFlow: ["નમસ્તે", "બેંક", "સેવા", "ખાના ભરવા", "વાંચી સંભળાવ્યું", "અંતિમ હા", "તૈયાર"],
     flow: ["નમસ્તે", "સેવા", "ફોર્મ લાવવું", "જરૂરી ખાના", "ખાતાની માહિતી", "ખાના ભરવા", "અંતિમ હા", "તૈયાર"],
     facts: {
       title: "ગ્રાહકને સમજાવો",

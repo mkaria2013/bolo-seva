@@ -1,0 +1,46 @@
+import type { FieldDef, LocalizedText } from "@/lib/contracts";
+import { FIELD_INFO } from "@/features/desk/conversation/script";
+
+export interface FieldInfo {
+  what: LocalizedText;
+  why: LocalizedText;
+  print: LocalizedText;
+  example?: string;
+  tip?: LocalizedText;
+}
+
+const WHY: LocalizedText = {
+  gu: "બેંક ખાતું ખોલવા માટે આ પૂછે છે.",
+  en: "The bank asks for this to open the account.",
+  hi: "बैंक खाता खोलने के लिए यह पूछता है।",
+};
+
+/** How a value prints, read from the field's placement on the PDF. */
+function printOf(f: FieldDef): LocalizedText {
+  switch (f.placement.type) {
+    case "comb": {
+      const n = f.placement.cells;
+      return {
+        gu: `મોટા અંગ્રેજી અક્ષરે, એક ખાનામાં એક અક્ષર, ${n} ખાના.`,
+        en: `Block capitals, one character per box, ${n} boxes.`,
+        hi: `बड़े अंग्रेज़ी अक्षरों में, एक खाने में एक अक्षर, ${n} खाने।`,
+      };
+    }
+    case "checkbox_group":
+      return { gu: "સાચા ખાનામાં X નું નિશાન.", en: "An X in the right box.", hi: "सही खाने में X का निशान।" };
+    default:
+      return { gu: "લીટી પર મોટા અંગ્રેજી અક્ષરે.", en: "In block capitals on the line.", hi: "लाइन पर बड़े अंग्रेज़ी अक्षरों में।" };
+  }
+}
+
+/**
+ * The explanation for a box: the hand-written one for the demo form, or one
+ * built from the form pack itself (its label and its placement) for any other
+ * form. Nothing is invented: it says only what the pack says.
+ */
+export function fieldInfo(id: string, field?: FieldDef | null): FieldInfo | undefined {
+  const known = FIELD_INFO[id];
+  if (known) return known;
+  if (!field) return undefined;
+  return { what: field.label, why: WHY, print: printOf(field) };
+}

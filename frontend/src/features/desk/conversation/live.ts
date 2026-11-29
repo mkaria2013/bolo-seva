@@ -1,4 +1,4 @@
-import type { LanguageCode, LocalizedText, SessionCreated, TurnResponse } from "@/lib/contracts";
+import type { FormSummary, LanguageCode, LocalizedText, SessionCreated, SessionView, TurnResponse } from "@/lib/contracts";
 import {
   LABELS, initialState, log, reducer as demoReducer, say, type Action, type ConversationState, type Source,
 } from "@/features/desk/conversation/reducer";
@@ -17,6 +17,10 @@ export type LiveAction =
   | { type: "liveReply"; res: TurnResponse }
   | { type: "liveFail"; text: LocalizedText }
   | { type: "liveLanguage"; language: LanguageCode }
+  /** The form packs on the server, for the bank and service buttons. */
+  | { type: "liveForms"; forms: FormSummary[] }
+  /** The session as the engine sees it: which form and service were chosen. */
+  | { type: "liveSession"; view: SessionView }
   | Action;
 
 /** The engine speaks one language at a time; show its text whatever the UI language is. */
@@ -32,6 +36,7 @@ export function liveReducer(s: ConversationState, a: LiveAction): ConversationSt
     case "liveOpen": {
       let next: ConversationState = {
         ...liveInitial,
+        forms: s.forms,
         explainOn: s.explainOn,
         state: a.res.state ?? "GREETING",
         language: a.res.language ?? null,
@@ -50,7 +55,7 @@ export function liveReducer(s: ConversationState, a: LiveAction): ConversationSt
     case "liveReply": {
       const r = a.res;
       const before = s.current;
-      let next: ConversationState = { ...s, state: r.state, language: r.language, justFilled: null };
+      let next: ConversationState = { ...s, state: r.state, language: r.language, progress: r.progress, justFilled: null };
 
       // Values: shown as soon as heard; a "no" sends null and clears the box.
       const values = { ...next.values };
@@ -66,8 +71,7 @@ export function liveReducer(s: ConversationState, a: LiveAction): ConversationSt
       }
       next = { ...next, values, heard };
 
-      // The form opens once the engine leaves the greeting (it picks the only form itself).
-      if (r.state !== "GREETING" && next.fetch !== 3) next = { ...next, fetch: 3 };
+      // The form opens when the engine has chosen one (liveSession), not before.
 
       // The same question again with nothing heard counts as a failed answer.
       const failed = r.state === "FILLING" && r.current_field != null && r.current_field === before && r.form_updates.length === 0;
@@ -97,10 +101,18 @@ export function liveReducer(s: ConversationState, a: LiveAction): ConversationSt
     }
     case "liveFail":
       return say(s, { who: "agent", text: a.text, side: true });
+    case "liveForms":
+      return { ...s, forms: a.forms };
+    case "liveSession": {
+      const { form_id, service_id } = a.view;
+      const next = { ...s, formId: form_id, serviceId: service_id };
+      // Open the form pane as soon as the engine knows which form it is.
+      return form_id && s.fetch !== 3 ? { ...next, fetch: 3 } : next;
+    }
     case "liveLanguage":
       return log({ ...s, language: a.language }, "helper", { gu: `ભાષા બદલી: ${a.language}`, en: `Language set: ${a.language}`, hi: `भाषा बदली: ${a.language}` });
     case "reset":
-      return { ...liveInitial, explainOn: s.explainOn };
+      return { ...liveInitial, forms: s.forms, explainOn: s.explainOn };
     // Turn-taking belongs to the engine in live mode; the demo's scripted steps do not apply.
     case "start":
     case "next":
@@ -120,12 +132,28 @@ type Sample = Record<"gu" | "en" | "hi", string>;
 const YES: Sample = { gu: "હા", en: "Yes", hi: "हाँ" };
 const NO: Sample = { gu: "ના", en: "No", hi: "नहीं" };
 const MAKE_IT: Sample = { gu: "હા, ફોર્મ બનાવો", en: "Yes, make the form", hi: "हाँ, फ़ॉर्म बनाओ" };
-/** Example answers for the demo form, in forms Person B's parsers accept (tested 29 Nov). */
+/** One answer, the same in every language (numbers, and free text the PDF prints in Latin capitals). */
+const all = (t: string): Sample => ({ gu: t, en: t, hi: t });
+
+/**
+ * Example answers, in forms the engine accepts (tested 30 Nov against both packs).
+ * Free text (address, city, occupation) is in Latin letters: the server has no
+ * Gujarati font, so /render refuses Gujarati script in those boxes.
+ */
 const FIELD_SAMPLES: Record<string, Sample[]> = {
   full_name: [{ gu: "રમેશભાઈ પટેલ", en: "Ramesh Patel", hi: "रमेश पटेल" }],
   dob: [{ gu: "17 એપ્રિલ 1991", en: "17 April 1991", hi: "17 अप्रैल 1991" }],
   gender: [{ gu: "પુરુષ", en: "Male", hi: "पुरुष" }, { gu: "સ્ત્રી", en: "Female", hi: "स्त्री" }],
-  mobile: [{ gu: "9876543210", en: "9876543210", hi: "9876543210" }],
+  mobile: [all("9876543210")],
+  // Bank of Baroda account opening form
+  applicant_first_name: [{ gu: "રમેશ", en: "Ramesh", hi: "रमेश" }],
+  applicant_last_name: [{ gu: "પટેલ", en: "Patel", hi: "पटेल" }],
+  father_first_name: [{ gu: "મહેશ", en: "Mahesh", hi: "महेश" }],
+  father_last_name: [{ gu: "પટેલ", en: "Patel", hi: "पटेल" }],
+  address_line_1: [all("12 Gandhi Road")],
+  city_state: [all("Ahmedabad, Gujarat")],
+  occupation: [all("Farmer")],
+  annual_income: [{ gu: "દોઢ લાખ", en: "1,50,000", hi: "डेढ़ लाख" }],
 };
 
 const short = (lang: LanguageCode | null): "gu" | "en" | "hi" => (lang === "en-IN" ? "en" : lang === "hi-IN" ? "hi" : "gu");
@@ -134,6 +162,12 @@ const short = (lang: LanguageCode | null): "gu" | "en" | "hi" => (lang === "en-I
 export function liveSuggestions(s: ConversationState): string[] {
   const l = short(s.language);
   if (s.state === "GREETING" || s.state === "SECTION_READ_BACK") return [YES[l], NO[l]];
+  // The engine matches the bank's full name from its pack, so offer exactly that.
+  if (s.state === "BANK_PICK") return s.forms.map((f) => f.bank.name[l] ?? f.bank.name.en);
+  if (s.state === "SERVICE_PICK") {
+    const form = s.forms.find((f) => f.form_id === s.formId);
+    return form ? form.services.map((sv) => sv.label[l] ?? sv.label.en) : [];
+  }
   if (s.state === "FINAL_CONFIRM") return [MAKE_IT[l], NO[l]];
   if (s.state === "FILLING") {
     if (s.heard) return [YES[l], NO[l]];

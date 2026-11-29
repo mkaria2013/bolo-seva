@@ -3,11 +3,12 @@ import { useEffect, useRef, useState, type FormEvent, type PointerEvent } from "
 
 import { cx } from "@/lib/cx";
 import { canListen, listen, speak, stopSpeaking, type Listener } from "@/lib/speech";
-import type { LanguageCode } from "@/lib/contracts";
+import type { FormDetail, LanguageCode } from "@/lib/contracts";
 import { CombCells } from "@/components/ui/CombCells";
 import { Icon } from "@/components/ui/Icon";
 import { useI18n } from "@/i18n";
-import { FIELD_INFO, REQUIRED, SCRIPT, type Answer, type CardKind } from "@/features/desk/conversation/script";
+import { REQUIRED, SCRIPT, type Answer, type CardKind } from "@/features/desk/conversation/script";
+import { fieldInfo } from "@/features/desk/conversation/fieldInfo";
 import { filledCount, isDone, nextStep, type Action, type ConversationState, type Message, type Source } from "@/features/desk/conversation/reducer";
 import { liveSuggestions } from "@/features/desk/conversation/live";
 import { DownloadPdf } from "@/features/desk/DownloadPdf";
@@ -38,17 +39,27 @@ function Digits({ value, changedAt = -1 }: { value: string; changedAt?: number }
   );
 }
 
+/** The boxes this conversation fills: the chosen service's list when live, the demo's four otherwise. */
+function planOf(conv: ConversationState, form?: FormDetail | null): readonly string[] {
+  if (conv.mode === "live" && form && conv.serviceId) return form.services[conv.serviceId]?.require ?? REQUIRED;
+  return REQUIRED;
+}
+
 /** The cards that appear inside the conversation. Always light paper, readable on the navy chat. */
-function ChatCard({ msg, conv }: { msg: Message; conv: ConversationState }) {
+function ChatCard({ msg, conv, form }: { msg: Message; conv: ConversationState; form?: FormDetail | null }) {
   const { m, pick, lang, digits } = useI18n();
   const d = m.desk;
-  const label = (f: string) => (lang === "gu" ? LABEL[f]?.gu : LABEL[f]?.en) ?? f;
+  const def = (f: string) => form?.fields.find((x) => x.id === f);
+  const label = (f: string) => {
+    const field = def(f);
+    return field ? pick(field.label) : ((lang === "gu" ? LABEL[f]?.gu : LABEL[f]?.en) ?? f);
+  };
   const kind: CardKind | undefined = msg.card;
   const paper = "grid gap-2 rounded-2xl bg-sheet p-4 text-sheet-ink shadow-card ring-1 ring-line";
   const small = "text-xs text-[#6b6f78]";
   switch (kind) {
     case "explain": {
-      const info = msg.field ? FIELD_INFO[msg.field] : undefined;
+      const info = msg.field ? fieldInfo(msg.field, def(msg.field)) : undefined;
       if (!info || !msg.field) return null;
       return (
         <div className="grid gap-1.5 rounded-2xl bg-[#FFF3EC] p-4 text-navy shadow-card">
@@ -80,7 +91,7 @@ function ChatCard({ msg, conv }: { msg: Message; conv: ConversationState }) {
       return (
         <div className={paper}>
           <span className={small}>{d.yourDetails}</span>
-          {REQUIRED.map((f) => (
+          {planOf(conv, form).map((f) => (
             <div key={f} className="flex items-baseline justify-between gap-3 border-b border-dashed border-[#e0e2e8] pb-1">
               <span className={small}>{label(f)}</span>
               <b className="font-mono text-pen">{shown(f, conv.values[f])}</b>
@@ -240,12 +251,15 @@ export function ChatPanel({
   send,
   big,
   centered = false,
+  form,
 }: {
   conv: ConversationState;
   busy: boolean;
   act: (a: Action) => void;
   /** Live mode: send an answer to the engine. */
   send?: (text: string, source: Source) => void;
+  /** The form on screen, for its labels and its list of boxes. */
+  form?: FormDetail | null;
   big: boolean;
   centered?: boolean;
 }) {
@@ -302,9 +316,9 @@ export function ChatPanel({
           )}
         </span>
         {conv.fetch === 3 && (
-          <span className="flex gap-1.5" aria-label={`${filledCount(conv)}/${REQUIRED.length}`}>
-            {REQUIRED.map((f) => (
-              <i key={f} className={cx("h-2.5 w-2.5 rounded-full border-[1.5px]", conv.values[f] ? "border-ok bg-ok" : f === conv.current ? "border-now bg-now" : "border-band-muted")} />
+          <span className="flex flex-wrap gap-1.5" aria-label={`${filledCount(conv)}/${planOf(conv, form).length}`}>
+            {planOf(conv, form).map((f) => (
+              <i key={f} className={cx("h-2.5 w-2.5 rounded-full border-[1.5px]", conv.values[f] != null && conv.heard !== f ? "border-ok bg-ok" : f === conv.current ? "border-now bg-now" : "border-band-muted")} />
             ))}
           </span>
         )}
@@ -325,7 +339,7 @@ export function ChatPanel({
                   <button type="button" onClick={() => speak(pick(msg.text), code)} aria-label={m.common.play} className="grid h-8 w-8 place-items-center rounded-full text-band-muted hover:bg-band-fg/10 hover:text-band-fg"><Icon name="speaker" size={16} /></button>
                 </div>
               )}
-              {msg.card && <div className="w-full"><ChatCard msg={msg} conv={conv} /></div>}
+              {msg.card && <div className="w-full"><ChatCard msg={msg} conv={conv} form={form} /></div>}
             </div>
           ))}
           {centered && conv.fetch === 0 && <HowItGoes />}

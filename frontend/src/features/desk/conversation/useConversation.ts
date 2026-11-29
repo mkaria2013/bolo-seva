@@ -70,6 +70,15 @@ export function useDeskConversation() {
   const session = useRef<string | null>(null);
   const inflight = useRef<AbortController | null>(null);
 
+  /** Which form and service the engine has chosen. The turn reply does not say; the session view does. */
+  const syncSession = useCallback(async (id: string, signal?: AbortSignal) => {
+    try {
+      dispatchLive({ type: "liveSession", view: await api.session(id, signal) });
+    } catch {
+      /* keep what we have; the next turn tries again */
+    }
+  }, []);
+
   const startLive = useCallback(async (forceDemo = false, language?: LanguageCode): Promise<void> => {
     inflight.current?.abort();
     session.current = null;
@@ -83,6 +92,9 @@ export function useDeskConversation() {
         rememberSession(res.session_id);
         dispatchLive({ type: "liveOpen", res });
         setMode("live");
+        // The bank and service buttons come from the form packs on the server.
+        api.forms().then((forms) => dispatchLive({ type: "liveForms", forms })).catch(() => undefined);
+        await syncSession(res.session_id, ctrl.signal);
         return;
       } catch (err) {
         if (err instanceof DOMException && err.name === "AbortError") return;
@@ -94,7 +106,7 @@ export function useDeskConversation() {
     setMode("demo");
     demo.act({ type: "reset" });
     demo.act({ type: "start" });
-  }, [demo]);
+  }, [demo, syncSession]);
 
   /** Send one answer to the engine (live mode). */
   const send = useCallback(async (text: string, source: Source) => {
@@ -108,6 +120,7 @@ export function useDeskConversation() {
     try {
       const res = await api.turn(id, { text: clean, source: source === "voice" ? "voice" : "typed", language_hint: live.language }, ctrl.signal);
       dispatchLive({ type: "liveReply", res });
+      await syncSession(id, ctrl.signal);
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") return;
       dispatchLive({
@@ -117,7 +130,7 @@ export function useDeskConversation() {
     } finally {
       setLiveBusy(false);
     }
-  }, [live.language]);
+  }, [live.language, syncSession]);
 
   /** Shared actions (explain switch, explanation cards) go to whichever engine is running. */
   const act = useCallback((a: Action) => (mode === "live" ? dispatchLive(a) : demo.act(a)), [mode, demo]);

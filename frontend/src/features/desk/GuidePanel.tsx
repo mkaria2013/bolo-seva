@@ -11,7 +11,8 @@ import { Pill, type Tone } from "@/components/ui/Pill";
 import { Tabs } from "@/components/ui/Tabs";
 import { useToast } from "@/components/ui/Toast";
 import { useI18n } from "@/i18n";
-import { FIELD_INFO, REQUIRED } from "@/features/desk/conversation/script";
+import { REQUIRED } from "@/features/desk/conversation/script";
+import { fieldInfo } from "@/features/desk/conversation/fieldInfo";
 import { DownloadPdf } from "@/features/desk/DownloadPdf";
 import { boxStatus, helperMayType, isDone, nextStep, type Action, type BoxStatus, type ConversationState } from "@/features/desk/conversation/reducer";
 
@@ -20,6 +21,8 @@ export type GuideTab = "guide" | "fields" | "log";
 const STATUS_TONE: Record<BoxStatus, Tone> = { ok: "ok", now: "now", todo: "neutral", skip: "off", cond: "off", sign: "off", confirm: "warn" };
 const STATUS_MARK: Record<BoxStatus, string> = { ok: "✓", now: "▶", todo: "", skip: "–", cond: "?", sign: "✎", confirm: "!" };
 const FLOW = ["GREETING", "SERVICE_PICK", "FORM_FETCH", "EXPLAIN_REQUIREMENTS", "EXPLAIN_PRODUCT", "FILLING", "FINAL_CONFIRM", "DELIVER"] as const;
+/** Person B's engine, step by step (live mode). */
+const LIVE_FLOW = ["GREETING", "BANK_PICK", "SERVICE_PICK", "FILLING", "SECTION_READ_BACK", "FINAL_CONFIRM", "RENDER_PDF"] as const;
 
 function shown(field: string, v: string | undefined): string {
   if (!v) return "";
@@ -45,12 +48,14 @@ function Card({ children, className }: { children: ReactNode; className?: string
 
 function FlowCard({ conv }: { conv: ConversationState }) {
   const { m, digits } = useI18n();
-  const idx = FLOW.indexOf(conv.state as (typeof FLOW)[number]);
+  const live = conv.mode === "live";
+  const steps = live ? m.desk.liveFlow : m.desk.flow;
+  const idx = live ? LIVE_FLOW.indexOf(conv.state as (typeof LIVE_FLOW)[number]) : FLOW.indexOf(conv.state as (typeof FLOW)[number]);
   return (
     <Card>
       <b>{m.desk.guide.flowTitle}</b>
       <ol className="grid gap-1">
-        {m.desk.flow.map((label, i) => (
+        {steps.map((label, i) => (
           <li key={i} className={cx("grid grid-cols-[26px_1fr] items-center gap-2 text-sm", i < idx ? "text-ink-2" : i === idx ? "font-bold text-ink" : "text-ink-3")}>
             <span className={cx("grid h-6 w-6 place-items-center rounded-full border font-mono text-[.7rem]", i < idx ? "border-transparent bg-ok-soft text-ok" : i === idx ? "border-now bg-now text-white" : "border-line")}>
               {i < idx ? "✓" : digits(i + 1)}
@@ -93,23 +98,24 @@ function GuideTabView({ conv, form, picked, onFollow, act }: { conv: Conversatio
           <ol className="grid list-decimal gap-1.5 pl-5">{g.steps.map((s) => <li key={s}>{s}</li>)}</ol>
           <DownloadPdf conv={conv} />
         </Card>
-        <FactsCard conv={conv} />
+        {conv.mode === "demo" && <FactsCard conv={conv} />}
       </>
     );
   }
   const id = conv.fetch === 3 ? picked ?? conv.current : null;
   const field = id ? form?.fields.find((f) => f.id === id) : undefined;
-  const info = id ? FIELD_INFO[id] : undefined;
+  const info = id ? fieldInfo(id, field) : undefined;
   if (!id || !info || !field) {
     return (
       <>
         <FlowCard conv={conv} />
-        {conv.state === "EXPLAIN_PRODUCT" || conv.card ? <FactsCard conv={conv} /> : <Card><b>{g.title}</b><p className="text-ink-3">{conv.fetch === 3 ? g.tapBox : g.beforeForm}</p></Card>}
+        {conv.mode === "demo" && (conv.state === "EXPLAIN_PRODUCT" || conv.card) ? <FactsCard conv={conv} /> : <Card><b>{g.title}</b><p className="text-ink-3">{conv.fetch === 3 ? g.tapBox : g.beforeForm}</p></Card>}
       </>
     );
   }
-  const status = boxStatus(conv, id);
-  const n = (REQUIRED as readonly string[]).indexOf(id) + 1;
+  const status = boxStatus(conv, id, form);
+  const plan: readonly string[] = (conv.mode === "live" && form && conv.serviceId ? form.services[conv.serviceId]?.require : undefined) ?? REQUIRED;
+  const n = plan.indexOf(id) + 1;
   const value = conv.values[id];
   const example = value != null ? combText(field, value) : info.example ?? "";
   const cells = field.placement.type === "comb" ? field.placement.cells : 0;
@@ -119,7 +125,7 @@ function GuideTabView({ conv, form, picked, onFollow, act }: { conv: Conversatio
           <Card>
             <div className="flex flex-wrap items-center gap-2">
               <Pill tone={STATUS_TONE[status]}>{m.desk.status[status]}</Pill>
-              {n > 0 && <span className="text-sm text-ink-3">{fmt(m.desk.box, { n, total: REQUIRED.length })}</span>}
+              {n > 0 && <span className="text-sm text-ink-3">{fmt(m.desk.box, { n, total: plan.length })}</span>}
               {picked && picked !== conv.current && conv.current && <button type="button" onClick={onFollow} className="ml-auto rounded-lg border border-line px-2 py-1 text-xs">{g.backToCurrent}</button>}
             </div>
             <div className="flex items-center justify-between gap-2">
@@ -162,7 +168,7 @@ function FieldsTabView({ conv, form, onPick, act }: { conv: ConversationState; f
       <div className="overflow-hidden rounded-2xl border border-line bg-surface">
         <ul>
           {form.fields.map((f) => {
-            const status = boxStatus(conv, f.id);
+            const status = boxStatus(conv, f.id, form);
             const value = conv.pending?.field === f.id ? conv.pending.value : conv.values[f.id];
             const editable = conv.mode === "demo" && (REQUIRED as readonly string[]).includes(f.id) && conv.values[f.id] != null && !conv.pending && !isDone(conv);
             return (

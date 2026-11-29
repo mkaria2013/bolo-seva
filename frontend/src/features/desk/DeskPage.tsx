@@ -21,8 +21,8 @@ import { ChatPanel } from "@/features/desk/ChatPanel";
 import { FormViewer } from "@/features/desk/FormViewer";
 import { DocCapture } from "@/features/desk/DocCapture";
 import { GuidePanel, type GuideTab } from "@/features/desk/GuidePanel";
-import { DEMO_FORM_ID, REQUIRED } from "@/features/desk/conversation/script";
-import { filledCount, isDone } from "@/features/desk/conversation/reducer";
+import { DEMO_FORM_ID } from "@/features/desk/conversation/script";
+import { filledCount, isDone, requiredCount } from "@/features/desk/conversation/reducer";
 import { useDeskConversation } from "@/features/desk/conversation/useConversation";
 import { liveSuggestions } from "@/features/desk/conversation/live";
 
@@ -127,7 +127,9 @@ export default function DeskPage() {
   // The form pane appears as soon as the customer asks for a form.
   const formOpen = conv.fetch > 0;
   const formReady = conv.fetch === 3;
-  const { state: formState, retry } = useAsync((signal) => (formReady ? api.form(DEMO_FORM_ID, signal) : Promise.resolve(null)), [formReady]);
+  // Live: the form the engine chose. Demo: the demo form.
+  const formId = conv.mode === "live" ? conv.formId : DEMO_FORM_ID;
+  const { state: formState, retry } = useAsync((signal) => (formReady && formId ? api.form(formId, signal) : Promise.resolve(null)), [formReady, formId]);
   const form = formState.status === "ok" ? formState.data : null;
 
   useEffect(() => {
@@ -234,6 +236,7 @@ export default function DeskPage() {
   };
 
   const filled = filledCount(conv);
+  const total = requiredCount(conv);
   const subtitle = formReady ? `${pick(form?.source.title)} · ${m.desk.forService}` : conv.fetch > 0 ? m.desk.fetching : m.desk.newConversation;
   const curLabel = conv.current ? pick(form?.fields.find((f) => f.id === conv.current)?.label) : isDone(conv) ? m.desk.formReady : conv.state === "FINAL_CONFIRM" ? m.desk.finalCheck : m.desk.notFillingYet;
 
@@ -255,9 +258,9 @@ export default function DeskPage() {
         </div>
         {formReady && (
           <div className="hidden w-40 gap-1 text-sm font-semibold md:grid" aria-live="polite">
-            {fmt(m.desk.filledOf, { n: digits(filled), total: digits(REQUIRED.length) })}
+            {fmt(m.desk.filledOf, { n: digits(filled), total: digits(total) })}
             <div className="h-2 overflow-hidden rounded-full bg-band-fg/15">
-              <motion.div animate={{ width: `${(filled / REQUIRED.length) * 100}%` }} transition={spring} className="h-full rounded-full bg-ok" />
+              <motion.div animate={{ width: `${total ? (filled / total) * 100 : 0}%` }} transition={spring} className="h-full rounded-full bg-ok" />
             </div>
           </div>
         )}
@@ -278,7 +281,7 @@ export default function DeskPage() {
       {/* Stage 1: chat alone. Stage 2: chat + form. The side panel floats over both. */}
       <div className={cx("relative grid min-h-0 grid-cols-[minmax(0,1fr)]", formOpen && "lg:grid-cols-[minmax(300px,380px)_minmax(0,1fr)_minmax(290px,370px)]")}>
         <div className={cx("min-h-0 flex-col", formOpen ? cx("lg:flex", pane === "chat" ? "flex" : "hidden") : "flex")}>
-          <ChatPanel conv={conv} busy={busy} act={act} send={send} big={big} centered={!formOpen} />
+          <ChatPanel conv={conv} busy={busy} act={act} send={send} big={big} centered={!formOpen} form={form} />
         </div>
 
         {formOpen && (

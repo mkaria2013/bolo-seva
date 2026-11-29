@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import type { TurnResponse } from "@/lib/contracts";
-import { boxStatus, filledCount, isDone } from "@/features/desk/conversation/reducer";
+import type { FieldDef, FormDetail, FormSummary, SessionView, TurnResponse } from "@/lib/contracts";
+import { boxStatus, filledCount, isDone, requiredCount } from "@/features/desk/conversation/reducer";
 import { liveInitial, liveReducer, liveSuggestions } from "@/features/desk/conversation/live";
 
 /** Replies shaped exactly like Person B's engine gave them on 29 Nov (backend tests/test_orchestrator.py). */
@@ -16,6 +16,22 @@ const reply = (r: Partial<TurnResponse>): TurnResponse => ({
   ...r,
 });
 
+const view = (v: Partial<SessionView>): SessionView => ({
+  session_id: "s1", state: "FILLING", language: "gu-IN", language_locked: false, form_id: null, service_id: null,
+  current_field: null, agent_text: null, values: {}, progress: { filled: 0, required: 0, skipped: 0 }, ...v,
+});
+const L = (gu: string, en: string) => ({ gu, en, hi: en });
+const FORMS = [
+  { form_id: "bob_aof_individual", bank: { code: "BARB", name: L("બેંક ઓફ બરોડા", "Bank of Baroda") }, services: [{ id: "savings_regular", label: L("બચત ખાતું, એક ધારક", "Savings account, single holder") }, { id: "savings_minor_guardian", label: L("સગીર માટે બચત ખાતું", "Savings account for a minor") }] },
+  { form_id: "mock_demo_form", bank: { code: "DEMO", name: L("બોલો સેવા ડેમો બેંક (કાલ્પનિક)", "Bolo Seva Demo Bank (fictional)") }, services: [{ id: "demo", label: L("ડેમો", "Demo") }] },
+] as unknown as FormSummary[];
+const field = (id: string, blank = false) => ({ id, page: 1, render: { leave_blank: blank } }) as unknown as FieldDef;
+const BOB = {
+  form_id: "bob_aof_individual",
+  fields: [field("applicant_first_name"), field("mobile"), field("email"), field("signature", true)],
+  services: { savings_regular: { label: L("", ""), require: ["applicant_first_name", "mobile"], skip: ["email"], ask_only_if: {}, force: {} } },
+} as unknown as FormDetail;
+
 const open = () => liveReducer(liveInitial, { type: "liveOpen", res: { session_id: "s1", state: "GREETING", language: "gu-IN", agent_text: "નમસ્તે" } });
 
 describe("live conversation (Person B's engine)", () => {
@@ -27,10 +43,36 @@ describe("live conversation (Person B's engine)", () => {
     expect(s.fetch).toBe(0); // the form is not open yet
   });
 
-  it("opens the form when the engine leaves the greeting", () => {
-    const s = liveReducer(open(), { type: "liveReply", res: reply({ current_field: "full_name" }) });
+  it("opens the form only when the engine has chosen one", () => {
+    let s = liveReducer(open(), { type: "liveReply", res: reply({ state: "BANK_PICK" }) });
+    expect(s.fetch).toBe(0);
+    s = liveReducer(s, { type: "liveSession", view: view({ form_id: "bob_aof_individual" }) });
     expect(s.fetch).toBe(3);
-    expect(s.current).toBe("full_name");
+    expect(s.formId).toBe("bob_aof_individual");
+  });
+
+  it("offers the banks, then the chosen bank's services, by the names the engine accepts", () => {
+    let s = liveReducer(open(), { type: "liveForms", forms: FORMS });
+    s = liveReducer(s, { type: "liveReply", res: reply({ state: "BANK_PICK" }) });
+    expect(liveSuggestions(s)).toEqual(["બેંક ઓફ બરોડા", "બોલો સેવા ડેમો બેંક (કાલ્પનિક)"]);
+    s = liveReducer(s, { type: "liveReply", res: reply({ state: "SERVICE_PICK" }) });
+    s = liveReducer(s, { type: "liveSession", view: view({ form_id: "bob_aof_individual" }) });
+    expect(liveSuggestions(s)).toEqual(["બચત ખાતું, એક ધારક", "સગીર માટે બચત ખાતું"]);
+  });
+
+  it("colours the boxes from the chosen service's plan", () => {
+    let s = liveReducer(open(), { type: "liveSession", view: view({ form_id: "bob_aof_individual", service_id: "savings_regular" }) });
+    s = liveReducer(s, { type: "liveReply", res: reply({ current_field: "applicant_first_name" }) });
+    expect(boxStatus(s, "applicant_first_name", BOB)).toBe("now");
+    expect(boxStatus(s, "mobile", BOB)).toBe("todo");
+    expect(boxStatus(s, "email", BOB)).toBe("skip");
+    expect(boxStatus(s, "signature", BOB)).toBe("sign");
+  });
+
+  it("counts from the engine's progress, not the demo's four boxes", () => {
+    const s = liveReducer(open(), { type: "liveReply", res: reply({ current_field: "dob", progress: { filled: 3, required: 10, skipped: 4 } }) });
+    expect(filledCount(s)).toBe(3);
+    expect(requiredCount(s)).toBe(10);
   });
 
   it("shows a heard value at once but counts it only after the yes", () => {
@@ -40,7 +82,8 @@ describe("live conversation (Person B's engine)", () => {
     expect(boxStatus(s, "full_name")).toBe("confirm");
     expect(filledCount(s)).toBe(0);
     expect(liveSuggestions(s)).toEqual(["હા", "ના"]);
-    s = liveReducer(s, { type: "liveReply", res: reply({ current_field: "dob" }) });
+    // After the "yes" the engine counts it (seen in the real engine on 29 Nov: progress 0/4 then 1/4).
+    s = liveReducer(s, { type: "liveReply", res: reply({ current_field: "dob", progress: { filled: 1, required: 4, skipped: 3 } }) });
     expect(filledCount(s)).toBe(1);
     expect(boxStatus(s, "full_name")).toBe("ok");
   });

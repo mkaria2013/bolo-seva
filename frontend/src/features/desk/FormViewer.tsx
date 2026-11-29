@@ -11,6 +11,18 @@ import { useI18n } from "@/i18n";
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 
+/** One loading task per PDF, shared by its pages, so a 3-page form downloads once. */
+const docs = new Map<string, pdfjs.PDFDocumentLoadingTask>();
+function loadDoc(url: string) {
+  let task = docs.get(url);
+  if (!task) {
+    task = pdfjs.getDocument(url);
+    docs.set(url, task);
+    task.promise.catch(() => docs.delete(url)); // a failed load may be retried
+  }
+  return task;
+}
+
 /** Renders one PDF page into a canvas that tracks its container's width. */
 function PdfPage({ url, page, onError }: { url: string; page: number; onError: () => void }) {
   const wrap = useRef<HTMLDivElement>(null);
@@ -31,7 +43,7 @@ function PdfPage({ url, page, onError }: { url: string; page: number; onError: (
   useEffect(() => {
     if (!width || !canvas.current) return;
     let cancelled = false;
-    const task = pdfjs.getDocument(url);
+    const task = loadDoc(url);
     let render: pdfjs.RenderTask | null = null;
     task.promise
       .then((doc) => doc.getPage(page))
@@ -50,7 +62,6 @@ function PdfPage({ url, page, onError }: { url: string; page: number; onError: (
     return () => {
       cancelled = true;
       render?.cancel();
-      void task.destroy();
     };
   }, [url, page, width]);
 
@@ -85,7 +96,7 @@ function Rect({ box, page, className, children, onClick, label }: { box: PdfBox;
 }
 
 /** The values printed on the page: one character per comb cell, an X in the chosen tick box. */
-function FieldOverlay({ field, page, conv, picked, onPick }: { field: FieldDef; page: PageSize; conv: ConversationState; picked: boolean; onPick: (id: string) => void }) {
+function FieldOverlay({ field, form, page, conv, picked, onPick }: { field: FieldDef; form: FormDetail; page: PageSize; conv: ConversationState; picked: boolean; onPick: (id: string) => void }) {
   const { pick } = useI18n();
   const g = fieldGeometry(field);
   if (!g) return null;
@@ -110,29 +121,49 @@ function FieldOverlay({ field, page, conv, picked, onPick }: { field: FieldDef; 
           </Rect>
         ) : null,
       )}
-      <Rect box={g.outline} page={page} onClick={() => onPick(field.id)} label={pick(field.label)} className={cx(ZONE[boxStatus(conv, field.id)], picked && "outline outline-[.45cqw] outline-now outline-offset-[.4cqw]")} />
+      <Rect box={g.outline} page={page} onClick={() => onPick(field.id)} label={pick(field.label)} className={cx(ZONE[boxStatus(conv, field.id, form)], picked && "outline outline-[.45cqw] outline-now outline-offset-[.4cqw]")} />
     </>
   );
 }
 
-/** The bank's real PDF from the backend, with the conversation's values drawn on top. */
+/** The bank's real PDF from the backend, with the conversation's values drawn on top. Every page with a field is shown. */
 export function FormViewer({ form, conv, zoom, picked, onPick }: { form: FormDetail; conv: ConversationState; zoom: number; picked: string | null; onPick: (id: string) => void }) {
-  const { m } = useI18n();
+  const { m, digits } = useI18n();
   const [failed, setFailed] = useState(false);
-  const page = form.page_sizes[0];
-  if (!page) return null;
+  const pages = [...new Set(form.fields.map((f) => f.page))].sort((x, y) => x - y);
+  const refs = useRef<Record<number, HTMLDivElement | null>>({});
+
+  // Keep the box being filled (or the one the helper tapped) in view.
+  const focus = picked ?? conv.current;
+  const focusPage = form.fields.find((f) => f.id === focus)?.page;
+  useEffect(() => {
+    if (focusPage == null || pages.length < 2) return;
+    refs.current[focusPage]?.scrollIntoView({ behavior: "smooth", block: "start" });
+    // Scroll only when the page of the focused box changes.
+  }, [focusPage]);
+
+  if (pages.length === 0) return null;
   return (
-    <div className="mx-auto" style={{ width: `${zoom * 100}%`, minWidth: 280 }}>
-      <div className="relative w-full overflow-hidden rounded-sm bg-sheet shadow-lift [container-type:inline-size]" style={{ aspectRatio: `${page.width} / ${page.height}` }}>
-        {failed ? (
-          <p className="grid h-full place-items-center p-6 text-center text-sm text-danger">{m.desk.pdfError}</p>
-        ) : (
-          <PdfPage url={api.formPdfUrl(form.form_id)} page={1} onError={() => setFailed(true)} />
-        )}
-        {form.fields.filter((f) => f.page === 1).map((f) => (
-          <FieldOverlay key={f.id} field={f} page={page} conv={conv} picked={picked === f.id} onPick={onPick} />
-        ))}
-      </div>
+    <div className="mx-auto grid gap-5" style={{ width: `${zoom * 100}%`, minWidth: 280 }}>
+      {pages.map((n) => {
+        const size = form.page_sizes.find((p) => p.page === n) ?? form.page_sizes[n - 1] ?? form.page_sizes[0];
+        if (!size) return null;
+        return (
+          <div key={n} ref={(el) => (refs.current[n] = el)} className="grid scroll-mt-4 gap-1.5">
+            {pages.length > 1 && <span className="label-caps">{m.desk.pageOf.replace("{n}", digits(n)).replace("{total}", digits(form.source.pages))}</span>}
+            <div className="relative w-full overflow-hidden rounded-sm bg-sheet shadow-lift [container-type:inline-size]" style={{ aspectRatio: `${size.width} / ${size.height}` }}>
+              {failed ? (
+                <p className="grid h-full place-items-center p-6 text-center text-sm text-danger">{m.desk.pdfError}</p>
+              ) : (
+                <PdfPage url={api.formPdfUrl(form.form_id)} page={n} onError={() => setFailed(true)} />
+              )}
+              {form.fields.filter((f) => f.page === n).map((f) => (
+                <FieldOverlay key={f.id} field={f} form={form} page={size} conv={conv} picked={picked === f.id} onPick={onPick} />
+              ))}
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }

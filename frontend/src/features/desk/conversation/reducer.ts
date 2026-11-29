@@ -1,4 +1,4 @@
-import type { AgentState, LanguageCode, LocalizedText } from "@/lib/contracts";
+import type { AgentState, FormDetail, FormSummary, LanguageCode, LocalizedText, Progress } from "@/lib/contracts";
 import { BLANK, CONDITIONAL, REQUIRED, SCRIPT, SIDE, SKIPPED, type CardKind, type SideKey } from "@/features/desk/conversation/script";
 
 /**
@@ -51,6 +51,13 @@ export interface ConversationState {
   fails: Record<string, number>;
   /** Live: the conversation language from the engine. */
   language: LanguageCode | null;
+  /** Live: the form and service the engine chose (GET /api/sessions/{id}). */
+  formId: string | null;
+  serviceId: string | null;
+  /** Live: the engine's own count; a box counts after its "yes". */
+  progress: Progress | null;
+  /** Live: the form packs on the server, for the bank and service buttons. */
+  forms: FormSummary[];
 }
 
 export type Action =
@@ -83,6 +90,10 @@ export const initialState: ConversationState = {
   offerTyping: false,
   fails: {},
   language: null,
+  formId: null,
+  serviceId: null,
+  progress: null,
+  forms: [],
 };
 
 export const say = (s: ConversationState, m: Omit<Message, "id">): ConversationState => ({ ...s, messages: [...s.messages, { ...m, id: s.nextId }], nextId: s.nextId + 1 });
@@ -190,8 +201,20 @@ export function reducer(s: ConversationState, a: Action): ConversationState {
 
 export type BoxStatus = "ok" | "now" | "todo" | "skip" | "cond" | "sign" | "confirm";
 
-export function boxStatus(s: ConversationState, field: string): BoxStatus {
+export function boxStatus(s: ConversationState, field: string, form?: FormDetail | null): BoxStatus {
   if (s.pending?.field === field || s.heard === field) return "confirm";
+  // Live, with the form and service known: read the service's own plan.
+  const svc = s.mode === "live" && form && s.serviceId ? form.services[s.serviceId] : undefined;
+  if (svc) {
+    const def = form?.fields.find((f) => f.id === field);
+    if (def?.render.leave_blank) return "sign";
+    if (svc.skip.includes(field) || field in svc.force) return "skip";
+    if (field === s.current) return "now";
+    if (s.values[field] != null) return "ok";
+    if (svc.require.includes(field)) return "todo";
+    if (field in svc.ask_only_if) return "cond";
+    return "skip";
+  }
   if ((REQUIRED as readonly string[]).includes(field)) return field === s.current ? "now" : s.values[field] != null ? "ok" : "todo";
   if ((SKIPPED as readonly string[]).includes(field)) return "skip";
   if ((CONDITIONAL as readonly string[]).includes(field)) return "cond";
@@ -200,7 +223,10 @@ export function boxStatus(s: ConversationState, field: string): BoxStatus {
 }
 
 /** Boxes filled and confirmed. A value heard but still waiting for its "yes" does not count. */
-export const filledCount = (s: ConversationState) => REQUIRED.filter((f) => s.values[f] != null && s.heard !== f).length;
+export const filledCount = (s: ConversationState) =>
+  s.mode === "live" && s.progress ? s.progress.filled : REQUIRED.filter((f) => s.values[f] != null && s.heard !== f).length;
+/** Boxes this service needs: from the engine when live, the demo's four otherwise. */
+export const requiredCount = (s: ConversationState) => (s.mode === "live" && s.progress ? s.progress.required : REQUIRED.length);
 export const isDone = (s: ConversationState) => s.state === "DELIVER" || (s.mode === "live" && s.state === "RENDER_PDF");
 export const nextStep = (s: ConversationState) => SCRIPT[s.step + 1];
 /** The helper may type the next answer, except the final "yes", which only the customer may give. */
