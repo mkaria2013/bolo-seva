@@ -10,6 +10,7 @@ Error rule: every non-2xx response has the body
 from __future__ import annotations
 
 import logging
+import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from http import HTTPStatus
@@ -22,8 +23,10 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app import APP_NAME, __version__
-from app.api import forms, status
+from app.agent import orchestrator
+from app.api import forms, sessions, status
 from app.config import Settings
+from app.db.store import DEFAULT_DB_PATH, SessionStore
 from app.forms.models import ApiError, ErrorResponse
 from app.forms.pack import PACKS_DIR, load_all
 
@@ -67,8 +70,18 @@ def _install_error_handlers(app: FastAPI) -> None:
         return _error(500, "internal_error", "Something went wrong on the server.")
 
 
-def create_app(settings: Settings | None = None, packs_dir: Path | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    packs_dir: Path | None = None,
+    session_db: str | Path | None = None,
+) -> FastAPI:
+    """``session_db``: the SQLite file for sessions. ``":memory:"`` for tests.
+
+    Without it, ``SESSION_DB_PATH`` from the environment, then ``data/sessions.db``
+    (``/srv/data/sessions.db`` in Docker).
+    """
     settings = settings or Settings.from_env()
+    db_path = session_db or os.environ.get("SESSION_DB_PATH", "").strip() or DEFAULT_DB_PATH
     logging.basicConfig(
         level=getattr(logging, settings.log_level, logging.INFO),
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
@@ -78,6 +91,10 @@ def create_app(settings: Settings | None = None, packs_dir: Path | None = None) 
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         registry = load_all(packs_dir or PACKS_DIR)
         app.state.packs = registry
+        store = SessionStore(db_path)
+        engine = orchestrator.ConversationEngine(store, registry)
+        orchestrator.configure(engine)
+        app.state.engine = engine
         log.info(
             "%s %s started: %d form pack(s), %d pack error(s).",
             APP_NAME,
@@ -86,6 +103,7 @@ def create_app(settings: Settings | None = None, packs_dir: Path | None = None) 
             len(registry.errors),
         )
         yield
+        store.close()
         log.info("%s stopped.", APP_NAME)
 
     app = FastAPI(
@@ -101,6 +119,7 @@ def create_app(settings: Settings | None = None, packs_dir: Path | None = None) 
     _install_error_handlers(app)
     app.include_router(status.router, prefix="/api")
     app.include_router(forms.router, prefix="/api")
+    app.include_router(sessions.router, prefix="/api")
     return app
 
 

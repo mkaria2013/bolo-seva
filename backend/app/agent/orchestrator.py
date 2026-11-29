@@ -1,0 +1,581 @@
+"""One agent turn (task B3.1). This is the border between Person B and Person A.
+
+    run_turn(session_id, text, language_hint, source) -> TurnResult
+
+A turn, in order:
+
+ 1. Load the session. Mask the transcript for the audit trail.
+ 2. Global intents first: language change, stop, correction, repeat, help.
+ 3. Otherwise read the answer for the current state:
+    consent (yes/no), bank pick, service pick, a field value, the read-back,
+    the final confirmation.
+ 4. A field value is extracted by its type, validated in code, and then held
+    as "pending" until the user says yes. Mobile, Aadhaar and PAN are read
+    back digit by digit.
+ 5. Plan again (rules can add fields), then ask the state machine what is next.
+ 6. Build the reply in the session language, save the session, return.
+
+The state machine decides the next field. Nothing in this file asks a model.
+
+Functions for Person A:
+
+* ``run_turn``            the WebSocket server calls this (section 5.7)
+* ``get_session_values``  full, unmasked values for the PDF renderer
+* ``is_confirmed``        True only after the explicit final "yes"
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import uuid
+from collections.abc import Callable
+from dataclasses import dataclass, field
+
+from app.agent.confirm import (
+    confirmation_text,
+    display_value,
+    mask_text,
+    mask_value,
+    options_text,
+)
+from app.agent.intents import IntentKind, detect_intent, match_field_by_label
+from app.agent.planner import Plan, plan
+from app.agent.state_machine import Step, next_step
+from app.agent.strings import has, loc, t
+from app.agent.yesno import YesNo, read_yes_no
+from app.agent.extract import extract
+from app.db.models import AuditEvent, Awaiting, PendingValue, SessionState
+from app.db.store import SessionStore
+from app.forms.models import (
+    AgentState,
+    FieldDef,
+    FieldType,
+    FieldValue,
+    FormUpdate,
+    InputSource,
+    Language,
+    LocalizedText,
+    Progress,
+    SessionView,
+    TurnResponse,
+    TurnResult,
+)
+from app.forms.pack import FormPack, PackRegistry
+from app.language.enum_match import match_enum
+from app.language.normalize import tokens
+from app.language.session_language import decide_language
+
+YES_NO_STATES = {AgentState.CONSENT, AgentState.SECTION_READ_BACK, AgentState.FINAL_CONFIRM}
+OFFER_TYPING_AFTER = 2  # failed answers for one field (B4.1 polishes this)
+
+
+class SessionNotFound(LookupError):
+    """No session has this id."""
+
+
+@dataclass
+class _Turn:
+    parts: list[str] = field(default_factory=list)
+    updates: list[FormUpdate] = field(default_factory=list)
+    ask: bool = True  # append the question for the next step
+    repeat: bool = False
+
+    def say(self, text: str) -> None:
+        if text:
+            self.parts.append(text)
+
+
+class ConversationEngine:
+    def __init__(
+        self,
+        store: SessionStore,
+        packs: PackRegistry,
+        today: Callable[[], dt.date] = dt.date.today,
+        now: Callable[[], dt.datetime] = lambda: dt.datetime.now(dt.timezone.utc),
+    ):
+        self.store = store
+        self.packs = packs
+        self.today = today
+        self.now = now
+
+    # ------------------------------------------------------------------ sessions
+
+    def create_session(
+        self,
+        form_id: str | None = None,
+        service_id: str | None = None,
+        language: Language | None = None,
+    ) -> SessionState:
+        if form_id is not None and self.packs.get(form_id) is None:
+            raise KeyError(f"No form pack {form_id!r}.")
+        if service_id is not None:
+            pack = self.packs.get(form_id) if form_id else self._only_pack()
+            if pack is None or service_id not in pack.services:
+                raise KeyError(f"No service {service_id!r}.")
+            form_id = pack.form_id
+        now = self.now()
+        s = SessionState(
+            session_id=uuid.uuid4().hex,
+            created_at=now,
+            updated_at=now,
+            language=language or Language.GU,
+            form_id=form_id,
+            service_id=service_id,
+        )
+        s.last_agent_text = f"{t('greeting', s.language)} {t('consent_ask', s.language)}"
+        self._audit(s, "agent_turn", transcript=s.last_agent_text)
+        self.store.save(s)
+        return s
+
+    def get(self, session_id: str) -> SessionState:
+        s = self.store.get(session_id)
+        if s is None:
+            raise SessionNotFound(session_id)
+        return s
+
+    def view(self, session_id: str) -> SessionView:
+        s = self.get(session_id)
+        pack = self._pack(s)
+        p = self._plan(s, pack)
+        step = next_step(s, p) if s.turns else Step(AgentState.GREETING)
+        return SessionView(
+            session_id=s.session_id,
+            state=s.state,
+            language=s.language,
+            language_locked=s.language_locked,
+            form_id=s.form_id,
+            service_id=s.service_id,
+            current_field=s.current_field,
+            agent_text=s.last_agent_text,
+            values={k: mask_value(self._field(pack, k), v) for k, v in self._plan_values(s, p).items()},
+            progress=self._progress(s, p),
+            needs_confirm=self._needs_confirm(s, step),
+            consent=s.consent,
+            confirmed=s.confirmed,
+        )
+
+    def set_language(self, session_id: str, language: Language) -> SessionView:
+        """The user tapped the language badge: an explicit switch, locked."""
+        s = self.get(session_id)
+        s.language = language
+        s.language_locked = True
+        self._audit(s, "language_set", detail={"language": str(language)})
+        s.updated_at = self.now()
+        self.store.save(s)
+        return self.view(session_id)
+
+    def session_values(self, session_id: str) -> dict[str, FieldValue]:
+        """Full values of the fields in the current plan. For the PDF renderer only."""
+        s = self.get(session_id)
+        return self._plan_values(s, self._plan(s, self._pack(s)))
+
+    def is_confirmed(self, session_id: str) -> bool:
+        return self.get(session_id).confirmed
+
+    # ---------------------------------------------------------------------- turn
+
+    def run_turn(
+        self,
+        session_id: str,
+        text: str,
+        language_hint: Language | str | None = None,
+        source: str = "typed",
+    ) -> TurnResult:
+        s = self.get(session_id)
+        text = (text or "").strip()
+        src = InputSource.VOICE if source == "voice" else InputSource.TYPED
+        s.turns += 1
+        detail = {"source": str(src)}
+        if language_hint:
+            detail["language_hint"] = str(language_hint)
+        self._audit(s, "user_turn", transcript=mask_text(text), detail=detail)
+
+        turn = _Turn()
+        pack = self._pack(s)
+        p = self._plan(s, pack)
+        step = next_step(s, p)
+        current = self._field(pack, step.field_id)
+
+        if s.paused:
+            s.paused = False
+            turn.say(t("resumed", s.language))
+            return self._finish(s, turn)
+
+        intent = detect_intent(text, self._correctable(s, pack, p))
+        if intent.kind is IntentKind.LANGUAGE_CHANGE and intent.language:
+            s.language = intent.language
+            s.language_locked = True
+            turn.say(t("language_changed", s.language))
+            return self._finish(s, turn)
+
+        s.language = decide_language(
+            s.language,
+            text,
+            locked=s.language_locked,
+            field_type=current.type if current else None,
+            expecting_yes_no=self._needs_confirm(s, step),
+        )
+        if intent.kind is IntentKind.STOP:
+            s.paused = True
+            turn.say(t("stopped", s.language))
+            turn.ask = False
+        elif intent.kind is IntentKind.CORRECTION and pack is not None and s.consent:
+            self._correct(s, pack, intent.field_id, turn)
+        elif intent.kind is IntentKind.REPEAT:
+            turn.repeat = True
+        elif intent.kind is IntentKind.HELP:
+            turn.say(self._help(s, current))
+        else:
+            self._answer(s, pack, p, step, text, src, turn)
+        return self._finish(s, turn)
+
+    # ------------------------------------------------------------------- answers
+
+    def _answer(
+        self,
+        s: SessionState,
+        pack: FormPack | None,
+        p: Plan | None,
+        step: Step,
+        text: str,
+        src: InputSource,
+        turn: _Turn,
+    ) -> None:
+        lang = s.language
+        if s.awaiting is Awaiting.FIELD_CHOICE and pack is not None:
+            field_id, _ = match_field_by_label(tokens(text), self._correctable(s, pack, p))
+            if field_id is None:
+                turn.say(t("correction_which", lang))
+                turn.ask = False
+                return
+            s.awaiting = Awaiting.NOTHING
+            self._clear(s, pack, field_id, turn)
+            return
+
+        state = step.state
+        if state is AgentState.CONSENT:
+            yn = read_yes_no(text)
+            if yn is YesNo.YES:
+                s.consent = True
+                self._audit(s, "consent", transcript=mask_text(text))
+            elif yn is YesNo.NO:
+                turn.say(t("consent_declined", lang))
+                turn.ask = False
+            else:
+                turn.say(t("yes_no_unclear", lang))
+        elif state is AgentState.BANK_PICK:
+            options = {
+                pid: LocalizedText(
+                    en=f"{pk.source.bank.name.en} {pk.source.title.en}",
+                    gu=pk.source.bank.name.gu,
+                    hi=pk.source.bank.name.hi,
+                )
+                for pid, pk in self.packs.packs.items()
+            }
+            synonyms = {pid: [pk.source.bank.code, pk.source.bank.name.en] for pid, pk in self.packs.packs.items()}
+            chosen = match_enum(text, options, synonyms)
+            if chosen:
+                s.form_id = chosen
+            else:
+                turn.say(t("not_understood", lang))
+        elif state is AgentState.SERVICE_PICK and pack is not None:
+            chosen = match_enum(text, {sid: sv.label for sid, sv in pack.services.items()})
+            if chosen:
+                s.service_id = chosen
+            else:
+                turn.say(t("not_understood", lang))
+        elif state is AgentState.FILLING and pack is not None and step.field_id:
+            self._fill(s, pack, step.field_id, text, src, turn)
+        elif state is AgentState.SECTION_READ_BACK:
+            yn = read_yes_no(text)
+            if yn is YesNo.YES:
+                s.read_back_ok = True
+            elif yn is YesNo.NO:
+                s.awaiting = Awaiting.FIELD_CHOICE
+                turn.say(t("correction_which", lang))
+                turn.ask = False
+            else:
+                turn.say(t("yes_no_unclear", lang))
+        elif state is AgentState.FINAL_CONFIRM:
+            yn = read_yes_no(text)
+            if yn is YesNo.YES:
+                s.confirmed = True
+                self._audit(s, "final_confirm", transcript=mask_text(text))
+            elif yn is YesNo.NO:
+                s.awaiting = Awaiting.FIELD_CHOICE
+                turn.say(t("correction_which", lang))
+                turn.ask = False
+            else:
+                turn.say(t("yes_no_unclear", lang))
+        # RENDER_PDF: nothing to read; the reply repeats the closing line.
+
+    def _fill(
+        self, s: SessionState, pack: FormPack, field_id: str, text: str, src: InputSource, turn: _Turn
+    ) -> None:
+        f = pack.fieldmap.get(field_id)
+        assert f is not None
+        lang = s.language
+
+        if s.pending is not None:
+            yn = read_yes_no(text)
+            if yn is YesNo.YES:
+                self._commit(s)
+                return
+            if yn is YesNo.NO:
+                s.pending = None
+                turn.updates.append(FormUpdate(field_id=field_id, value=None, source=src))
+                turn.say(t("value_rejected", lang))
+                return
+            # Not yes or no: maybe the user just said the value again, corrected.
+            ex = extract(f, text, values=s.values, today=self.today())
+            if ex.ok and ex.value != s.pending.value:
+                self._hold(s, f, ex.value, ex.original, ex.warning, src, turn)
+            else:
+                turn.say(t("yes_no_unclear", lang))
+            return
+
+        ex = extract(f, text, values=s.values, today=self.today())
+        if ex.ok:
+            self._hold(s, f, ex.value, ex.original, ex.warning, src, turn)
+            return
+        s.retries[field_id] = s.retries.get(field_id, 0) + 1
+        turn.say(self._error_text(f, ex.error or "invalid", lang))
+        if s.retries[field_id] >= OFFER_TYPING_AFTER:
+            turn.say(t("offer_typing", lang))
+
+    def _hold(
+        self,
+        s: SessionState,
+        f: FieldDef,
+        value: FieldValue,
+        original: str | None,
+        warning: str | None,
+        src: InputSource,
+        turn: _Turn,
+    ) -> None:
+        s.pending = PendingValue(field_id=f.id, value=value, original=original, warning=warning)
+        turn.updates.append(FormUpdate(field_id=f.id, value=mask_value(f, value), source=src))
+
+    def _commit(self, s: SessionState) -> None:
+        pending = s.pending
+        assert pending is not None
+        s.values[pending.field_id] = pending.value
+        if pending.original:
+            s.originals[pending.field_id] = pending.original
+        else:
+            s.originals.pop(pending.field_id, None)
+        s.retries.pop(pending.field_id, None)
+        s.pending = None
+        self._audit(s, "value_committed", detail={"field_id": pending.field_id})
+
+    def _correct(self, s: SessionState, pack: FormPack, field_id: str | None, turn: _Turn) -> None:
+        if field_id is None:
+            s.awaiting = Awaiting.FIELD_CHOICE
+            turn.say(t("correction_which", s.language))
+            turn.ask = False
+            return
+        self._clear(s, pack, field_id, turn)
+
+    def _clear(self, s: SessionState, pack: FormPack, field_id: str, turn: _Turn) -> None:
+        """Forget one value, so the state machine asks for it again. Nothing else changes."""
+        s.values.pop(field_id, None)
+        s.originals.pop(field_id, None)
+        s.retries.pop(field_id, None)
+        s.pending = None
+        s.read_back_ok = False
+        s.confirmed = False
+        turn.updates.append(FormUpdate(field_id=field_id, value=None, source=InputSource.TYPED))
+        f = pack.fieldmap.get(field_id)
+        turn.say(t("correction_go", s.language, label=loc(f.label if f else None, s.language)))
+        self._audit(s, "value_cleared", detail={"field_id": field_id})
+
+    # --------------------------------------------------------------- the reply
+
+    def _finish(self, s: SessionState, turn: _Turn) -> TurnResponse:
+        if s.form_id is None and len(self.packs.packs) == 1:
+            s.form_id = next(iter(self.packs.packs))
+        pack = self._pack(s)
+        if pack is not None and s.service_id is None and len(pack.services) == 1:
+            s.service_id = next(iter(pack.services))
+        p = self._plan(s, pack)
+        lang = s.language
+
+        if p is not None:
+            for k, v in p.forced.items():
+                s.values.setdefault(k, v)
+            for key in p.says:
+                if key not in s.said and has(key):
+                    turn.say(t(key, lang))
+            s.said = [k for k in p.says if has(k)]
+
+        step = next_step(s, p)
+        if step.state is AgentState.FILLING and not s.explained and pack is not None and p is not None:
+            turn.parts.insert(0, t("form_ready", lang, title=loc(pack.source.title, lang)))
+            turn.parts.insert(1, t("requirements", lang, required=len(p.required), skipped=len(p.skipped)))
+            s.explained = True
+
+        if turn.repeat:
+            text = s.last_agent_text or self._prompt(s, pack, p, step)
+        else:
+            if turn.ask:
+                turn.say(self._prompt(s, pack, p, step))
+            text = " ".join(turn.parts)
+
+        s.state = step.state
+        s.current_field = step.field_id
+        s.last_agent_text = text
+        s.updated_at = self.now()
+        self._audit(s, "agent_turn", transcript=mask_text(text))
+        self.store.save(s)
+        return TurnResponse(
+            state=step.state,
+            language=lang,
+            agent_text=text,
+            current_field=step.field_id,
+            form_updates=turn.updates,
+            progress=self._progress(s, p),
+            needs_confirm=self._needs_confirm(s, step),
+            error=None,
+        )
+
+    def _prompt(self, s: SessionState, pack: FormPack | None, p: Plan | None, step: Step) -> str:
+        lang = s.language
+        state = step.state
+        if state is AgentState.CONSENT:
+            return t("consent_ask", lang)
+        if state is AgentState.BANK_PICK:
+            if not self.packs.packs:
+                return t("no_forms", lang)
+            names = ", ".join(loc(pk.source.bank.name, lang) for pk in self.packs.packs.values())
+            return t("bank_pick_ask", lang, options=names)
+        if state is AgentState.SERVICE_PICK and pack is not None:
+            names = ", ".join(loc(sv.label, lang) for sv in pack.services.values())
+            return t("service_pick_ask", lang, options=names)
+        if state is AgentState.FILLING and pack is not None and step.field_id:
+            f = pack.fieldmap.get(step.field_id)
+            assert f is not None
+            if s.pending is not None:
+                parts = []
+                if s.pending.warning and has(f"warn_{s.pending.warning}"):
+                    parts.append(t(f"warn_{s.pending.warning}", lang))
+                parts.append(confirmation_text(f, s.pending.value, lang, s.pending.original))
+                return " ".join(parts)
+            return t("ask_field", lang, label=loc(f.label, lang))
+        if state is AgentState.SECTION_READ_BACK and pack is not None and p is not None:
+            items = "; ".join(
+                f"{loc(f.label, lang)}: {display_value(f, s.values.get(f.id), lang)}"
+                for fid in p.required
+                if (f := pack.fieldmap.get(fid)) is not None
+            )
+            return t("read_back", lang, items=items)
+        if state is AgentState.FINAL_CONFIRM:
+            return t("final_confirm", lang)
+        if state is AgentState.RENDER_PDF:
+            return t("confirmed", lang)
+        return t("not_understood", lang)
+
+    def _help(self, s: SessionState, f: FieldDef | None) -> str:
+        lang = s.language
+        if f is None:
+            return t("help_general", lang)
+        key = f"hint_{f.type}" if f.type else "hint_other"
+        if f.type is FieldType.ENUM:
+            hint = t("hint_enum", lang, options=options_text(f, lang))
+        else:
+            hint = t(key if has(key) else "hint_other", lang)
+        return t("help_field", lang, label=loc(f.label, lang), hint=hint)
+
+    def _error_text(self, f: FieldDef, error: str, lang: Language) -> str:
+        if error == "yes_no":
+            return t("yes_no_unclear", lang)
+        key = f"err_{error}"
+        if not has(key):
+            return t("not_understood", lang)
+        return t(key, lang, max=f.max_chars or 0, options=options_text(f, lang))
+
+    # ------------------------------------------------------------------ helpers
+
+    def _only_pack(self) -> FormPack | None:
+        return next(iter(self.packs.packs.values())) if len(self.packs.packs) == 1 else None
+
+    def _pack(self, s: SessionState) -> FormPack | None:
+        return self.packs.get(s.form_id) if s.form_id else None
+
+    def _plan(self, s: SessionState, pack: FormPack | None) -> Plan | None:
+        if pack is None or s.service_id is None or s.service_id not in pack.services:
+            return None
+        return plan(pack, s.service_id, s.values, self.today())
+
+    @staticmethod
+    def _field(pack: FormPack | None, field_id: str | None) -> FieldDef | None:
+        return pack.fieldmap.get(field_id) if pack is not None and field_id else None
+
+    @staticmethod
+    def _correctable(s: SessionState, pack: FormPack | None, p: Plan | None) -> list[FieldDef]:
+        if pack is None or p is None:
+            return []
+        return [f for f in pack.fieldmap.fields if f.id in p.required]
+
+    @staticmethod
+    def _plan_values(s: SessionState, p: Plan | None) -> dict[str, FieldValue]:
+        """Only values that the current plan uses. A guardian name stays out of the
+        PDF if the date of birth was corrected to an adult one."""
+        if p is None:
+            return {}
+        keep = list(p.required) + list(p.forced)
+        return {k: s.values[k] for k in keep if k in s.values}
+
+    @staticmethod
+    def _progress(s: SessionState, p: Plan | None) -> Progress:
+        if p is None:
+            return Progress(filled=0, required=0, skipped=0)
+        return Progress(filled=p.filled_count(s.values), required=len(p.required), skipped=len(p.skipped))
+
+    @staticmethod
+    def _needs_confirm(s: SessionState, step: Step) -> bool:
+        return s.pending is not None or step.state in YES_NO_STATES or step.state is AgentState.GREETING
+
+    def _audit(
+        self,
+        s: SessionState,
+        kind: str,
+        transcript: str | None = None,
+        detail: dict[str, str] | None = None,
+    ) -> None:
+        s.audit.append(
+            AuditEvent(at=self.now(), kind=kind, language=s.language, transcript=transcript, detail=detail or {})
+        )
+
+
+# ----------------------------------------------------------------------------
+# Module-level functions: the contract of section 5.7.
+# main.py calls configure() at startup. Person A calls run_turn() from ws/voice.py.
+# ----------------------------------------------------------------------------
+
+_engine: ConversationEngine | None = None
+
+
+def configure(engine: ConversationEngine) -> None:
+    global _engine
+    _engine = engine
+
+
+def get_engine() -> ConversationEngine:
+    if _engine is None:
+        raise RuntimeError("The conversation engine is not configured. app.main starts it.")
+    return _engine
+
+
+def run_turn(session_id: str, text: str, language_hint: str | None, source: str) -> TurnResult:
+    """One agent turn. Raises ``SessionNotFound`` for an unknown session id."""
+    return get_engine().run_turn(session_id, text, language_hint, source)
+
+
+def get_session_values(session_id: str) -> dict[str, FieldValue]:
+    """Full, unmasked values for the PDF renderer (A3.5). Do not log the result."""
+    return get_engine().session_values(session_id)
+
+
+def is_confirmed(session_id: str) -> bool:
+    """True only after the explicit final "yes". The renderer must check this."""
+    return get_engine().is_confirmed(session_id)

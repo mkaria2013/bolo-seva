@@ -1,0 +1,108 @@
+"""Match a spoken answer to an enum option code (task B1.6).
+
+    match_enum("ખેડૂત", {"farmer": ..., "salaried": ...})  -> "farmer"
+    match_enum("महिला", gender_options)                    -> "F"
+
+Order of the checks, and the first one with exactly one match wins:
+
+1. the whole answer equals an option's code, label or synonym
+2. a label or synonym occurs as whole words in the answer ("હું ખેડૂત છું")
+3. a close spelling (difflib ratio >= 0.85)
+
+If no option matches, or two options match, the result is None and the agent
+asks again. The matcher never guesses between two options.
+"""
+
+from __future__ import annotations
+
+import difflib
+from collections.abc import Mapping, Sequence
+
+from app.forms.models import LocalizedText
+from app.language.normalize import phrase_in, tokens
+
+FUZZY_RATIO = 0.85
+
+# Synonyms for common option codes. They apply only when the field has that code.
+# Single-letter codes (M/F/T) are field-specific, so they live in FIELD_SYNONYMS.
+COMMON_SYNONYMS: dict[str, list[str]] = {
+    "farmer": ["ખેડૂત", "ખેતી", "કિસાન", "किसान", "खेती", "kisan", "kheti", "farmer", "agriculture"],
+    "salaried": ["નોકરી", "પગારદાર", "नौकरी", "वेतनभोगी", "salaried", "service", "job"],
+    "self_employed": ["ધંધો", "વેપાર", "પોતાનો ધંધો", "व्यापार", "धंधा", "business", "self employed"],
+    "housewife": ["ગૃહિણી", "ઘરકામ", "गृहिणी", "housewife", "homemaker"],
+    "student": ["વિદ્યાર્થી", "विद्यार्थी", "छात्र", "student"],
+    "retired": ["નિવૃત્ત", "પેન્શનર", "सेवानिवृत्त", "रिटायर", "retired", "pensioner"],
+    "labourer": ["મજૂર", "મજૂરી", "मजदूर", "मजदूरी", "labourer", "daily wage"],
+}
+
+FIELD_SYNONYMS: dict[str, dict[str, list[str]]] = {
+    "gender": {
+        "M": ["પુરુષ", "ભાઈ", "પુરૂષ", "पुरुष", "आदमी", "male", "man", "purush"],
+        "F": ["સ્ત્રી", "મહિલા", "બહેન", "स्त्री", "महिला", "औरत", "female", "woman", "mahila"],
+        "T": ["તૃતીય લિંગ", "ટ્રાન્સજેન્ડર", "तृतीय लिंग", "ट्रांसजेंडर", "transgender", "third gender"],
+    },
+}
+
+
+def synonyms_for(field_id: str, codes: Sequence[str]) -> dict[str, list[str]]:
+    out: dict[str, list[str]] = {}
+    for code in codes:
+        names = list(FIELD_SYNONYMS.get(field_id, {}).get(code, []))
+        if len(code) > 1:
+            names += COMMON_SYNONYMS.get(code, [])
+        if names:
+            out[code] = names
+    return out
+
+
+def _names(code: str, label: LocalizedText | None, extra: Sequence[str]) -> list[list[str]]:
+    raw = [code.replace("_", " ")]
+    if label is not None:
+        raw += [x for x in (label.en, label.gu, label.hi) if x]
+    raw += list(extra)
+    seen: list[list[str]] = []
+    for name in raw:
+        toks = tokens(name)
+        if toks and toks not in seen:
+            seen.append(toks)
+    return seen
+
+
+def match_enum(
+    text: str,
+    options: Mapping[str, LocalizedText | None],
+    synonyms: Mapping[str, Sequence[str]] | None = None,
+) -> str | None:
+    synonyms = synonyms or {}
+    answer = tokens(text)
+    if not answer:
+        return None
+    names = {code: _names(code, label, synonyms.get(code, [])) for code, label in options.items()}
+
+    def unique(hits: set[str]) -> str | None:
+        return next(iter(hits)) if len(hits) == 1 else None
+
+    exact = {c for c, ns in names.items() if answer in ns}
+    if exact:
+        return unique(exact)
+
+    contained = {
+        c
+        for c, ns in names.items()
+        for n in ns
+        if (len(n) > 1 or len(n[0]) > 1) and phrase_in(n, answer)
+    }
+    if contained:
+        return unique(contained)
+
+    joined = " ".join(answer)
+    fuzzy: set[str] = set()
+    for c, ns in names.items():
+        for n in ns:
+            name = " ".join(n)
+            if len(name) < 3:
+                continue
+            candidates = [joined] + (answer if len(n) == 1 else [])
+            if any(difflib.SequenceMatcher(None, name, a).ratio() >= FUZZY_RATIO for a in candidates):
+                fuzzy.add(c)
+    return unique(fuzzy)

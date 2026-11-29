@@ -488,10 +488,35 @@ class InputSource(StrEnum):
     OCR = "ocr"
 
 
+class CreateSessionRequest(Contract):
+    """POST /api/sessions body. Every key is optional.
+
+    With one form pack and one service, the engine chooses them itself.
+    """
+
+    form_id: str | None = None
+    service_id: str | None = None
+    language: Language | None = None
+
+
 class SessionCreated(Contract):
-    """POST /api/sessions."""
+    """POST /api/sessions.
+
+    ``session_id`` is the frozen contract. The other keys are an additive
+    extension (Person B, 29 Nov): the opening line, so the UI can show and
+    speak it without a second request.
+    """
 
     session_id: str = Field(min_length=1)
+    state: AgentState | None = None
+    language: Language | None = None
+    agent_text: str | None = None
+
+
+class SetLanguageRequest(Contract):
+    """POST /api/sessions/{id}/language: the user tapped the language badge."""
+
+    language: Language
 
 
 class TurnRequest(Contract):
@@ -530,6 +555,28 @@ class TurnResponse(Contract):
 
 # Section 5.7 names the return type of run_turn "TurnResult".
 TurnResult = TurnResponse
+
+
+class SessionView(Contract):
+    """GET /api/sessions/{id}: the session state and all field values.
+
+    Aadhaar and PAN values are masked. The full values go only to the PDF
+    renderer, through ``app.agent.orchestrator.get_session_values``.
+    """
+
+    session_id: str
+    state: AgentState
+    language: Language
+    language_locked: bool
+    form_id: str | None
+    service_id: str | None
+    current_field: str | None
+    agent_text: str | None
+    values: dict[str, FieldValue]
+    progress: Progress
+    needs_confirm: bool
+    consent: bool
+    confirmed: bool
 
 
 # ---------------------------------------------------------------------------
