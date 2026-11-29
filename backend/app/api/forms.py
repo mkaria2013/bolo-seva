@@ -17,6 +17,20 @@ def _registry(request: Request) -> PackRegistry:
     return request.app.state.packs
 
 
+def _origin(request: Request, pack: FormPack) -> str:
+    """Say whether this PDF came from the bank just now or from the bundle.
+
+    A live fetch must never break a page load, so any failure reads as
+    "bundled", which is what the user then sees.
+    """
+    try:
+        from app.forms.source import resolve_pdf
+
+        return resolve_pdf(pack, request.app.state.settings).origin
+    except Exception:
+        return "bundled"
+
+
 def _pack(request: Request, form_id: str) -> FormPack:
     pack = _registry(request).get(form_id)
     if pack is None:
@@ -50,7 +64,7 @@ def get_form(request: Request, form_id: str) -> FormDetail:
     return FormDetail(
         form_id=p.form_id,
         source=p.source,
-        form_source="bundled",
+        form_source=_origin(request, p),
         pdf_path=f"/api/forms/{p.form_id}/pdf",
         page_sizes=list(p.page_sizes),
         fields=p.fieldmap.fields,
