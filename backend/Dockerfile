@@ -8,6 +8,14 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /srv
 
+# Gujarati and Devanagari glyphs for the PDF cover sheet. Without a font,
+# ReportLab prints those labels as black boxes, so app/forms/fonts.py drops
+# them and prints English only. Lohit is about 230 kB and sits at the paths
+# that module already looks in.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends fonts-lohit-gujr fonts-lohit-deva \
+    && rm -rf /var/lib/apt/lists/*
+
 # Dependencies first, so a code change does not reinstall them.
 COPY requirements.txt .
 RUN pip install -r requirements.txt
