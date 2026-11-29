@@ -353,3 +353,14 @@ def test_a_bank_with_one_form_goes_straight_to_it(two_banks):
     st = two_banks.get(sid)
     assert st.form_id == DEMO and st.service_id == "demo"  # one form, one service: both picked
     assert reply.state is AgentState.FILLING
+
+
+# ---- 8. Product facts come only from the form's own bank ----------------------
+
+
+def test_a_bank_of_baroda_cover_sheet_never_shows_sbi_facts():
+    from app.api.pdf import _product_lines
+    from app.forms.models import Language
+
+    assert _product_lines("BARB", "savings_regular", Language.GU) == []  # SBI has this service id, BoB has no pack
+    assert _product_lines("SBIN", "savings_regular", Language.GU)  # SBI's own form still gets its facts

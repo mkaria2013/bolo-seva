@@ -70,7 +70,7 @@ def _merge(parts: list[bytes]) -> bytes:
     return out.getvalue()
 
 
-def _product_lines(service_id: str, language: Language) -> list[str]:
+def _product_lines(bank_code: str, service_id: str, language: Language) -> list[str]:
     """The spoken product facts for the cover sheet. Best effort.
 
     A missing product pack is normal. The cover sheet then omits the section.
@@ -80,8 +80,14 @@ def _product_lines(service_id: str, language: Language) -> list[str]:
         from app.products import facts
     except ImportError:
         return []
-    product_id = f"sbin_{service_id}" if not service_id.startswith("sbin_") else service_id
+    # Facts belong to one bank. A Bank of Baroda form never gets SBI's figures,
+    # even for a service with the same id ("savings_regular").
+    prefix = f"{bank_code.lower()}_"
+    product_id = service_id if service_id.startswith(prefix) else prefix + service_id
     try:
+        pack_of = facts.default_registry().get(product_id)
+        if pack_of is None or pack_of.bank_code.upper() != bank_code.upper():
+            return []
         entries = facts.headline_facts(product_id, language)
     except Exception:  # a missing pack or an unknown id is not an error here
         return []
@@ -184,7 +190,7 @@ def render(session_id: str, request: Request) -> Response:
         service_label=service_label,
         filled_ids=result.filled,
         report=report,
-        product_facts=_product_lines(state.service_id, language),
+        product_facts=_product_lines(pack.source.bank.code, state.service_id, language),
         form_origin=origin,
     )
     day = dt.date.today()
