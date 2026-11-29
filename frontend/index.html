@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="gu">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="Bolo Seva: a Gujarati-first voice agent that fills official bank forms by conversation." />
+    <meta name="theme-color" content="#F5F0E6" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Bolo Seva</title>
+    <script>
+      // Set the theme before the first paint (no flash). Light is the default, even when the device is set to dark.
+      (function () {
+        var t = null;
+        try { t = localStorage.getItem("bolo-seva.theme"); } catch (e) {}
+        // A shared link can choose: ?theme=dark or ?theme=light
+        var q = new URLSearchParams(location.search).get("theme");
+        if (q === "dark" || q === "light") t = q;
+        document.documentElement.dataset.theme = t === "dark" ? "dark" : "light";
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

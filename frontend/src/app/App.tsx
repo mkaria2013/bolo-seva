@@ -1,0 +1,42 @@
+import { MotionConfig } from "motion/react";
+import { lazy, Suspense } from "react";
+
+import { I18nProvider } from "@/i18n";
+import { ThemeProvider } from "@/lib/theme";
+import { ToastProvider } from "@/components/ui/Toast";
+import { isKnownRoute, RouterProvider, useRouter } from "@/app/router";
+import { HomePage } from "@/features/home/HomePage";
+import { NotFoundPage } from "@/app/NotFoundPage";
+
+// The desk pulls in pdf.js (about 1 MB). Load it only when the desk opens,
+// so the home page stays light on slow connections.
+const DeskPage = lazy(() => import("@/features/desk/DeskPage"));
+
+function Routes() {
+  const { path } = useRouter();
+  if (!isKnownRoute(path)) return <NotFoundPage />;
+  if (path === "/desk") {
+    return (
+      <Suspense fallback={<div className="fixed inset-0 grid place-items-center bg-band text-band-muted">…</div>}>
+        <DeskPage />
+      </Suspense>
+    );
+  }
+  return <HomePage />;
+}
+
+export function App() {
+  return (
+    <MotionConfig reducedMotion="user">
+      <ThemeProvider>
+        <I18nProvider>
+          <ToastProvider>
+            <RouterProvider>
+              <Routes />
+            </RouterProvider>
+          </ToastProvider>
+        </I18nProvider>
+      </ThemeProvider>
+    </MotionConfig>
+  );
+}

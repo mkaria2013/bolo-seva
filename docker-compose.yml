@@ -56,7 +56,10 @@ services:
     stop_grace_period: 15s
 
   web:
-    build: ./nginx
+    # Builds the React app (frontend/) and serves it with nginx. Context is the repo root.
+    build:
+      context: .
+      dockerfile: nginx/Dockerfile
     ports:
       - "8080:8080"
     depends_on:

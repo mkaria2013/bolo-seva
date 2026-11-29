@@ -1,0 +1,167 @@
+@import "./tokens.css";
+@import "lenis/dist/lenis.css";
+@import "./paper.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    @apply bg-bg font-body text-ink antialiased;
+    font-size: 16px;
+    line-height: 1.55;
+    text-rendering: optimizeLegibility;
+  }
+  h1, h2, h3 { @apply font-display; text-wrap: balance; }
+  :focus-visible { outline: 3px solid rgb(var(--c-now)); outline-offset: 2px; border-radius: 6px; }
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  [hidden] { display: none !important; }
+  ::selection { background: rgb(var(--c-coral) / .35); }
+}
+
+@layer components {
+  /* One page width and gutter for every section. */
+  .page-x {
+    @apply mx-auto w-full max-w-page;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  /* Small labels: letter-spaced capitals in Latin script, plain in Gujarati and Hindi. */
+  .label-caps { @apply font-mono text-[.75rem] font-semibold uppercase tracking-[.1em] text-ink-3; }
+  :lang(gu) .label-caps, :lang(hi) .label-caps { @apply font-body text-[.85rem] normal-case tracking-normal; }
+}
+
+/*
+ * Reveal animations (components/ui/Reveal.tsx). Hidden only until the
+ * observer marks them in view; the animation always ends fully visible.
+ */
+@keyframes rise {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: none; }
+}
+.reveal, .reveal-group > .reveal-item, .rise-on-load > * { opacity: 0; }
+.reveal[data-in], .reveal-group[data-in] > .reveal-item, .rise-on-load > * {
+  animation: rise 0.65s var(--ease-out) both;
+}
+.reveal-group[data-in] > .reveal-item:nth-child(2), .rise-on-load > :nth-child(2) { animation-delay: 70ms; }
+.reveal-group[data-in] > .reveal-item:nth-child(3), .rise-on-load > :nth-child(3) { animation-delay: 140ms; }
+.reveal-group[data-in] > .reveal-item:nth-child(4), .rise-on-load > :nth-child(4) { animation-delay: 210ms; }
+.reveal-group[data-in] > .reveal-item:nth-child(5), .rise-on-load > :nth-child(5) { animation-delay: 280ms; }
+.reveal-group[data-in] > .reveal-item:nth-child(6), .rise-on-load > :nth-child(6) { animation-delay: 350ms; }
+.reveal-group[data-in] > .reveal-item:nth-child(n + 7) { animation-delay: 420ms; }
+@media print { .reveal, .reveal-item, .rise-on-load > * { opacity: 1 !important; animation: none !important; } }
+
+@keyframes themeSpin {
+  from { opacity: 0; transform: rotate(-90deg) scale(0.6); }
+  to { opacity: 1; transform: none; }
+}
+/* A soft cross-fade of the page colours when the theme changes. */
+body { transition: background-color 0.3s ease, color 0.3s ease; }
+
+@keyframes wordIn {
+  from { opacity: 0; transform: translateY(70%); }
+  to { opacity: 1; transform: none; }
+}
+
+/* A slow drift for floating badges. */
+@keyframes drift {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+.drift { animation: drift 6s ease-in-out infinite; }
+.drift-slow { animation: drift 8s ease-in-out infinite; animation-delay: -2s; }
+
+/* The form-box grid behind the hero: faint cells that fade out toward the edges. */
+.cell-grid {
+  background-image:
+    linear-gradient(to right, rgb(var(--c-band-fg) / .07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(var(--c-band-fg) / .07) 1px, transparent 1px);
+  background-size: 36px 44px;
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, #000 30%, transparent 75%);
+}
+
+/* Outlined giant type for the closing marquee. */
+.text-outline {
+  color: transparent;
+  -webkit-text-stroke: 1.5px rgb(var(--c-band-fg) / .35);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---- Section textures. Each section gets its own world, so the page has rhythm. ---- */
+/* Ruled paper, like a bank form. */
+.bg-ruled {
+  background-color: rgb(var(--c-surface));
+  background-image: linear-gradient(to bottom, rgb(var(--c-now) / .07) 1px, transparent 1px);
+  background-size: 100% 34px;
+}
+/* A fine dot grid. */
+.bg-dots {
+  background-color: rgb(var(--c-surface));
+  background-image: radial-gradient(rgb(var(--c-ink) / .12) 1px, transparent 1.2px);
+  background-size: 22px 22px;
+}
+/* Soft colour blobs on cream. */
+.bg-mesh {
+  background-color: rgb(var(--c-bg));
+  background-image:
+    radial-gradient(40% 50% at 12% 20%, rgb(var(--c-now) / .14), transparent 70%),
+    radial-gradient(35% 45% at 88% 30%, rgb(var(--c-coral) / .14), transparent 70%),
+    radial-gradient(45% 50% at 60% 100%, rgb(var(--c-ok) / .10), transparent 70%);
+}
+/* Deep ink with a glow from the top. */
+.bg-glow-ink {
+  background-color: rgb(var(--c-ink-deep));
+  background-image: radial-gradient(60% 55% at 50% 0%, rgb(var(--c-now) / .28), transparent 70%);
+}
+
+/* The form-box grid on light sections, drawn in ink. */
+.cell-grid-ink {
+  background-image:
+    linear-gradient(to right, rgb(var(--c-ink) / .06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(var(--c-ink) / .06) 1px, transparent 1px);
+  background-size: 36px 44px;
+  mask-image: radial-gradient(ellipse 75% 70% at 50% 45%, #000 35%, transparent 80%);
+}
+/* Outlined giant type on light sections. */
+.text-outline-ink {
+  color: transparent;
+  -webkit-text-stroke: 1.5px rgb(var(--c-ink) / .22);
+}
+
+/* A character dropping into a form box, like ink. CSS, so a value is never left invisible. */
+@keyframes inkIn {
+  from { opacity: 0; transform: scale(1.6); }
+  to { opacity: 1; transform: none; }
+}
+.ink-in { animation: inkIn 0.25s var(--ease-out) both; }
+
+/*
+ * Content entrance (chat bubbles, cards, dialogs, toasts). Rule for this app:
+ * anything a person must read enters with CSS, which always ends visible.
+ * Motion is used for interaction (drag, tilt, tabs, springs), never to reveal content.
+ */
+@keyframes popIn {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+.pop-in { animation: popIn 0.3s var(--ease-out) both; }
+
+/* Desk: the form pane and the help panel slide in from the right. */
+@keyframes slideFromRight {
+  from { opacity: 0; transform: translateX(48px); }
+  to { opacity: 1; transform: none; }
+}
+.slide-in-right { animation: slideFromRight 0.5s var(--ease-out) both; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.fade-in { animation: fadeIn 0.25s ease-out both; }
