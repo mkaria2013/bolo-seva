@@ -76,7 +76,8 @@ def confirmation_text(
     if field.type in DIGIT_BY_DIGIT and isinstance(value, str):
         digits = " ".join(localize_digits(ch, lang) for ch in value)
         return t("confirm_digits", lang, digits=digits)
-    if field.type is FieldType.NAME:
+    # Names, and free text turned into Latin capitals: say what will print, with the words the customer used.
+    if field.type is FieldType.NAME or (field.type is FieldType.TEXT and original):
         shown = f"{value} ({original})" if original and original != value else str(value)
         return t("confirm_name", lang, value=shown)
     return t("confirm_value", lang, value=spoken_value(field, value, lang))

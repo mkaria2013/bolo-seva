@@ -101,7 +101,8 @@ class _Sheet:
             self.c.setFont(fonts.font_for(label), size)
             self.c.setFillColor(GREY)
             self.c.drawString(MARGIN, self.y, label)
-        self.c.setFont(fonts.MONO, size)
+        # Latin values in the mono font; Gujarati or Hindi in a font that has those letters.
+        self.c.setFont(fonts.MONO if fonts.script_of(value or "-") == "latin" else fonts.font_for(value), size)
         self.c.setFillColor(black)
         self.c.drawString(mid, self.y, value or "—")
         self.space(LINE)
@@ -250,6 +251,11 @@ def collect(
         text, issue = filler.format_value(fld, raw, language)
         if issue or not text:
             continue
+        if not fonts.can_draw(text):
+            # No font for this script on the server: print the English form ("MALE"), never empty boxes.
+            text, issue = filler.format_value(fld, raw, Language.EN)
+            if issue or not text or not fonts.can_draw(text):
+                continue
         if fld.type is not None and fld.type.value in _MASK_TYPES:
             text = "X" * max(len(text) - 4, 0) + text[-4:]
         label = getattr(fld.label, language.value.split("-")[0], None) or fld.label.en

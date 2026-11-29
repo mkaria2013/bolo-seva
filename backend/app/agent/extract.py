@@ -146,7 +146,13 @@ def extract(
             return _bad("yes_no")
         return Extraction(ok=True, value=yn is YesNo.YES)
     else:  # FieldType.TEXT
-        return Extraction(ok=True, value=re.sub(r"\s+", " ", text).strip())
+        clean = re.sub(r"\s+", " ", text).strip()
+        if clean.isascii():
+            return Extraction(ok=True, value=clean)
+        # Gujarati or Hindi: the form is filled in English block capitals, like names.
+        # The original stays for the read-back, so the customer hears what will print.
+        latin = re.sub(r" +", " ", to_latin_caps(to_ascii_digits(clean))).strip()
+        return Extraction(ok=True, value=latin, original=clean) if latin else _bad("empty")
 
     if r.ok:
         return Extraction(ok=True, value=r.value, warning=r.warning)

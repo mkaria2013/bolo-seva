@@ -137,8 +137,8 @@ const all = (t: string): Sample => ({ gu: t, en: t, hi: t });
 
 /**
  * Example answers, in forms the engine accepts (tested 30 Nov against both packs).
- * Free text (address, city, occupation) is in Latin letters: the server has no
- * Gujarati font, so /render refuses Gujarati script in those boxes.
+ * Free text in Gujarati is fine: the engine stores it in Latin capitals for the
+ * form ("12 ગાંધી રોડ" → "12 GANDHI ROD") and reads both back to the customer.
  */
 const FIELD_SAMPLES: Record<string, Sample[]> = {
   full_name: [{ gu: "રમેશભાઈ પટેલ", en: "Ramesh Patel", hi: "रमेश पटेल" }],
@@ -150,9 +150,9 @@ const FIELD_SAMPLES: Record<string, Sample[]> = {
   applicant_last_name: [{ gu: "પટેલ", en: "Patel", hi: "पटेल" }],
   father_first_name: [{ gu: "મહેશ", en: "Mahesh", hi: "महेश" }],
   father_last_name: [{ gu: "પટેલ", en: "Patel", hi: "पटेल" }],
-  address_line_1: [all("12 Gandhi Road")],
-  city_state: [all("Ahmedabad, Gujarat")],
-  occupation: [all("Farmer")],
+  address_line_1: [{ gu: "12 ગાંધી રોડ", en: "12 Gandhi Road", hi: "12 गांधी रोड" }],
+  city_state: [{ gu: "અમદાવાદ, ગુજરાત", en: "Ahmedabad, Gujarat", hi: "अहमदाबाद, गुजरात" }],
+  occupation: [{ gu: "ખેડૂત", en: "Farmer", hi: "किसान" }],
   annual_income: [{ gu: "દોઢ લાખ", en: "1,50,000", hi: "डेढ़ लाख" }],
 };
 

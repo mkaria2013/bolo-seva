@@ -27,9 +27,11 @@ Functions for Person A:
 from __future__ import annotations
 
 import datetime as dt
+import re
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
+from typing import Any
 
 from app.agent.confirm import (
     confirmation_text,
@@ -67,6 +69,34 @@ from app.language.session_language import decide_language
 
 YES_NO_STATES = {AgentState.CONSENT, AgentState.SECTION_READ_BACK, AgentState.FINAL_CONFIRM}
 OFFER_TYPING_AFTER = 2  # failed answers for one field (B4.1 polishes this)
+
+
+def _match_bank_words(text: str, packs: Mapping[str, Any]) -> str | None:
+    """A bank by the words of its name: "ડેમો બેંક", "મારે બરોડા બેંકમાં ખાતું ખોલવું છે".
+
+    A word counts only if it is in one bank's name and in no other bank's name,
+    so "બેંક" (in every name) picks nothing. If the answer has words of two
+    banks, the result is None and the agent asks again. It never guesses.
+    Words in brackets, such as "(કાલ્પનિક)", and words of 2 letters or less are skipped.
+    """
+    words_of: dict[str, set[str]] = {}
+    for pid, pk in packs.items():
+        name = pk.source.bank.name
+        words: set[str] = set()
+        for label in (name.en, name.gu, name.hi):
+            if label:
+                words.update(w for w in tokens(re.sub(r"\([^)]*\)", " ", label)) if len(w) > 2)
+        words_of[pid] = words
+    answer = set(tokens(text))
+    hits = set()
+    for pid, words in words_of.items():
+        others: set[str] = set()
+        for other, w in words_of.items():
+            if other != pid:
+                others |= w
+        if answer & (words - others):
+            hits.add(pid)
+    return next(iter(hits)) if len(hits) == 1 else None
 
 
 class SessionNotFound(LookupError):
@@ -273,7 +303,7 @@ class ConversationEngine:
                 for pid, pk in self.packs.packs.items()
             }
             synonyms = {pid: [pk.source.bank.code, pk.source.bank.name.en] for pid, pk in self.packs.packs.items()}
-            chosen = match_enum(text, options, synonyms)
+            chosen = match_enum(text, options, synonyms) or _match_bank_words(text, self.packs.packs)
             if chosen:
                 s.form_id = chosen
             else:
