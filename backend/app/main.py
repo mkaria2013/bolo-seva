@@ -24,7 +24,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app import APP_NAME, __version__
 from app.agent import orchestrator
-from app.api import documents, forms, pdf, sessions, status
+from app.api import documents, forms, pdf, products, sessions, status
 from app.config import Settings
 from app.db.store import DEFAULT_DB_PATH, SessionStore
 from app.forms.models import ApiError, ErrorResponse
@@ -97,6 +97,22 @@ def create_app(
         engine = orchestrator.ConversationEngine(store, registry)
         orchestrator.configure(engine)
         app.state.engine = engine
+        # Both of these read configuration only. Neither calls a provider nor
+        # the network, so the app still starts with no keys and no network.
+        try:
+            from app.providers.router import ProviderRouter
+
+            app.state.providers = ProviderRouter()
+        except Exception:
+            app.state.providers = None
+            log.warning("The provider router did not start. Status falls back.")
+        try:
+            from app.products import facts as product_facts
+
+            app.state.products = product_facts.default_registry()
+        except Exception:
+            app.state.products = None
+            log.warning("The product packs did not load.")
         log.info(
             "%s %s started: %d form pack(s), %d pack error(s).",
             APP_NAME,
@@ -124,6 +140,7 @@ def create_app(
     app.include_router(sessions.router, prefix="/api")
     app.include_router(pdf.router, prefix="/api")
     app.include_router(documents.router, prefix="/api")
+    app.include_router(products.router, prefix="/api")
     # nginx proxies /ws straight to here, so this router takes no prefix.
     app.include_router(voice.router)
     return app
