@@ -186,10 +186,49 @@ SPECS: dict[str, dict[str, Any]] = {
         },
         "official_page": "https://bankofbaroda.bank.in/download-forms",
         "pdf_url": None,
-        "picks": {},  # filled from the proposal at build time, see --suggest
-        "services": {},
-        "rules": {},
-        "readme_extra": "",
+        # Only the wide character combs are mapped. The scanner read the
+        # tick-box groups as plain lines, and a mark in the wrong box is worse
+        # than an empty one, so those stay out. README.md lists them.
+        "picks": {
+            "name_same_as_id_proof": (
+                "full_name_as_per_id", "name", "Full name, exactly as on your ID",
+                "પૂરું નામ, ઓળખપત્ર પ્રમાણે", "पूरा नाम, पहचान पत्र के अनुसार", 30,
+            ),
+            "mother_name": (
+                "mother_name", "name", "Mother's name",
+                "માતાનું નામ", "माता का नाम", 30,
+            ),
+            "maiden_name_if_any": (
+                "maiden_name", "name", "Maiden name, if any",
+                "લગ્ન પહેલાંનું નામ, જો હોય તો", "विवाह पूर्व का नाम, यदि हो", 30,
+            ),
+            "place_city_of_birth": (
+                "place_of_birth", "text", "Town or city where you were born",
+                "જન્મ સ્થળ", "जन्म स्थान", 9,
+            ),
+        },
+        "services": {
+            "ckyc_declaration": {
+                "label": {
+                    "en": "CKYC declaration for a new account",
+                    "gu": "નવા ખાતા માટે CKYC ઘોષણા",
+                    "hi": "नए खाते के लिए सी-केवाईसी घोषणा",
+                },
+                "require": ["full_name_as_per_id", "mother_name", "place_of_birth"],
+                "skip": ["maiden_name"],
+                "ask_only_if": {},
+            }
+        },
+        "rules": {
+            "name_must_match_id": {
+                "note": (
+                    "CKYC asks for the name exactly as it reads on the identity "
+                    "document. A spelling that differs from the ID is the most "
+                    "common reason a CKYC record is rejected. Read it back."
+                )
+            }
+        },
+        "readme_extra": "## What is mapped\n\nFour character-cell fields on the English page: the full name as it reads\non the ID, the mother's name, the maiden name and the place of birth. One\nsignature area stays empty by design.\n\n## What is not mapped, and why\n\n1. **The tick-box groups.** Gender, marital status, citizenship,\n   residential status and occupation type are tick boxes. The scanner read\n   each option caption as a separate text line. Printing a word on a\n   caption is worse than leaving the box empty, so they are out. Map them\n   as `checkbox_group` placements before adding them back.\n2. **The split dates.** Page 6 writes a date as three combs, of 2, 2 and 4\n   cells, for DD, MM and YYYY. Our `date` type renders into one box, so a\n   split date needs three fields or a new placement type.\n3. **The Aadhaar row.** The scanner found a 2-cell comb beside the Aadhaar\n   label. That is the document type code, not the number.\n4. **The address block and the document rows.** Not mapped.\n5. **The Hindi pages.** Pages 1 to 4 repeat this form in Hindi. Only the\n   English page is mapped.\n",
     },
 }
 

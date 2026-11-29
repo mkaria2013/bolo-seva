@@ -1,0 +1,5 @@
+{
+  "name_must_match_id": {
+    "note": "CKYC asks for the name exactly as it reads on the identity document. A spelling that differs from the ID is the most common reason a CKYC record is rejected. Read it back."
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "form_id": "bob_ckyc_declaration",
+  "version": "2026-11",
+  "bank": {
+    "code": "BARB",
+    "name": {
+      "en": "Bank of Baroda",
+      "gu": "બેંક ઓફ બરોડા",
+      "hi": "बैंक ऑफ़ बड़ौदा"
+    }
+  },
+  "title": {
+    "en": "CKYC supplementary declaration for individuals",
+    "gu": "વ્યક્તિગત ખાતા માટે CKYC પૂરક ઘોષણા",
+    "hi": "व्यक्तिगत खातों के लिए सी-केवाईसी अतिरिक्त घोषणा"
+  },
+  "official_page": "https://bankofbaroda.bank.in/download-forms",
+  "pdf_url": null,
+  "sha256": "f51d5465c54decba56c94c186e893fc532f3ed1011da5711b9d3c39edef1ecbd",
+  "downloaded_at": "2026-11-30",
+  "pages": 6,
+  "verified": false,
+  "verification_note": "The PDF is the bank's own published file, unmodified. The field positions were auto-scanned and then curated by hand. Nobody has checked them against a printed form. See README.md in this pack.",
+  "specimen": false
+}

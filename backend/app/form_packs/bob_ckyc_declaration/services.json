@@ -1,0 +1,18 @@
+{
+  "ckyc_declaration": {
+    "label": {
+      "en": "CKYC declaration for a new account",
+      "gu": "નવા ખાતા માટે CKYC ઘોષણા",
+      "hi": "नए खाते के लिए सी-केवाईसी घोषणा"
+    },
+    "require": [
+      "full_name_as_per_id",
+      "mother_name",
+      "place_of_birth"
+    ],
+    "skip": [
+      "maiden_name"
+    ],
+    "ask_only_if": {}
+  }
+}
