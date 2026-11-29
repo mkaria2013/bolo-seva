@@ -3,6 +3,8 @@ import { useEffect, useRef, useState, type FormEvent, type PointerEvent } from "
 
 import { cx } from "@/lib/cx";
 import { canListen, listen, speak, stopSpeaking, type Listener } from "@/lib/speech";
+import { startRecording, type RecordError, type Recording } from "@/lib/recorder";
+import { api } from "@/lib/api";
 import type { FormDetail, LanguageCode } from "@/lib/contracts";
 import { CombCells } from "@/components/ui/CombCells";
 import { Icon } from "@/components/ui/Icon";
@@ -142,7 +144,7 @@ function ChatCard({ msg, conv, form }: { msg: Message; conv: ConversationState; 
   }
 }
 
-type MicProblem = "nosupport" | "denied" | "nospeech" | null;
+type MicProblem = "nosupport" | "denied" | "nospeech" | "fallback" | null;
 
 /**
  * Real push-to-talk (live mode): the browser's speech engine (Chrome, Edge),
@@ -201,6 +203,61 @@ function useLiveMic(enabled: boolean, lang: LanguageCode, onFinal: (text: string
   return { can: enabled, listening, partial, problem, start, stop };
 }
 
+/**
+ * Push-to-talk with the server's speech provider (Sarvam). Hold to record,
+ * release to send the recording (16 kHz WAV) to POST /api/speech/stt.
+ * If the server has no provider after all, `onFallback` switches the desk to
+ * the browser's speech engine for the rest of the session.
+ */
+function useServerMic(enabled: boolean, lang: LanguageCode, onFinal: (text: string) => void, onFallback: () => void) {
+  const [listening, setListening] = useState(false);
+  const [working, setWorking] = useState(false);
+  const [problem, setProblem] = useState<MicProblem>(null);
+  const rec = useRef<Recording | null>(null);
+  const released = useRef(false);
+
+  const send = (r: Recording) => {
+    rec.current = null;
+    setListening(false);
+    setWorking(true);
+    r.stop()
+      .then(({ wav }) => api.speechToText(wav, lang))
+      .then((res) => {
+        if (res.useBrowser) {
+          setProblem("fallback");
+          onFallback();
+        } else if (res.text?.trim()) onFinal(res.text);
+        else setProblem("nospeech");
+      })
+      .catch((err: unknown) => setProblem(err === "denied" ? "denied" : err === "empty" ? "nospeech" : "nosupport"))
+      .finally(() => setWorking(false));
+  };
+
+  const start = (e: PointerEvent) => {
+    if (!enabled || working) return;
+    e.preventDefault();
+    stopSpeaking(); // barge-in
+    setProblem(null);
+    released.current = false;
+    setListening(true);
+    startRecording()
+      .then((r) => {
+        rec.current = r;
+        if (released.current) send(r); // a quick tap ended before the mic opened
+      })
+      .catch((err: RecordError) => {
+        setListening(false);
+        setProblem(err === "denied" ? "denied" : "nosupport");
+      });
+  };
+  const stop = () => {
+    released.current = true;
+    if (rec.current) send(rec.current);
+  };
+  useEffect(() => () => rec.current?.cancel(), []);
+  return { can: enabled && !working, listening, working, partial: "", problem, start, stop };
+}
+
 /** Push-to-talk for the demo: shows the answer arriving as a live transcript, then sends it. */
 function useDemoMic(conv: ConversationState, busy: boolean, onSend: () => void, text: string) {
   const [listening, setListening] = useState(false);
@@ -252,6 +309,8 @@ export function ChatPanel({
   big,
   centered = false,
   form,
+  sttProvider = null,
+  onSttFallback,
 }: {
   conv: ConversationState;
   busy: boolean;
@@ -260,6 +319,10 @@ export function ChatPanel({
   send?: (text: string, source: Source) => void;
   /** The form on screen, for its labels and its list of boxes. */
   form?: FormDetail | null;
+  /** The server's speech-to-text provider ("sarvam"), or null for the browser's engine. */
+  sttProvider?: string | null;
+  /** The server could not listen after all: use the browser from now on. */
+  onSttFallback?: () => void;
   big: boolean;
   centered?: boolean;
 }) {
@@ -270,8 +333,12 @@ export function ChatPanel({
   const nextUser = pick(nextStep(conv)?.user);
   const live = conv.mode === "live";
   const demoMic = useDemoMic(conv, busy, () => act({ type: "next", source: "voice" }), nextUser);
-  const liveMic = useLiveMic(live && !busy && !isDone(conv), conv.language ?? code, (t) => send?.(t, "voice"));
-  const mic = live ? liveMic : { ...demoMic, problem: null as MicProblem };
+  const micOn = live && !busy && !isDone(conv);
+  const lang = conv.language ?? code;
+  const browserMic = useLiveMic(micOn && !sttProvider, lang, (t) => send?.(t, "voice"));
+  const serverMic = useServerMic(micOn && !!sttProvider, lang, (t) => send?.(t, "voice"), () => onSttFallback?.());
+  const liveMic = sttProvider ? serverMic : { ...browserMic, working: false };
+  const mic = live ? liveMic : { ...demoMic, problem: null as MicProblem, working: false };
   const [draft, setDraft] = useState("");
   const input = useRef<HTMLInputElement>(null);
   const submit = (e: FormEvent) => {
@@ -309,6 +376,11 @@ export function ChatPanel({
       <div className={cx("flex flex-wrap items-center justify-between gap-2 border-b border-band-fg/10 py-3", gutter)}>
         <span className="flex items-center gap-2">
           <span className="label-caps !text-band-muted">{d.customerConversation}</span>
+          {live && (
+            <span className="rounded-full bg-band-2 px-2 py-0.5 text-xs font-semibold" title={d.listenedBy}>
+              🎙 {sttProvider === "sarvam" ? "Sarvam" : sttProvider ?? d.micBrowser}
+            </span>
+          )}
           {live && conv.language && (
             <span className="rounded-full border border-band-fg/20 px-2 py-0.5 text-xs font-semibold" title={d.conversationLanguage}>
               {LANGUAGE_NAME[conv.language]}
@@ -405,7 +477,7 @@ export function ChatPanel({
             </form>
           )}
           <div className="grid grid-cols-[minmax(0,1fr)] justify-items-center gap-2">
-            <p className="min-h-[1rem] text-center text-sm font-semibold text-danger sm:min-h-[1.25rem] sm:text-base" aria-live="polite">{mic.listening ? mic.partial || d.listening : mic.problem === "nosupport" ? d.micNoSupport : mic.problem === "denied" ? d.micDenied : mic.problem === "nospeech" ? d.micNoSpeech : ""}</p>
+            <p className="min-h-[1rem] text-center text-sm font-semibold text-danger sm:min-h-[1.25rem] sm:text-base" aria-live="polite">{mic.listening ? mic.partial || d.listening : mic.working ? d.micWorking : mic.problem === "nosupport" ? d.micNoSupport : mic.problem === "denied" ? d.micDenied : mic.problem === "nospeech" ? d.micNoSpeech : mic.problem === "fallback" ? d.micFallback : ""}</p>
             <button
               type="button"
               disabled={!mic.can}

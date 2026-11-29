@@ -14,10 +14,12 @@ from app.providers.router import (
 )
 from app.providers.stt.base import SttProvider
 
-# TODO: confirm against the provider docs
+# Checked with live calls on 30 Nov 2026 (sarvamai SDK 0.1.50 lists saaras:v3 and saaras:v4).
+# saaras:v4 was the fastest (0.6 s for one sentence) and writes spoken numbers as digits,
+# which the mobile and amount parsers read directly. saarika:v2.5 still works but is older.
 DEFAULT_BASE_URL = "https://api.sarvam.ai"
 DEFAULT_PATH = "/speech-to-text"
-DEFAULT_MODEL = "saarika:v2.5"
+DEFAULT_MODEL = "saaras:v4"
 DEFAULT_MIME = "audio/wav"
 
 
@@ -36,7 +38,7 @@ class SarvamStt(SttProvider):
         body, content_type = encode_multipart(
             {"model": model, "language_code": language_hint},
             "file",
-            "audio",
+            "audio.wav",
             audio_bytes,
             mime,
         )

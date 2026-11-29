@@ -135,6 +135,50 @@ async function renderPdf(sessionId: string, signal?: AbortSignal): Promise<Rende
   return { ok: false, reason: "refused", message };
 }
 
+/** POST /api/speech/stt: `useBrowser` means no server provider (no key); use the browser's speech engine. */
+export interface SpeechText { useBrowser: boolean; text?: string; provider?: string; latencyMs?: number }
+
+async function speechToText(wav: Blob, language: LanguageCode, signal?: AbortSignal): Promise<SpeechText> {
+  const form = new FormData();
+  form.append("file", wav, "speech.wav");
+  form.append("language", language);
+  const path = "/api/speech/stt";
+  const t0 = performance.now();
+  let res: Response;
+  try {
+    res = await fetch(path, { method: "POST", body: form, signal });
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") throw err;
+    recordCall({ method: "POST", path, status: "network", ms: Math.round(performance.now() - t0), by: "none" });
+    return { useBrowser: true };
+  }
+  const json = (res.headers.get("content-type") ?? "").includes("application/json");
+  recordCall({ method: "POST", path, status: res.status, ms: Math.round(performance.now() - t0), by: json ? "backend" : "none" });
+  if (!res.ok || !json) return { useBrowser: true };
+  const body = (await res.json()) as { use_browser: boolean; text: string | null; provider: string | null; latency_ms: number | null };
+  return body.use_browser || !body.text
+    ? { useBrowser: body.use_browser, text: body.text ?? "" }
+    : { useBrowser: false, text: body.text, provider: body.provider ?? undefined, latencyMs: body.latency_ms ?? undefined };
+}
+
+/** POST /api/speech/tts: the audio of `text`, or null when the browser should speak it. */
+async function textToSpeech(text: string, language: LanguageCode, signal?: AbortSignal): Promise<{ audio: Blob; provider: string } | null> {
+  const path = "/api/speech/tts";
+  const t0 = performance.now();
+  let res: Response;
+  try {
+    res = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, language }), signal });
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") throw err;
+    recordCall({ method: "POST", path, status: "network", ms: Math.round(performance.now() - t0), by: "none" });
+    return null;
+  }
+  const type = res.headers.get("content-type") ?? "";
+  recordCall({ method: "POST", path, status: res.status, ms: Math.round(performance.now() - t0), by: type.includes("audio") || type.includes("json") ? "backend" : "none" });
+  if (!res.ok || !type.startsWith("audio/")) return null;
+  return { audio: await res.blob(), provider: res.headers.get("x-provider") ?? "server" };
+}
+
 export const api = {
   status: (signal?: AbortSignal) => getJson<StatusResponse>("/api/status", signal),
   forms: (signal?: AbortSignal) => getJson<FormSummary[]>("/api/forms", signal, "forms/index.json"),
@@ -143,6 +187,9 @@ export const api = {
   createSession: (body: CreateSessionRequest = {}, signal?: AbortSignal) => postJson<SessionCreated>("/api/sessions", body, signal),
   turn: (id: string, body: TurnRequest, signal?: AbortSignal) => postJson<TurnResponse>(`/api/sessions/${encodeURIComponent(id)}/turn`, body, signal),
   setLanguage: (id: string, language: LanguageCode, signal?: AbortSignal) => postJson<unknown>(`/api/sessions/${encodeURIComponent(id)}/language`, { language }, signal),
+  /** Speech through the server's provider (Sarvam when its key is set). */
+  speechToText,
+  textToSpeech,
   /** The filled PDF for a confirmed session (Person A's render path). */
   renderPdf,
   /** A session as the engine sees it. Aadhaar and PAN come back masked. */

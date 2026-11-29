@@ -24,6 +24,7 @@ import { GuidePanel, type GuideTab } from "@/features/desk/GuidePanel";
 import { DEMO_FORM_ID } from "@/features/desk/conversation/script";
 import { filledCount, isDone, requiredCount } from "@/features/desk/conversation/reducer";
 import { useDeskConversation } from "@/features/desk/conversation/useConversation";
+import { useServerSpeech } from "@/lib/serverSpeech";
 import { liveSuggestions } from "@/features/desk/conversation/live";
 
 /** True at the laptop breakpoint (Tailwind lg, 1024px), where the guide is its own column. */
@@ -110,6 +111,8 @@ export default function DeskPage() {
   const { m, fmt, pick, digits, code, setLang } = useI18n();
   const toast = useToast();
   const { state: conv, busy, act, send, start, mode, setLanguage } = useDeskConversation();
+  // Sarvam (or another server provider) when its key is set; the browser otherwise.
+  const speech = useServerSpeech();
   // The latest state, for the development-only auto-play below.
   const latest = useRef({ conv, busy });
   latest.current = { conv, busy };
@@ -182,6 +185,18 @@ export default function DeskPage() {
     if (params.get("explain") === "1") act({ type: "explainOn", on: true });
     if (params.get("panel") === "1") setPanel(true);
     if (params.get("scan") === "1") setScan(true);
+    // /desk?micauto=3000: after the session opens, hold the mic for 3 s (for tests with a fake microphone).
+    if (params.has("micauto")) {
+      const hold = Number(params.get("micauto")) || 3000;
+      setAgreed(true);
+      void start(false, code);
+      ids.push(window.setTimeout(() => {
+        const mic = document.querySelector<HTMLButtonElement>(`button[aria-label="${m.desk.holdToSpeak}"]`);
+        mic?.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+        ids.push(window.setTimeout(() => mic?.dispatchEvent(new PointerEvent("pointerup", { bubbles: true })), hold));
+      }, 2500));
+      return () => ids.forEach((t) => clearTimeout(t));
+    }
     if (params.has("auto")) {
       const n = Number(params.get("auto")) || 0;
       setAgreed(true);
@@ -281,7 +296,7 @@ export default function DeskPage() {
       {/* Stage 1: chat alone. Stage 2: chat + form. The side panel floats over both. */}
       <div className={cx("relative grid min-h-0 grid-cols-[minmax(0,1fr)]", formOpen && "lg:grid-cols-[minmax(300px,380px)_minmax(0,1fr)_minmax(290px,370px)]")}>
         <div className={cx("min-h-0 flex-col", formOpen ? cx("lg:flex", pane === "chat" ? "flex" : "hidden") : "flex")}>
-          <ChatPanel conv={conv} busy={busy} act={act} send={send} big={big} centered={!formOpen} form={form} />
+          <ChatPanel conv={conv} busy={busy} act={act} send={send} big={big} centered={!formOpen} form={form} sttProvider={speech.stt} onSttFallback={speech.dropStt} />
         </div>
 
         {formOpen && (

@@ -37,3 +37,32 @@ describe("api.renderPdf (Person A's POST /api/sessions/{id}/render)", () => {
     expect(await api.renderPdf("s1")).toMatchObject({ ok: false, reason: "no_server" });
   });
 });
+
+describe("server speech: which provider the status names", () => {
+  it("uses Sarvam only when its key is set, and the browser otherwise", async () => {
+    const { serverProvider } = await import("@/lib/serverSpeech");
+    const status = (stt: string | null, mode: string) =>
+      ({ capabilities: [{ capability: "stt", active_provider: stt, mode, chain: [] }] }) as never;
+    expect(serverProvider(status("sarvam", "local_key"), "stt")).toBe("sarvam");
+    expect(serverProvider(status("browser", "keyless"), "stt")).toBeNull();
+    expect(serverProvider(status(null, "key_not_set"), "stt")).toBeNull();
+    expect(serverProvider(null, "stt")).toBeNull();
+  });
+});
+
+describe("api.speechToText / textToSpeech", () => {
+  it("returns the server's text, or asks for the browser", async () => {
+    answer(200, "application/json", json({ use_browser: false, text: "રમેશભાઈ પટેલ", provider: "sarvam", latency_ms: 600 }));
+    expect(await api.speechToText(new Blob(["RIFF"]), "gu-IN")).toMatchObject({ useBrowser: false, text: "રમેશભાઈ પટેલ", provider: "sarvam" });
+    answer(200, "application/json", json({ use_browser: true, text: null, provider: null, latency_ms: null }));
+    expect((await api.speechToText(new Blob(["RIFF"]), "gu-IN")).useBrowser).toBe(true);
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("offline"); }));
+    expect((await api.speechToText(new Blob(["RIFF"]), "gu-IN")).useBrowser).toBe(true);
+  });
+  it("gives audio for the server voice, and null when the browser should speak", async () => {
+    answer(200, "audio/wav", new Blob(["RIFF"]), { "x-provider": "sarvam" });
+    expect(await api.textToSpeech("નમસ્તે", "gu-IN")).toMatchObject({ provider: "sarvam" });
+    answer(200, "application/json", json({ use_browser: true }));
+    expect(await api.textToSpeech("નમસ્તે", "gu-IN")).toBeNull();
+  });
+});

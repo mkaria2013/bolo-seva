@@ -24,7 +24,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app import APP_NAME, __version__
 from app.agent import orchestrator
-from app.api import documents, forms, pdf, products, sessions, status
+from app.api import documents, forms, pdf, products, sessions, speech, status
 from app.config import Settings
 from app.db.store import DEFAULT_DB_PATH, SessionStore
 from app.forms.models import ApiError, ErrorResponse
@@ -141,6 +141,7 @@ def create_app(
     app.include_router(pdf.router, prefix="/api")
     app.include_router(documents.router, prefix="/api")
     app.include_router(products.router, prefix="/api")
+    app.include_router(speech.router, prefix="/api")
     # nginx proxies /ws straight to here, so this router takes no prefix.
     app.include_router(voice.router)
     return app

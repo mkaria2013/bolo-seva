@@ -9,11 +9,18 @@ import time
 from app.providers.router import ProviderError, env_float, env_text, http_post
 from app.providers.tts.base import TtsProvider
 
-# TODO: confirm against the provider docs
+# Checked with live calls on 30 Nov 2026. bulbul:v2 is deprecated (HTTP 400), and the
+# speaker "anushka" no longer exists. The Gujarati voices work with bulbul:v4-flash only.
 DEFAULT_BASE_URL = "https://api.sarvam.ai"
 DEFAULT_PATH = "/text-to-speech"
-DEFAULT_MODEL = "bulbul:v2"
-DEFAULT_SPEAKER = "anushka"
+DEFAULT_MODEL = "bulbul:v4-flash"
+# One voice per language; SARVAM_TTS_SPEAKERS ("gu-IN=...,hi-IN=...") overrides them.
+DEFAULT_SPEAKERS = {
+    "gu-IN": "pooja_gu_customer",
+    "en-IN": "simran_en_customer",
+    "hi-IN": "ritu_hi_banking",
+}
+DEFAULT_SPEAKER = "pooja_gu_customer"
 DEFAULT_MIME = "audio/wav"
 
 
@@ -35,12 +42,12 @@ class SarvamTts(TtsProvider):
         base = env_text(self.env, "SARVAM_BASE_URL", DEFAULT_BASE_URL).rstrip("/")
         url = env_text(self.env, "SARVAM_TTS_URL", base + DEFAULT_PATH)
         model = env_text(self.env, "SARVAM_TTS_MODEL", DEFAULT_MODEL)
-        speakers = parse_speakers(self.env.get("SARVAM_TTS_SPEAKERS", ""))
+        speakers = {**DEFAULT_SPEAKERS, **parse_speakers(self.env.get("SARVAM_TTS_SPEAKERS", ""))}
         speaker = speakers.get(language, DEFAULT_SPEAKER)
         mime = env_text(self.env, "SARVAM_TTS_MIME", DEFAULT_MIME)
         timeout = env_float(self.env, "PROVIDER_HTTP_TIMEOUT_S", 30.0)
         payload = {
-            "inputs": [text],
+            "text": text,
             "target_language_code": language,
             "speaker": speaker,
             "model": model,

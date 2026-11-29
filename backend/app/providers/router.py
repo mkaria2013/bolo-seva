@@ -416,7 +416,9 @@ class ProviderRouter:
             except Exception as exc:  # noqa: BLE001 - any provider failure falls through
                 failures.append(f"{name}: {type(exc).__name__}")
                 self.mark_unhealthy(capability, name)
-                log.warning("%s/%s failed: %s.", capability, name, type(exc).__name__)
+                # A ProviderError message holds only the status ("HTTP 400"), never user content.
+                detail = f" ({exc})" if isinstance(exc, ProviderError) else ""
+                log.warning("%s/%s failed: %s%s.", capability, name, type(exc).__name__, detail)
                 continue
             latency = int((time.perf_counter() - started) * 1000)
             log.info("%s served by %s in %d ms.", capability, name, latency)
