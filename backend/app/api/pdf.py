@@ -87,6 +87,10 @@ def _product_lines(service_id: str, language: Language) -> list[str]:
         return []
     lines: list[str] = []
     for entry in entries:
+        # A fact we do not have says so out loud in the conversation, which is
+        # right. On paper it is noise, so the section only carries what we know.
+        if not getattr(entry, "known", True):
+            continue
         say = getattr(entry, "say", None)
         if not say:
             continue
