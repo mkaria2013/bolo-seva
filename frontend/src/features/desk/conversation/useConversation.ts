@@ -151,6 +151,8 @@ export function useDeskConversation() {
 
   return {
     mode,
+    /** The live session id, for the PDF download. Read it when the user clicks. */
+    sessionRef: session,
     state: mode === "live" ? live : demo.state,
     busy: mode === "live" ? liveBusy : demo.busy,
     act,

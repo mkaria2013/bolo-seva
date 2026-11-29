@@ -51,6 +51,8 @@ class SessionState(BaseModel):
     language_locked: bool = False
 
     consent: bool = False
+    # The bank, when it has several forms: the service answer then picks the form.
+    bank_code: str | None = None
     form_id: str | None = None
     service_id: str | None = None
     explained: bool = False  # the "N of M boxes apply to you" turn is done

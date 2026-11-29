@@ -568,6 +568,8 @@ class SessionView(Contract):
     state: AgentState
     language: Language
     language_locked: bool
+    # The chosen bank while its service (and so its form) is still open. Additive, 30 Nov.
+    bank_code: str | None = None
     form_id: str | None
     service_id: str | None
     current_field: str | None

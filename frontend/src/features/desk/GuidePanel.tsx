@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useState, type ReactNode, type MutableRefObject } from "react";
 
 import type { FormDetail } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
@@ -87,7 +87,7 @@ function FactsCard({ conv }: { conv: ConversationState }) {
   );
 }
 
-function GuideTabView({ conv, form, picked, onFollow, act }: { conv: ConversationState; form: FormDetail | null; picked: string | null; onFollow: () => void; act: (a: Action) => void }) {
+function GuideTabView({ conv, form, picked, onFollow, act, sessionRef }: { conv: ConversationState; form: FormDetail | null; picked: string | null; onFollow: () => void; act: (a: Action) => void; sessionRef?: MutableRefObject<string | null> }) {
   const { m, pick, code, fmt, lang } = useI18n();
   const g = m.desk.guide;
   if (isDone(conv)) {
@@ -96,7 +96,7 @@ function GuideTabView({ conv, form, picked, onFollow, act }: { conv: Conversatio
         <Card>
           <b>{g.nextSteps}</b>
           <ol className="grid list-decimal gap-1.5 pl-5">{g.steps.map((s) => <li key={s}>{s}</li>)}</ol>
-          <DownloadPdf conv={conv} />
+          <DownloadPdf conv={conv} sessionRef={sessionRef} />
         </Card>
         {conv.mode === "demo" && <FactsCard conv={conv} />}
       </>
@@ -250,7 +250,7 @@ function LogTabView({ conv }: { conv: ConversationState }) {
   );
 }
 
-export function GuidePanel({ conv, form, tab, setTab, picked, setPicked, act }: { conv: ConversationState; form: FormDetail | null; tab: GuideTab; setTab: (t: GuideTab) => void; picked: string | null; setPicked: (id: string | null) => void; act: (a: Action) => void }) {
+export function GuidePanel({ conv, form, tab, setTab, picked, setPicked, act, sessionRef }: { conv: ConversationState; form: FormDetail | null; tab: GuideTab; setTab: (t: GuideTab) => void; picked: string | null; setPicked: (id: string | null) => void; act: (a: Action) => void; sessionRef?: MutableRefObject<string | null> }) {
   const { m } = useI18n();
   return (
     <section aria-label={m.desk.title} className="flex h-full min-h-0 flex-1 flex-col bg-bg">
@@ -264,7 +264,7 @@ export function GuidePanel({ conv, form, tab, setTab, picked, setPicked, act }: 
         ]}
       />
       <div className="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto p-4">
-        {tab === "guide" && <GuideTabView conv={conv} form={form} picked={picked} onFollow={() => setPicked(null)} act={act} />}
+        {tab === "guide" && <GuideTabView sessionRef={sessionRef} conv={conv} form={form} picked={picked} onFollow={() => setPicked(null)} act={act} />}
         {tab === "fields" && <FieldsTabView conv={conv} form={form} onPick={(id) => { setPicked(id); setTab("guide"); }} act={act} />}
         {tab === "log" && <LogTabView conv={conv} />}
       </div>

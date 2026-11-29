@@ -166,6 +166,8 @@ export interface SessionView {
   state: AgentState;
   language: LanguageCode;
   language_locked: boolean;
+  /** The chosen bank while its service (and so its form) is still open. */
+  bank_code?: string | null;
   form_id: string | null;
   service_id: string | null;
   current_field: string | null;

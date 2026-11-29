@@ -52,6 +52,7 @@ export interface ConversationState {
   /** Live: the conversation language from the engine. */
   language: LanguageCode | null;
   /** Live: the form and service the engine chose (GET /api/sessions/{id}). */
+  bankCode: string | null;
   formId: string | null;
   serviceId: string | null;
   /** Live: the engine's own count; a box counts after its "yes". */
@@ -90,6 +91,7 @@ export const initialState: ConversationState = {
   offerTyping: false,
   fails: {},
   language: null,
+  bankCode: null,
   formId: null,
   serviceId: null,
   progress: null,

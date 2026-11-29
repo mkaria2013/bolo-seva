@@ -216,7 +216,7 @@ def _lines_of(page: object) -> list[list[dict[str, object]]]:
 
 def _normalise(label: str) -> str:
     """Loosen a label for a second try: case, spacing and edge punctuation."""
-    return " ".join(label.split()).strip(" :*.-–—()").casefold()
+    return " ".join(label.split()).strip(" _:*.,-–—()").casefold()
 
 
 def _origin(
@@ -241,13 +241,21 @@ def _origin(
         )
     box = anchors.get((page, anchor.text, anchor.occurrence))
     if box is None:
-        # Try again without case and edge punctuation. A PDF often holds a
-        # colon or a stray glyph that the field map does not.
+        # Try again on the normalised label. The ingester counts occurrences on
+        # a cleaned label, and we count them on the raw text, so the two can
+        # disagree whenever a writing rule of underscores differs between two
+        # copies of the same label. Renumber by normalised text and take the
+        # one the field map asked for, in reading order.
         want = _normalise(anchor.text)
-        for (pg, text, occurrence), found in anchors.items():
-            if pg == page and occurrence == anchor.occurrence and _normalise(text) == want:
-                box = found
-                break
+        matches = [
+            (found, text)
+            for (pg, text, _occ), found in anchors.items()
+            if pg == page and _normalise(text) == want
+        ]
+        # Reading order: down the page, then left to right.
+        matches.sort(key=lambda m: (-m[0][3], m[0][0]))
+        if len(matches) >= anchor.occurrence:
+            box = matches[anchor.occurrence - 1][0]
     if box is None:
         return None, FillIssue(
             field_id,

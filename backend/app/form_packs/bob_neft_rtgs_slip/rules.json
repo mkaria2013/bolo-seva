@@ -1,0 +1,8 @@
+{
+  "large_amount_needs_pan": {
+    "note": "A bank usually asks for a PAN above a threshold. We do not know the current threshold, so we do not set one. Ask the branch. The PAN field is in the map and starts as skipped."
+  },
+  "we_never_move_money": {
+    "note": "Bolo Seva fills this slip and nothing else. The user prints it, signs it and hands it to the branch. No money moves through this application and no bank system is contacted."
+  }
+}

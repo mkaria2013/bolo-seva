@@ -104,8 +104,8 @@ export function liveReducer(s: ConversationState, a: LiveAction): ConversationSt
     case "liveForms":
       return { ...s, forms: a.forms };
     case "liveSession": {
-      const { form_id, service_id } = a.view;
-      const next = { ...s, formId: form_id, serviceId: service_id };
+      const { form_id, service_id, bank_code } = a.view;
+      const next = { ...s, bankCode: bank_code ?? null, formId: form_id, serviceId: service_id };
       // Open the form pane as soon as the engine knows which form it is.
       return form_id && s.fetch !== 3 ? { ...next, fetch: 3 } : next;
     }
@@ -163,10 +163,15 @@ export function liveSuggestions(s: ConversationState): string[] {
   const l = short(s.language);
   if (s.state === "GREETING" || s.state === "SECTION_READ_BACK") return [YES[l], NO[l]];
   // The engine matches the bank's full name from its pack, so offer exactly that.
-  if (s.state === "BANK_PICK") return s.forms.map((f) => f.bank.name[l] ?? f.bank.name.en);
+  // One button per bank: a bank can have several forms (Bank of Baroda has three).
+  if (s.state === "BANK_PICK") {
+    const seen = new Set<string>();
+    return s.forms.filter((f) => !seen.has(f.bank.code) && seen.add(f.bank.code)).map((f) => f.bank.name[l] ?? f.bank.name.en);
+  }
+  // The chosen form's services, or every service of the chosen bank's forms.
   if (s.state === "SERVICE_PICK") {
-    const form = s.forms.find((f) => f.form_id === s.formId);
-    return form ? form.services.map((sv) => sv.label[l] ?? sv.label.en) : [];
+    const forms = s.formId ? s.forms.filter((f) => f.form_id === s.formId) : s.forms.filter((f) => f.bank.code === s.bankCode);
+    return forms.flatMap((f) => f.services.map((sv) => sv.label[l] ?? sv.label.en));
   }
   if (s.state === "FINAL_CONFIRM") return [MAKE_IT[l], NO[l]];
   if (s.state === "FILLING") {

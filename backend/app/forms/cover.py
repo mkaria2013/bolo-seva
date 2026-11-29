@@ -101,10 +101,11 @@ class _Sheet:
             self.c.setFont(fonts.font_for(label), size)
             self.c.setFillColor(GREY)
             self.c.drawString(MARGIN, self.y, label)
-        # Latin values in the mono font; Gujarati or Hindi in a font that has those letters.
-        self.c.setFont(fonts.MONO if fonts.script_of(value or "-") == "latin" else fonts.font_for(value), size)
+        # Pick a font that can draw the value. Courier has no Gujarati glyph,
+        # and a glyph a font does not have prints as a black box.
+        self.c.setFont(fonts.font_for(value, mono=True), size)
         self.c.setFillColor(black)
-        self.c.drawString(mid, self.y, value or "—")
+        self.c.drawString(mid, self.y, value if fonts.can_draw(value) else "—")
         self.space(LINE)
 
     def rule(self) -> None:
@@ -258,6 +259,11 @@ def collect(
                 continue
         if fld.type is not None and fld.type.value in _MASK_TYPES:
             text = "X" * max(len(text) - 4, 0) + text[-4:]
+        # This server may have no font for the session language. Fall back to
+        # the English rendering, so the user still reads what we printed.
+        if not fonts.can_draw(text):
+            english, _ = filler.format_value(fld, raw, Language.EN)
+            text = english or text
         label = getattr(fld.label, language.value.split("-")[0], None) or fld.label.en
         if not fonts.can_draw(label):
             label = fld.label.en

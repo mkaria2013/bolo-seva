@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type MutableRefObject } from "react";
 
 import { api } from "@/lib/api";
 import { lastSessionId } from "@/lib/callLog";
@@ -15,7 +15,16 @@ import type { ConversationState } from "@/features/desk/conversation/reducer";
  * that would stop the download, with what to do, under the button. A refusal
  * after pressing stays on screen the same way, never only in a toast.
  */
-export function DownloadPdf({ conv, className }: { conv: ConversationState; className?: string }) {
+export function DownloadPdf({
+  conv,
+  sessionRef,
+  className,
+}: {
+  conv: ConversationState;
+  /** The live session id from useDeskConversation; the last session is the fallback. */
+  sessionRef?: MutableRefObject<string | null>;
+  className?: string;
+}) {
   const { m } = useI18n();
   const g = m.desk.guide;
   const toast = useToast();
@@ -23,7 +32,7 @@ export function DownloadPdf({ conv, className }: { conv: ConversationState; clas
   const [problem, setProblem] = useState<string | null>(null);
 
   // Ask the server whether it will print, as soon as the form is complete.
-  const sid = conv.mode === "live" ? lastSessionId() : null;
+  const sid = conv.mode === "live" ? (sessionRef?.current ?? lastSessionId()) : null;
   useEffect(() => {
     if (!sid) return;
     const ctrl = new AbortController();
@@ -54,7 +63,8 @@ export function DownloadPdf({ conv, className }: { conv: ConversationState; clas
         document.body.appendChild(a);
         a.click();
         a.remove();
-        window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+        // Give the browser time to start the save before the blob goes away.
+        window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
         toast(g.downloaded);
       } else if (r.reason === "not_built") {
         toast(g.downloadSoon);

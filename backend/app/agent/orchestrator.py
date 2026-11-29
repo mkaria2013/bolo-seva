@@ -74,31 +74,31 @@ YES_NO_STATES = {AgentState.CONSENT, AgentState.SECTION_READ_BACK, AgentState.FI
 OFFER_TYPING_AFTER = 2  # failed answers for one field (B4.1 polishes this)
 
 
-def _match_bank_words(text: str, packs: Mapping[str, Any]) -> str | None:
+def _match_bank_words(text: str, names: Mapping[str, LocalizedText]) -> str | None:
     """A bank by the words of its name: "ડેમો બેંક", "મારે બરોડા બેંકમાં ખાતું ખોલવું છે".
 
-    A word counts only if it is in one bank's name and in no other bank's name,
-    so "બેંક" (in every name) picks nothing. If the answer has words of two
-    banks, the result is None and the agent asks again. It never guesses.
-    Words in brackets, such as "(કાલ્પનિક)", and words of 2 letters or less are skipped.
+    ``names`` maps each bank code to its name. A word counts only if it is in
+    one bank's name and in no other bank's name, so "બેંક" (in every name) picks
+    nothing. If the answer has words of two banks, the result is None and the
+    agent asks again. It never guesses. Words in brackets, such as
+    "(કાલ્પનિક)", and words of 2 letters or less are skipped.
     """
     words_of: dict[str, set[str]] = {}
-    for pid, pk in packs.items():
-        name = pk.source.bank.name
+    for code, name in names.items():
         words: set[str] = set()
         for label in (name.en, name.gu, name.hi):
             if label:
                 words.update(w for w in tokens(re.sub(r"\([^)]*\)", " ", label)) if len(w) > 2)
-        words_of[pid] = words
+        words_of[code] = words
     answer = set(tokens(text))
     hits = set()
-    for pid, words in words_of.items():
+    for code, words in words_of.items():
         others: set[str] = set()
         for other, w in words_of.items():
-            if other != pid:
+            if other != code:
                 others |= w
         if answer & (words - others):
-            hits.add(pid)
+            hits.add(code)
     return next(iter(hits)) if len(hits) == 1 else None
 
 
@@ -176,6 +176,7 @@ class ConversationEngine:
             state=s.state,
             language=s.language,
             language_locked=s.language_locked,
+            bank_code=s.bank_code,
             form_id=s.form_id,
             service_id=s.service_id,
             current_field=s.current_field,
@@ -297,24 +298,22 @@ class ConversationEngine:
             else:
                 turn.say(t("yes_no_unclear", lang))
         elif state is AgentState.BANK_PICK:
-            options = {
-                pid: LocalizedText(
-                    en=f"{pk.source.bank.name.en} {pk.source.title.en}",
-                    gu=pk.source.bank.name.gu,
-                    hi=pk.source.bank.name.hi,
-                )
-                for pid, pk in self.packs.packs.items()
-            }
-            synonyms = {pid: [pk.source.bank.code, pk.source.bank.name.en] for pid, pk in self.packs.packs.items()}
-            chosen = match_enum(text, options, synonyms) or _match_bank_words(text, self.packs.packs)
+            banks = self._banks()
+            names = {code: pks[0].source.bank.name for code, pks in banks.items()}
+            synonyms = {code: [code, name.en] for code, name in names.items()}
+            chosen = match_enum(text, names, synonyms) or _match_bank_words(text, names)
             if chosen:
-                s.form_id = chosen
+                if len(banks[chosen]) == 1:
+                    s.form_id = banks[chosen][0].form_id
+                else:
+                    s.bank_code = chosen  # the service answer picks the form
             else:
                 turn.say(t("not_understood", lang))
-        elif state is AgentState.SERVICE_PICK and pack is not None:
-            chosen = match_enum(text, {sid: sv.label for sid, sv in pack.services.items()})
-            if chosen:
-                s.service_id = chosen
+        elif state is AgentState.SERVICE_PICK:
+            choices = self._service_choices(s)
+            picked = match_enum(text, {key: label for key, (_, _, label) in choices.items()})
+            if picked:
+                s.form_id, s.service_id = choices[picked][0], choices[picked][1]
             else:
                 turn.say(t("not_understood", lang))
         elif state is AgentState.FILLING and pack is not None and step.field_id:
@@ -434,6 +433,16 @@ class ConversationEngine:
     def _finish(self, s: SessionState, turn: _Turn) -> TurnResponse:
         if s.form_id is None and len(self.packs.packs) == 1:
             s.form_id = next(iter(self.packs.packs))
+        if s.form_id is None and s.bank_code is None and len(self._banks()) == 1:
+            only = next(iter(self._banks().values()))
+            if len(only) == 1:
+                s.form_id = only[0].form_id
+            else:
+                s.bank_code = only[0].source.bank.code
+        if s.form_id is None and s.bank_code is not None:
+            choices = self._service_choices(s)
+            if len(choices) == 1:
+                s.form_id, s.service_id = next(iter(choices.values()))[:2]
         pack = self._pack(s)
         if pack is not None and s.service_id is None and len(pack.services) == 1:
             s.service_id = next(iter(pack.services))
@@ -486,10 +495,10 @@ class ConversationEngine:
         if state is AgentState.BANK_PICK:
             if not self.packs.packs:
                 return t("no_forms", lang)
-            names = ", ".join(loc(pk.source.bank.name, lang) for pk in self.packs.packs.values())
+            names = ", ".join(loc(pks[0].source.bank.name, lang) for pks in self._banks().values())
             return t("bank_pick_ask", lang, options=names)
-        if state is AgentState.SERVICE_PICK and pack is not None:
-            names = ", ".join(loc(sv.label, lang) for sv in pack.services.values())
+        if state is AgentState.SERVICE_PICK and (choices := self._service_choices(s)):
+            names = ", ".join(loc(label, lang) for _, _, label in choices.values())
             return t("service_pick_ask", lang, options=names)
         if state is AgentState.FILLING and pack is not None and step.field_id:
             f = pack.fieldmap.get(step.field_id)
@@ -542,6 +551,28 @@ class ConversationEngine:
         return t(key, lang, max=f.max_chars or 0, options=options_text(f, lang))
 
     # ------------------------------------------------------------------ helpers
+
+    def _banks(self) -> dict[str, list[FormPack]]:
+        """Each bank code with its form packs, in pack order."""
+        banks: dict[str, list[FormPack]] = {}
+        for pk in self.packs.packs.values():
+            banks.setdefault(pk.source.bank.code, []).append(pk)
+        return banks
+
+    def _service_choices(self, s: SessionState) -> dict[str, tuple[str, str, LocalizedText]]:
+        """The services to offer: the chosen form's, or every form's of the chosen bank.
+
+        Keys are plain ("s0", "s1"...), so the matcher compares the labels only.
+        """
+        if s.form_id is not None:
+            pack = self.packs.get(s.form_id)
+            packs = [pack] if pack is not None else []
+        elif s.bank_code is not None:
+            packs = self._banks().get(s.bank_code, [])
+        else:
+            packs = []
+        items = [(pk.form_id, sid, sv.label) for pk in packs for sid, sv in pk.services.items()]
+        return {f"s{i}": item for i, item in enumerate(items)}
 
     def _only_pack(self) -> FormPack | None:
         return next(iter(self.packs.packs.values())) if len(self.packs.packs) == 1 else None

@@ -1,0 +1,25 @@
+{
+  "form_id": "bob_neft_rtgs_slip",
+  "version": "2026-11",
+  "bank": {
+    "code": "BARB",
+    "name": {
+      "en": "Bank of Baroda",
+      "gu": "બેંક ઓફ બરોડા",
+      "hi": "बैंक ऑफ़ बड़ौदा"
+    }
+  },
+  "title": {
+    "en": "NEFT / RTGS paying slip (Form 404)",
+    "gu": "NEFT / RTGS ચુકવણી સ્લિપ (ફોર્મ ૪૦૪)",
+    "hi": "NEFT / RTGS भुगतान पर्ची (फॉर्म ४०४)"
+  },
+  "official_page": "https://bankofbaroda.bank.in/download-forms",
+  "pdf_url": null,
+  "sha256": "e4769049e48f48ebebbce923eb554ed3f8ba1b6cda13a6baeb7629c278e72660",
+  "downloaded_at": "2026-11-30",
+  "pages": 2,
+  "verified": false,
+  "verification_note": "The PDF is the bank's own published file, unmodified. The field positions were auto-scanned and then curated by hand. Nobody has checked them against a printed form. See README.md in this pack.",
+  "specimen": false
+}

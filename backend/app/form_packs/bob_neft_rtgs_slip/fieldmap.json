@@ -1,0 +1,403 @@
+{
+  "strategy_notes": "Curated from a scripts/ingest_form.py proposal of the official PDF. An anchored placement measures dx and dy from the label's bottom-left corner to the box's bottom-left corner, in PDF points with y up. Every field is unverified.",
+  "fields": [
+    {
+      "id": "sender_name",
+      "page": 2,
+      "type": "name",
+      "label": {
+        "en": "Your name as it is on the account",
+        "gu": "ખાતામાં તમારું નામ",
+        "hi": "खाते में आपका नाम"
+      },
+      "placement": {
+        "type": "line",
+        "anchor": {
+          "text": "Name of a/c holder (sender)",
+          "occurrence": 1
+        },
+        "dx": 122.04,
+        "dy": -2.0,
+        "width": 200.0,
+        "height": 14.0
+      },
+      "render": {
+        "font": "mono",
+        "size": 10.0,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false,
+      "max_chars": 40
+    },
+    {
+      "id": "sender_account_no",
+      "page": 2,
+      "type": "text",
+      "label": {
+        "en": "Your account number",
+        "gu": "તમારો ખાતા નંબર",
+        "hi": "आपका खाता नंबर"
+      },
+      "placement": {
+        "type": "line",
+        "anchor": {
+          "text": "Sender’s a/c no of base branch",
+          "occurrence": 1
+        },
+        "dx": 134.09,
+        "dy": -2.0,
+        "width": 200.0,
+        "height": 14.0
+      },
+      "render": {
+        "font": "mono",
+        "size": 10.0,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false,
+      "max_chars": 20
+    },
+    {
+      "id": "beneficiary_name",
+      "page": 2,
+      "type": "name",
+      "label": {
+        "en": "Who you are paying",
+        "gu": "કોને પૈસા મોકલવા છે",
+        "hi": "किसे पैसे भेजने हैं"
+      },
+      "placement": {
+        "type": "line",
+        "anchor": {
+          "text": "Favouring/beneficiary (Name)",
+          "occurrence": 1
+        },
+        "dx": 133.18,
+        "dy": -2.0,
+        "width": 200.0,
+        "height": 14.0
+      },
+      "render": {
+        "font": "mono",
+        "size": 10.0,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false,
+      "max_chars": 40
+    },
+    {
+      "id": "beneficiary_bank",
+      "page": 2,
+      "type": "name",
+      "label": {
+        "en": "Their bank",
+        "gu": "તેમની બેંક",
+        "hi": "उनका बैंक"
+      },
+      "placement": {
+        "type": "line",
+        "anchor": {
+          "text": "Receiving Bank Name",
+          "occurrence": 1
+        },
+        "dx": 101.53,
+        "dy": -2.0,
+        "width": 200.0,
+        "height": 14.0
+      },
+      "render": {
+        "font": "mono",
+        "size": 10.0,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false,
+      "max_chars": 30
+    },
+    {
+      "id": "beneficiary_branch",
+      "page": 2,
+      "type": "name",
+      "label": {
+        "en": "Their branch",
+        "gu": "તેમની શાખા",
+        "hi": "उनकी शाखा"
+      },
+      "placement": {
+        "type": "line",
+        "anchor": {
+          "text": "Receiving Branch Name",
+          "occurrence": 1
+        },
+        "dx": 110.42,
+        "dy": -2.0,
+        "width": 200.0,
+        "height": 14.0
+      },
+      "render": {
+        "font": "mono",
+        "size": 10.0,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false,
+      "max_chars": 30
+    },
+    {
+      "id": "beneficiary_ifsc",
+      "page": 2,
+      "type": "ifsc",
+      "label": {
+        "en": "Their IFSC code",
+        "gu": "તેમનો IFSC કોડ",
+        "hi": "उनका IFSC कोड"
+      },
+      "placement": {
+        "type": "line",
+        "anchor": {
+          "text": "Receiving Branch IFS Code",
+          "occurrence": 1
+        },
+        "dx": 152.0,
+        "dy": 0.0,
+        "width": 200.0,
+        "height": 14.0
+      },
+      "render": {
+        "font": "mono",
+        "size": 10.0,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false,
+      "max_chars": 11
+    },
+    {
+      "id": "beneficiary_account_no",
+      "page": 2,
+      "type": "text",
+      "label": {
+        "en": "Their account number",
+        "gu": "તેમનો ખાતા નંબર",
+        "hi": "उनका खाता नंबर"
+      },
+      "placement": {
+        "type": "comb",
+        "anchor": {
+          "text": "Beneficiary a/c no",
+          "occurrence": 2
+        },
+        "dx": 114.96,
+        "dy": -3.95,
+        "cells": 18,
+        "cell_width": 21.0,
+        "height": 17.65
+      },
+      "render": {
+        "font": "mono",
+        "size": 9.5,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false,
+      "max_chars": 18
+    },
+    {
+      "id": "amount_in_words",
+      "page": 2,
+      "type": "text",
+      "label": {
+        "en": "Amount in words",
+        "gu": "રકમ શબ્દોમાં",
+        "hi": "राशि शब्दों में"
+      },
+      "placement": {
+        "type": "line",
+        "anchor": {
+          "text": "Total amount in words",
+          "occurrence": 1
+        },
+        "dx": 0.0,
+        "dy": -17.0,
+        "width": 200.0,
+        "height": 14.0
+      },
+      "render": {
+        "font": "mono",
+        "size": 10.0,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false,
+      "max_chars": 36
+    },
+    {
+      "id": "amount_in_words_bank_copy",
+      "page": 2,
+      "type": "text",
+      "label": {
+        "en": "Amount in words (bank copy)",
+        "gu": "રકમ શબ્દોમાં (બેંક નકલ)",
+        "hi": "राशि शब्दों में (बैंक प्रति)"
+      },
+      "placement": {
+        "type": "line",
+        "anchor": {
+          "text": "Total amount in words",
+          "occurrence": 2
+        },
+        "dx": 125.0,
+        "dy": 0.0,
+        "width": 200.0,
+        "height": 14.0
+      },
+      "render": {
+        "font": "mono",
+        "size": 10.0,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false,
+      "max_chars": 36
+    },
+    {
+      "id": "mobile",
+      "page": 2,
+      "type": "mobile_in",
+      "label": {
+        "en": "Your mobile number",
+        "gu": "તમારો મોબાઇલ નંબર",
+        "hi": "आपका मोबाइल नंबर"
+      },
+      "placement": {
+        "type": "line",
+        "anchor": {
+          "text": "Tel/Mob No",
+          "occurrence": 2
+        },
+        "dx": 65.43,
+        "dy": -2.0,
+        "width": 200.0,
+        "height": 14.0
+      },
+      "render": {
+        "font": "mono",
+        "size": 10.0,
+        "align": "left"
+      },
+      "verified": false,
+      "max_chars": 10
+    },
+    {
+      "id": "pan",
+      "page": 2,
+      "type": "pan",
+      "label": {
+        "en": "Your PAN",
+        "gu": "તમારો પાન નંબર",
+        "hi": "आपका पैन नंबर"
+      },
+      "placement": {
+        "type": "line",
+        "anchor": {
+          "text": "PAN",
+          "occurrence": 1
+        },
+        "dx": 146.92,
+        "dy": -2.0,
+        "width": 200.0,
+        "height": 14.0
+      },
+      "render": {
+        "font": "mono",
+        "size": 10.0,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false,
+      "max_chars": 10
+    },
+    {
+      "id": "date",
+      "page": 2,
+      "type": "date",
+      "label": {
+        "en": "Date",
+        "gu": "તારીખ",
+        "hi": "दिनांक"
+      },
+      "placement": {
+        "type": "line",
+        "anchor": {
+          "text": "Date",
+          "occurrence": 1
+        },
+        "dx": 133.86,
+        "dy": -2.0,
+        "width": 114.19,
+        "height": 14.0
+      },
+      "render": {
+        "font": "mono",
+        "size": 10.0,
+        "align": "left",
+        "format": "DD/MM/YYYY"
+      },
+      "verified": false,
+      "max_chars": 10
+    },
+    {
+      "id": "blank_signature_of_customer",
+      "page": 2,
+      "label": {
+        "en": "Signature of Customer",
+        "gu": "Signature of Customer",
+        "hi": "Signature of Customer"
+      },
+      "placement": {
+        "type": "region",
+        "anchor": {
+          "text": "Signature of Customer",
+          "occurrence": 1
+        },
+        "dx": 100.94,
+        "dy": -52.0,
+        "w": 120.0,
+        "h": 50.0
+      },
+      "render": {
+        "leave_blank": true,
+        "reason": "signature_required_in_person"
+      },
+      "verified": false
+    },
+    {
+      "id": "blank_signature_of_customer_2",
+      "page": 2,
+      "label": {
+        "en": "Signature of Customer",
+        "gu": "Signature of Customer",
+        "hi": "Signature of Customer"
+      },
+      "placement": {
+        "type": "region",
+        "anchor": {
+          "text": "Signature of Customer",
+          "occurrence": 2
+        },
+        "dx": 100.94,
+        "dy": -52.0,
+        "w": 120.0,
+        "h": 50.0
+      },
+      "render": {
+        "leave_blank": true,
+        "reason": "signature_required_in_person"
+      },
+      "verified": false
+    }
+  ]
+}

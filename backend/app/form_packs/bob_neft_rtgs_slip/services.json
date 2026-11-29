@@ -1,0 +1,26 @@
+{
+  "neft_transfer": {
+    "label": {
+      "en": "Send money by NEFT or RTGS",
+      "gu": "NEFT કે RTGS થી પૈસા મોકલો",
+      "hi": "NEFT या RTGS से पैसे भेजें"
+    },
+    "require": [
+      "sender_name",
+      "sender_account_no",
+      "beneficiary_name",
+      "beneficiary_bank",
+      "beneficiary_branch",
+      "beneficiary_ifsc",
+      "beneficiary_account_no",
+      "amount_in_words",
+      "amount_in_words_bank_copy",
+      "mobile",
+      "date"
+    ],
+    "skip": [
+      "pan"
+    ],
+    "ask_only_if": {}
+  }
+}

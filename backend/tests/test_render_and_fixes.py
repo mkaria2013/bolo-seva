@@ -34,7 +34,9 @@ def bank_after(engine: ConversationEngine, answer: str):
     sid = engine.create_session(None, None, None).session_id
     engine.run_turn(sid, "હા", None, "typed")  # consent
     reply = engine.run_turn(sid, answer, None, "typed")
-    return engine.get(sid).form_id, reply.state
+    st = engine.get(sid)
+    # A bank with one form picks the form; a bank with several picks the bank.
+    return st.form_id or st.bank_code, reply.state
 
 
 # ---- 1. Bank choice ---------------------------------------------------------
@@ -48,10 +50,10 @@ def bank_after(engine: ConversationEngine, answer: str):
         ("ડેમો બેંક", DEMO),
         ("Demo Bank", DEMO),
         ("बोलो सेवा डेमो बैंक", DEMO),
-        ("બેંક ઓફ બરોડા", BOB),
-        ("બરોડા", BOB),
-        ("મારે બરોડા બેંકમાં ખાતું ખોલવું છે", BOB),  # a whole sentence
-        ("Bank of Baroda", BOB),
+        ("બેંક ઓફ બરોડા", "BARB"),  # Bank of Baroda has 3 forms: the bank first
+        ("બરોડા", "BARB"),
+        ("મારે બરોડા બેંકમાં ખાતું ખોલવું છે", "BARB"),  # a whole sentence
+        ("Bank of Baroda", "BARB"),
     ],
 )
 def test_bank_is_understood_by_the_words_of_its_name(two_banks, answer, form_id):
@@ -305,3 +307,49 @@ def test_an_address_in_english_does_not_switch_the_language():
     assert decide_language(Language.GU, address, field_type=FieldType.TEXT) is Language.GU
     # A real sentence in English, outside a data answer, still switches as before.
     assert decide_language(Language.GU, "I want to talk in English please, I do not read Gujarati") is Language.EN
+
+
+# ---- 7. One bank, several forms: the service picks the form ---------------------
+
+
+def test_the_agent_asks_banks_once_each(two_banks):
+    sid = two_banks.create_session(None, None, None).session_id
+    reply = two_banks.run_turn(sid, "હા", None, "typed")
+    assert reply.state is AgentState.BANK_PICK
+    assert reply.agent_text.count("બેંક ઓફ બરોડા") == 1  # three Bank of Baroda forms, one bank
+
+
+def test_after_the_bank_the_services_of_all_its_forms_are_offered(two_banks):
+    sid = two_banks.create_session(None, None, None).session_id
+    two_banks.run_turn(sid, "હા", None, "typed")
+    reply = two_banks.run_turn(sid, "બેંક ઓફ બરોડા", None, "typed")
+    assert reply.state is AgentState.SERVICE_PICK
+    for label in ["બચત ખાતું, એક ધારક", "સગીર માટે બચત ખાતું", "નવા ખાતા માટે CKYC ઘોષણા", "NEFT કે RTGS થી પૈસા મોકલો"]:
+        assert label in reply.agent_text
+
+
+@pytest.mark.parametrize(
+    ("service", "form_id", "service_id"),
+    [
+        ("બચત ખાતું, એક ધારક", BOB, "savings_regular"),
+        ("નવા ખાતા માટે CKYC ઘોષણા", "bob_ckyc_declaration", "ckyc_declaration"),
+        ("NEFT કે RTGS થી પૈસા મોકલો", "bob_neft_rtgs_slip", "neft_transfer"),
+    ],
+)
+def test_the_service_answer_picks_the_form(two_banks, service, form_id, service_id):
+    sid = two_banks.create_session(None, None, None).session_id
+    for text in ["હા", "બરોડા", service]:
+        reply = two_banks.run_turn(sid, text, None, "typed")
+    st = two_banks.get(sid)
+    assert (st.form_id, st.service_id) == (form_id, service_id)
+    assert reply.state is AgentState.FILLING
+    assert two_banks.view(sid).bank_code == "BARB"
+
+
+def test_a_bank_with_one_form_goes_straight_to_it(two_banks):
+    sid = two_banks.create_session(None, None, None).session_id
+    two_banks.run_turn(sid, "હા", None, "typed")
+    reply = two_banks.run_turn(sid, "ડેમો બેંક", None, "typed")
+    st = two_banks.get(sid)
+    assert st.form_id == DEMO and st.service_id == "demo"  # one form, one service: both picked
+    assert reply.state is AgentState.FILLING

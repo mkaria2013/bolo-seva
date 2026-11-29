@@ -33,7 +33,7 @@ class Step:
 def next_step(session: SessionState, plan: Plan | None) -> Step:
     if not session.consent:
         return Step(AgentState.CONSENT)
-    if session.form_id is None:
+    if session.form_id is None and session.bank_code is None:
         return Step(AgentState.BANK_PICK)
     if session.service_id is None or plan is None:
         return Step(AgentState.SERVICE_PICK)

@@ -60,6 +60,17 @@ describe("live conversation (Person B's engine)", () => {
     expect(liveSuggestions(s)).toEqual(["બચત ખાતું, એક ધારક", "સગીર માટે બચત ખાતું"]);
   });
 
+  it("offers each bank once, then every service of a bank with several forms", () => {
+    const more = [...FORMS, { form_id: "bob_neft_rtgs_slip", bank: FORMS[0]!.bank, services: [{ id: "neft_transfer", label: L("NEFT કે RTGS થી પૈસા મોકલો", "Send money by NEFT or RTGS") }] }] as unknown as FormSummary[];
+    let s = liveReducer(open(), { type: "liveForms", forms: more });
+    s = liveReducer(s, { type: "liveReply", res: reply({ state: "BANK_PICK" }) });
+    expect(liveSuggestions(s)).toEqual(["બેંક ઓફ બરોડા", "બોલો સેવા ડેમો બેંક (કાલ્પનિક)"]);
+    s = liveReducer(s, { type: "liveReply", res: reply({ state: "SERVICE_PICK" }) });
+    s = liveReducer(s, { type: "liveSession", view: view({ bank_code: "BARB" }) });
+    expect(s.fetch).toBe(0); // no form yet: the service decides it
+    expect(liveSuggestions(s)).toEqual(["બચત ખાતું, એક ધારક", "સગીર માટે બચત ખાતું", "NEFT કે RTGS થી પૈસા મોકલો"]);
+  });
+
   it("colours the boxes from the chosen service's plan", () => {
     let s = liveReducer(open(), { type: "liveSession", view: view({ form_id: "bob_aof_individual", service_id: "savings_regular" }) });
     s = liveReducer(s, { type: "liveReply", res: reply({ current_field: "applicant_first_name" }) });
