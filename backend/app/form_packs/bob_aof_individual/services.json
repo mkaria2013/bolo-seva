@@ -1,0 +1,51 @@
+{
+  "savings_regular": {
+    "label": {
+      "en": "Savings account, single holder",
+      "gu": "બચત ખાતું, એક ધારક",
+      "hi": "बचत खाता, एक धारक"
+    },
+    "require": [
+      "applicant_first_name",
+      "applicant_last_name",
+      "father_first_name",
+      "father_last_name",
+      "dob",
+      "mobile",
+      "address_line_1",
+      "city_state",
+      "occupation",
+      "annual_income"
+    ],
+    "skip": [
+      "applicant_middle_name",
+      "mother_first_name",
+      "mother_last_name",
+      "email"
+    ]
+  },
+  "savings_minor_guardian": {
+    "label": {
+      "en": "Savings account for a minor",
+      "gu": "સગીર માટે બચત ખાતું",
+      "hi": "नाबालिग के लिए बचत खाता"
+    },
+    "require": [
+      "applicant_first_name",
+      "applicant_last_name",
+      "dob",
+      "father_first_name",
+      "father_last_name",
+      "mother_first_name",
+      "mother_last_name",
+      "mobile",
+      "address_line_1",
+      "city_state"
+    ],
+    "skip": [
+      "occupation",
+      "annual_income",
+      "email"
+    ]
+  }
+}

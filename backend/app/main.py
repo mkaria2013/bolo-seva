@@ -24,11 +24,12 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app import APP_NAME, __version__
 from app.agent import orchestrator
-from app.api import forms, sessions, status
+from app.api import documents, forms, pdf, sessions, status
 from app.config import Settings
 from app.db.store import DEFAULT_DB_PATH, SessionStore
 from app.forms.models import ApiError, ErrorResponse
 from app.forms.pack import PACKS_DIR, load_all
+from app.ws import voice
 
 log = logging.getLogger("app")
 
@@ -38,6 +39,7 @@ ERROR_CODES = {
     405: "method_not_allowed",
     409: "conflict",
     413: "payload_too_large",
+    415: "unsupported_media_type",
     422: "validation_error",
     429: "rate_limited",
 }
@@ -120,6 +122,10 @@ def create_app(
     app.include_router(status.router, prefix="/api")
     app.include_router(forms.router, prefix="/api")
     app.include_router(sessions.router, prefix="/api")
+    app.include_router(pdf.router, prefix="/api")
+    app.include_router(documents.router, prefix="/api")
+    # nginx proxies /ws straight to here, so this router takes no prefix.
+    app.include_router(voice.router)
     return app
 
 

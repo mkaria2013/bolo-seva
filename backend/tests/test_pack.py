@@ -13,6 +13,17 @@ from app.forms.pack import PACKS_DIR, PackLoadError, load_all, load_pack
 MOCK = PACKS_DIR / "mock_demo_form"
 
 
+
+
+def _pinned_version(name: str) -> str | None:
+    """Read a pin from requirements.txt, so the test follows the pin."""
+    req = Path(__file__).resolve().parent.parent / "requirements.txt"
+    for line in req.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if line.startswith(f"{name}=="):
+            return line.split("==", 1)[1].strip()
+    return None
+
 def test_every_committed_pack_loads_without_error():
     registry = load_all()
     assert registry.errors == []
@@ -53,8 +64,21 @@ def test_every_mock_box_is_inside_the_page():
 
 
 def test_committed_pdf_is_what_the_generator_makes(tmp_path: Path):
-    """form.pdf must be regenerated after a change to fieldmap.json."""
+    """form.pdf must be regenerated after a change to fieldmap.json.
+
+    The check compares bytes, so it only means something on the ReportLab
+    version that requirements.txt pins. On any other version it is skipped.
+    """
     import importlib.util
+
+    import reportlab
+
+    pinned = _pinned_version("reportlab")
+    if pinned and reportlab.Version != pinned:
+        pytest.skip(
+            f"ReportLab {reportlab.Version} is installed and requirements.txt "
+            f"pins {pinned}. The byte comparison only holds on the pinned version."
+        )
 
     spec = importlib.util.spec_from_file_location(
         "make_mock_form", PACKS_DIR.parent.parent / "scripts" / "make_mock_form.py"

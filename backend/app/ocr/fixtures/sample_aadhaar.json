@@ -1,0 +1,12 @@
+{
+  "doc_type": "aadhaar",
+  "readable": true,
+  "fields": {
+    "full_name": {"value": "SAMPLE NAME / નમૂનો", "confidence": 0.5},
+    "dob": {"value": "1990-01-01", "confidence": 0.5},
+    "gender": {"value": "male", "confidence": 0.5},
+    "aadhaar": {"value": "234512345679", "confidence": 0.5},
+    "address": {"value": "SAMPLE ADDRESS / નમૂનો સરનામું, NOWHERE", "confidence": 0.5}
+  },
+  "issues": []
+}

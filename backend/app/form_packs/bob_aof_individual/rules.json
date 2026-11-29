@@ -1,0 +1,17 @@
+{
+  "minor": {
+    "trigger": "age(dob) < 18",
+    "effects": [
+      "switch_to:savings_minor_guardian",
+      "require:father_first_name",
+      "require:father_last_name",
+      "require:mother_first_name",
+      "require:mother_last_name",
+      "say:minor_account_explain"
+    ],
+    "note": "An applicant under 18 needs a guardian to operate the account."
+  },
+  "nominee": {
+    "note": "Section 45ZA allows one nominee only, and a nominee cannot be a trust, a society or an office bearer. A nominee under 18 needs an appointee. The nominee boxes of this form are not yet mapped."
+  }
+}

@@ -1,0 +1,418 @@
+{
+  "strategy_notes": "Curated from a scripts/ingest_form.py proposal of the official PDF. Anchored placements come from the PDF text, so dx and dy run from the label's bottom-left to the box's bottom-left, in PDF points with y up. Every field is unverified: nobody has compared this map to a branch copy.",
+  "fields": [
+    {
+      "id": "applicant_first_name",
+      "page": 1,
+      "type": "name",
+      "label": {
+        "en": "First name",
+        "gu": "પહેલું નામ",
+        "hi": "पहला नाम"
+      },
+      "placement": {
+        "type": "comb",
+        "anchor": {
+          "text": "First Name",
+          "occurrence": 1
+        },
+        "dx": 91.92,
+        "dy": -2.35,
+        "cells": 25,
+        "cell_width": 16.95,
+        "height": 14.88
+      },
+      "render": {
+        "font": "mono",
+        "size": 9.5,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false,
+      "max_chars": 25
+    },
+    {
+      "id": "applicant_middle_name",
+      "page": 1,
+      "type": "name",
+      "label": {
+        "en": "Middle name",
+        "gu": "વચલું નામ",
+        "hi": "मध्य नाम"
+      },
+      "placement": {
+        "type": "comb",
+        "anchor": {
+          "text": "Middle Name",
+          "occurrence": 1
+        },
+        "dx": 91.92,
+        "dy": -2.23,
+        "cells": 25,
+        "cell_width": 16.95,
+        "height": 14.88
+      },
+      "render": {
+        "font": "mono",
+        "size": 9.5,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false,
+      "max_chars": 25
+    },
+    {
+      "id": "applicant_last_name",
+      "page": 1,
+      "type": "name",
+      "label": {
+        "en": "Surname",
+        "gu": "અટક",
+        "hi": "उपनाम"
+      },
+      "placement": {
+        "type": "comb",
+        "anchor": {
+          "text": "Last Name",
+          "occurrence": 1
+        },
+        "dx": 91.92,
+        "dy": -2.83,
+        "cells": 25,
+        "cell_width": 16.95,
+        "height": 15.36
+      },
+      "render": {
+        "font": "mono",
+        "size": 9.5,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false,
+      "max_chars": 25
+    },
+    {
+      "id": "father_first_name",
+      "page": 1,
+      "type": "name",
+      "label": {
+        "en": "Father's or spouse's first name",
+        "gu": "પિતા અથવા પતિ-પત્નીનું પહેલું નામ",
+        "hi": "पिता या जीवनसाथी का पहला नाम"
+      },
+      "placement": {
+        "type": "comb",
+        "anchor": {
+          "text": "First Name",
+          "occurrence": 2
+        },
+        "dx": 91.92,
+        "dy": -2.35,
+        "cells": 25,
+        "cell_width": 16.95,
+        "height": 14.88
+      },
+      "render": {
+        "font": "mono",
+        "size": 9.5,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false,
+      "max_chars": 25
+    },
+    {
+      "id": "father_last_name",
+      "page": 1,
+      "type": "name",
+      "label": {
+        "en": "Father's or spouse's surname",
+        "gu": "પિતા અથવા પતિ-પત્નીની અટક",
+        "hi": "पिता या जीवनसाथी का उपनाम"
+      },
+      "placement": {
+        "type": "comb",
+        "anchor": {
+          "text": "Last Name",
+          "occurrence": 2
+        },
+        "dx": 91.92,
+        "dy": -2.83,
+        "cells": 25,
+        "cell_width": 16.95,
+        "height": 15.48
+      },
+      "render": {
+        "font": "mono",
+        "size": 9.5,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false,
+      "max_chars": 25
+    },
+    {
+      "id": "mother_first_name",
+      "page": 1,
+      "type": "name",
+      "label": {
+        "en": "Mother's first name",
+        "gu": "માતાનું પહેલું નામ",
+        "hi": "माता का पहला नाम"
+      },
+      "placement": {
+        "type": "comb",
+        "anchor": {
+          "text": "First Name",
+          "occurrence": 3
+        },
+        "dx": 91.92,
+        "dy": -2.35,
+        "cells": 25,
+        "cell_width": 16.95,
+        "height": 14.88
+      },
+      "render": {
+        "font": "mono",
+        "size": 9.5,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false,
+      "max_chars": 25
+    },
+    {
+      "id": "mother_last_name",
+      "page": 1,
+      "type": "name",
+      "label": {
+        "en": "Mother's surname",
+        "gu": "માતાની અટક",
+        "hi": "माता का उपनाम"
+      },
+      "placement": {
+        "type": "comb",
+        "anchor": {
+          "text": "Last Name",
+          "occurrence": 3
+        },
+        "dx": 91.92,
+        "dy": -2.71,
+        "cells": 25,
+        "cell_width": 16.95,
+        "height": 15.36
+      },
+      "render": {
+        "font": "mono",
+        "size": 9.5,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false,
+      "max_chars": 25
+    },
+    {
+      "id": "dob",
+      "page": 2,
+      "type": "date",
+      "label": {
+        "en": "Date of birth",
+        "gu": "જન્મ તારીખ",
+        "hi": "जन्म तिथि"
+      },
+      "placement": {
+        "type": "comb",
+        "anchor": {
+          "text": "Date of Birth",
+          "occurrence": 1
+        },
+        "dx": -30.84,
+        "dy": -19.75,
+        "cells": 8,
+        "cell_width": 15.97,
+        "height": 18.96
+      },
+      "render": {
+        "font": "mono",
+        "size": 9.5,
+        "align": "left",
+        "format": "DDMMYYYY"
+      },
+      "verified": false,
+      "max_chars": 8
+    },
+    {
+      "id": "mobile",
+      "page": 2,
+      "type": "mobile_in",
+      "label": {
+        "en": "Mobile number",
+        "gu": "મોબાઇલ નંબર",
+        "hi": "मोबाइल नंबर"
+      },
+      "placement": {
+        "type": "comb",
+        "anchor": {
+          "text": "Mobile No. (with country code)",
+          "occurrence": 1
+        },
+        "dx": 209.71,
+        "dy": -12.91,
+        "cells": 13,
+        "cell_width": 23.71,
+        "height": 25.32
+      },
+      "render": {
+        "font": "mono",
+        "size": 9.5,
+        "align": "left"
+      },
+      "verified": false,
+      "max_chars": 10
+    },
+    {
+      "id": "email",
+      "page": 2,
+      "type": "text",
+      "label": {
+        "en": "Email address",
+        "gu": "ઈમેલ સરનામું",
+        "hi": "ईमेल पता"
+      },
+      "placement": {
+        "type": "line",
+        "anchor": {
+          "text": "Email address",
+          "occurrence": 1
+        },
+        "dx": 78.68,
+        "dy": -2.0,
+        "width": 200.0,
+        "height": 14.0
+      },
+      "render": {
+        "font": "mono",
+        "size": 10.0,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false,
+      "max_chars": 40
+    },
+    {
+      "id": "address_line_1",
+      "page": 2,
+      "type": "text",
+      "label": {
+        "en": "Current address",
+        "gu": "વર્તમાન સરનામું",
+        "hi": "वर्तमान पता"
+      },
+      "placement": {
+        "type": "line",
+        "anchor": {
+          "text": "Current Address",
+          "occurrence": 1
+        },
+        "dx": 305.0,
+        "dy": 0.0,
+        "width": 200.0,
+        "height": 14.0
+      },
+      "render": {
+        "font": "mono",
+        "size": 10.0,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false,
+      "max_chars": 48
+    },
+    {
+      "id": "city_state",
+      "page": 2,
+      "type": "text",
+      "label": {
+        "en": "City and state",
+        "gu": "શહેર અને રાજ્ય",
+        "hi": "शहर और राज्य"
+      },
+      "placement": {
+        "type": "line",
+        "anchor": {
+          "text": "City & State",
+          "occurrence": 1
+        },
+        "dx": 110.07,
+        "dy": -2.0,
+        "width": 200.0,
+        "height": 14.0
+      },
+      "render": {
+        "font": "mono",
+        "size": 10.0,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false,
+      "max_chars": 40
+    },
+    {
+      "id": "occupation",
+      "page": 3,
+      "type": "text",
+      "label": {
+        "en": "Occupation",
+        "gu": "વ્યવસાય",
+        "hi": "व्यवसाय"
+      },
+      "placement": {
+        "type": "line",
+        "anchor": {
+          "text": "Occupation",
+          "occurrence": 1
+        },
+        "dx": 64.62,
+        "dy": -2.0,
+        "width": 53.42,
+        "height": 14.0
+      },
+      "render": {
+        "font": "mono",
+        "size": 10.0,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false,
+      "max_chars": 24
+    },
+    {
+      "id": "annual_income",
+      "page": 3,
+      "type": "inr_amount",
+      "label": {
+        "en": "Yearly income",
+        "gu": "વર્ષની આવક",
+        "hi": "सालाना आय"
+      },
+      "placement": {
+        "type": "line",
+        "anchor": {
+          "text": "Income",
+          "occurrence": 1
+        },
+        "dx": 0.0,
+        "dy": -17.0,
+        "width": 200.0,
+        "height": 14.0
+      },
+      "render": {
+        "font": "mono",
+        "size": 10.0,
+        "align": "left"
+      },
+      "verified": false,
+      "max_chars": 12
+    }
+  ]
+}

@@ -10,6 +10,12 @@ PLAN.md section 14 keeps the shot list and the deck headings for that person.
 
 **Submission date: 30 November, 23:59. Code freeze: 30 November, 20:00.**
 
+**Revised 30 November: section 6 (Person A) only.**
+Section 6 now holds a cut bucket of 11 tasks for the final day.
+Sections 7, 8 and 10 still show the original two-day schedule. Those blocks are past.
+Person B and Person C must cut their own buckets the same way.
+
+
 ---
 
 ## 1 Purpose
@@ -204,77 +210,132 @@ Person B does not touch the audio path. Person B returns text and a field list.
 
 ---
 
-## 6 Work order — Person A (Server platform, documents and providers) — 32 tasks
+## 6 Work order — Person A (Server platform, documents and providers)
 
-Your part decides if the project works. Start now.
+**Revised on 30 November. This replaces the first version of this section.**
 
-### Block 1 — 28 November, evening (6 tasks)
+### 6.1 Status
+
+Block 1 is complete. Person A finished 6 tasks of 32. 26 tasks are open.
+Today is 30 November. The submission closes at 23:59 tonight.
+Person A cannot finish 26 tasks today. This section cuts the work to 11 tasks.
+
+Done in Block 1:
+
+| ID | Task | Evidence |
+|---|---|---|
+| A1.1 | The mock form pack | `form_packs/mock_demo_form/`, `scripts/make_mock_form.py` |
+| A1.2 | The contract models | `forms/models.py`, 603 lines, 40 models |
+| A1.3 | The container files | `docker-compose.yml`, `backend/Dockerfile`, `nginx/` |
+| A1.4 | The health and status paths | `main.py`, `api/status.py` |
+| A1.5 | `.env.example` | present at the repository root |
+| A1.6 | The contract freeze | Person B and Person C both build against section 5 |
+
+### 6.2 The one gap that stops the demo
+
+The application has no PDF output. These files do not exist:
+`filler.py`, `preflight.py`, `api/pdf.py`.
+
+Person B gives a complete and confirmed form. Person C shows it on the screen.
+Nobody can download it. The product promise is a filled PDF.
+Tier 1 below closes this gap. Nothing else in Person A's bucket matters as much.
+
+### 6.3 Tier 1 — must do (5 tasks, about 3 hours)
+
+Do these in this order. Each one builds on the last.
 
 | ID | Task | Done test |
 |---|---|---|
-| A1.1 | Make the mock form pack in section 5.1. Generate the 1-page PDF with ReportLab. | Person B and Person C can read the pack. |
-| A1.2 | Write the contracts of section 5 as Pydantic models in `backend/app/forms/models.py`. | `pytest` imports the models with no error. |
-| A1.3 | Write `docker-compose.yml`, the backend `Dockerfile` and `nginx.conf`. Use port 8080. | A fresh clone starts with one command. |
-| A1.4 | Write `backend/app/main.py` with `/api/health` and `/api/status`. | The browser shows JSON at both paths. |
-| A1.5 | Write `.env.example`. Make every variable optional. | The application starts with no `.env` file. |
-| A1.6 | Tell the team that the contracts are ready. | The team freezes section 5. |
+| A2.5 | Write `forms/filler.py`. Draw the values on the PDF with ReportLab. Merge with pypdf. | A filled mock PDF opens, and each value sits inside its box. |
+| A2.5a | Support the four placement types: `comb`, `line`, `checkbox_group` and `region`. | One character goes in each comb cell. One tick box gets the mark. |
+| A3.3 | Skip each field with `render.leave_blank`. | The signature box of the mock form stays empty. |
+| A3.1 | Write `forms/preflight.py`. Block the render when a required value is absent. | A missing value gives a clear reason, not a broken PDF. |
+| A3.5 | Write `api/pdf.py` for `POST /api/sessions/{id}/render`. Add the router to `main.py`. | The browser downloads the filled PDF. |
 
-**A1.1 is urgent. Person B and Person C wait for it. Do it first.**
+Use the two hooks that Person B left for this work:
 
-### Block 2 — 29 November, morning (6 tasks)
+```python
+from app.agent.orchestrator import get_session_values, is_confirmed
+```
 
-| ID | Task | Done test |
-|---|---|---|
-| A2.1 | Write `scripts/ingest_form.py`. Read a PDF. Find the AcroForm fields. | The script prints the field names of a form with AcroForm fields. |
-| A2.2 | Add text extraction with pdfplumber. Find each label and its position. | The script prints each label and its box. |
-| A2.3 | Add comb-cell detection. Find groups of vertical lines with an equal pitch. | The script prints the cell count and the cell width. |
-| A2.4 | Write `fieldmap.json` for the real SBI form. Check each field by hand. | The map has a field for each box that the service needs. |
-| A2.5 | Write `backend/app/forms/filler.py`. Put values on the PDF with ReportLab. Merge with pypdf. | A filled PDF opens, and each value sits inside its box. |
-| A2.6 | **Open the filled PDF and look at it.** | You see no text outside a box. You see no text on top of a label. |
+`is_confirmed` must gate the render. Never render an unconfirmed form.
+Never write the result of `get_session_values` to a log. It holds the full Aadhaar.
 
-**A2.6 is the most important test in the project. Do not skip it.**
+### 6.4 Tier 2 — do next (5 tasks, about 3 hours)
 
-### Block 3 — 29 November, afternoon (5 tasks)
+| ID | Task | Done test | Note |
+|---|---|---|---|
+| A3.2 | Add the text width check. Use `reportlab.pdfbase.pdfmetrics.stringWidth`. | A long name fails the check before the render step. | Part of preflight. |
+| A3.4 | Write the cover sheet page. List each value and each signature place. | The cover sheet opens as page 1 of the download. | See the font problem below. |
+| A6.1 | Write the three product packs as JSON. | Each fact has a `source_url` and an `as_of` date. | **Person B waits for this.** |
+| A6.2 | Write `products/facts.py`. Add the staleness check. | An old pack gives a warning flag. | **Person B waits for this.** |
+| A6.3 | Map each debit card variant to its form field. | A card choice ticks the correct box. | Needs A6.1. |
 
-| ID | Task | Done test |
-|---|---|---|
-| A3.1 | Write `backend/app/forms/preflight.py`. Use the check list in PLAN.md section 7. | A missing value blocks the download. |
-| A3.2 | Add a text width check. Use the real font metrics. | A long name fails the check before the render step. |
-| A3.3 | Leave each signature box and each photo box empty. Add a reason for each one. | The filled PDF has no mark in a signature box. |
-| A3.4 | Write the cover sheet page. Show each value in Gujarati and English. | The cover sheet lists each value and each signature place. |
-| A3.5 | Write `POST /api/sessions/{id}/render`. Return the PDF bytes. | The browser downloads the file. |
+**A6.1 and A6.2 block Person B.** Person B cannot write the `EXPLAIN_PRODUCT` state
+without `products/facts.py`. Ask Person B when they need it. If Person B starts that
+state today, move A6.1 and A6.2 into Tier 1.
 
-### Block 4 — 29 November, evening (5 tasks)
+**The font problem.** The repository holds no font file. The Dockerfile installs no font.
+ReportLab cannot draw Gujarati text with a built-in font.
+Write a font resolver. Look for Noto Sans Gujarati in the known system paths.
+If no font is found, print the English label only and add a note to the cover sheet.
+Do not stop the render. Do not add a 20 MB font file to the repository today.
 
-| ID | Task | Done test |
-|---|---|---|
-| A4.1 | Write `backend/app/forms/source.py`. Try the live URL for 2 seconds. Then use the local file. | The application starts with no network. |
-| A4.2 | Add the SHA-256 check. Report the source name in `/api/forms/{form_id}`. | The response names "live" or "bundled". |
-| A4.3 | Make the DA-1 form pack. This form is short. | A filled DA-1 PDF opens. |
-| A4.4 | Make the Form 15G pack. | A filled 15G PDF opens. |
-| A4.5 | Join the PDFs of one session into one file. Put the cover sheet first. | One download gives all the forms. |
+### 6.5 Tier 3 — one real bank form, only if a PDF arrives
 
-### Block 5 — 29 November night or 30 November morning (5 tasks)
+The claim "it fills the bank's own official form" needs one real PDF.
+The repository has none. `reference/forms/` is empty.
 
-| ID | Task | Done test |
-|---|---|---|
-| A5.1 | Write `providers/router.py`. Read each chain from the environment. Skip a provider with no key. | `/api/status` shows the active provider of each capability. |
-| A5.2 | Write the Sarvam client for STT and TTS. | With a key, the Sarvam path works. |
-| A5.3 | Write the OpenAI client for STT and TTS. | With a key, the OpenAI path works. |
-| A5.4 | Add the fallback. Move to the next provider after an error or a timeout. | A forced Sarvam failure moves to OpenAI with no crash. |
-| A5.5 | Write `ws/voice.py`. Send the events of section 5.5. Call `run_turn` from section 5.7. | The browser client gets a transcript and a reply. |
+**Decision, due 2 hours after this re-plan:**
+Somebody must put one official PDF in `reference/forms/`.
+Use Form DA-1, at `https://retail.onlinesbi.sbi/sbi/downloads/da1.pdf`.
+DA-1 is short, it has a text layer, and its address is stable.
+Do not use the SBI 9-page account opening form today. It is too slow to map.
 
-### Block 6 — 30 November, afternoon (5 tasks)
+If the PDF arrives, do these 4 tasks (about 3 hours):
 
 | ID | Task | Done test |
 |---|---|---|
-| A6.1 | Write the three product packs. Read the bank pages. Put a date in each fact. | Each fact has a `source_url` and an `as_of` date. |
-| A6.2 | Write `products/facts.py`. Add the staleness check at 30 days and 90 days. | An old pack gives a warning flag. |
-| A6.3 | Map each card variant to its form field. | A card choice ticks the correct box. |
-| A6.4 | Write `ocr/document_reader.py`. Use the vision model when a key exists. Add the sample fixture. | The pre-fill step works with a key and with no key. |
-| A6.5 | Delete each uploaded image after the OCR step. Mask the Aadhaar number first. | No image file stays on the disk. |
+| A2.1 | Write `scripts/ingest_form.py`. Find the AcroForm fields of the PDF. | The script prints the field names, or reports that there are none. |
+| A2.2 | Add text extraction with pdfplumber. Print each label and its box. | The script prints the labels of DA-1. |
+| A2.4 | Write `fieldmap.json` for DA-1. Check each field by hand. | The map covers each box that the nomination needs. |
+| A2.6 | **Open the filled DA-1 and look at it.** | No text sits outside a box. No text sits on a label. |
 
----
+Add `pdfplumber==0.11.5` to `requirements.txt` for A2.2.
+
+**If no PDF arrives by the cutoff, stop Tier 3.** Ship with the specimen form.
+Then change the README. Say that the pipeline fills a specimen form today, and that
+a real pack needs one reviewed field map. Do not claim a real bank form that is absent.
+
+### 6.6 Dropped today — moved to the backlog in section 13
+
+| ID | Task | Why it is dropped |
+|---|---|---|
+| A4.1 | The live fetch in `source.py` | It adds no value to the demo. `FormDetail.form_source` already reports "bundled". |
+| A4.2 | The SHA-256 report | `pack.py` has `sha256_of` already. The report is cosmetic. |
+| A4.3 | The DA-1 pack as a second form | Tier 3 makes DA-1 the first real form, not the second. |
+| A4.4 | The Form 15G pack | One real form is enough for tonight. |
+| A4.5 | The multi-form bundle | It needs two real forms. |
+| A5.1 | The provider router | The judges run with no keys. The browser speech path needs no router. |
+| A5.2 | The Sarvam speech client | Same reason. `/api/status` must report "key not set". |
+| A5.3 | The OpenAI speech client | Same reason. |
+| A5.4 | The provider fallback | It has nothing to fall back between today. |
+| A5.5 | `ws/voice.py` | **Ask Person C first.** Person C drives the turn over REST in `lib/api.ts`. If Person C does not read the WebSocket, this file is dead weight. |
+| A6.4 | The OCR reader | It needs a vision key for real value. |
+| A6.5 | The image delete step | It needs A6.4. |
+
+### 6.7 The order of work today
+
+| Order | Work | Hours | Stop rule |
+|---|---|---|---|
+| 1 | Tier 1, all five tasks | 3 | Do not start Tier 2 until the mock PDF downloads. |
+| 2 | Ask Person B about `facts.py`. Ask Person C about the WebSocket. | 0.2 | Two questions. Do not wait for the sync point. |
+| 3 | Tier 2, A6.1 and A6.2 first if Person B waits | 3 | — |
+| 4 | Tier 3, only if a real PDF arrived | 3 | Stop at 19:00 whatever the state. |
+| 5 | Fix defects. Help Person C with the fresh-clone test. | 1 | — |
+
+**Code freeze: 20:00. After 20:00, change no code.**
+Commit every 45 minutes. Push to a branch. Open a pull request into `main`.
 
 ## 7 Work order — Person B (Conversation engine) — 32 tasks
 
