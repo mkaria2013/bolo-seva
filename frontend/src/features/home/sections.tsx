@@ -485,6 +485,7 @@ export function Footer() {
           <Slot label={m.footer.project}>
             <nav aria-label={m.footer.project} className="grid gap-1.5 text-ink-2">
               <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className="w-fit hover:text-ink hover:underline">{m.footer.github}</a>
+              <Link to="/admin" className="w-fit hover:text-ink hover:underline">{m.admin.title}</Link>
               <a href={`${REPO_URL}/blob/main/PLAN.md`} target="_blank" rel="noopener noreferrer" className="w-fit hover:text-ink hover:underline">{m.footer.plan}</a>
             </nav>
           </Slot>

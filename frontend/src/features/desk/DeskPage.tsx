@@ -1,8 +1,9 @@
 import { motion } from "motion/react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { api } from "@/lib/api";
 import { cx } from "@/lib/cx";
+import { isStale } from "@/lib/freshness";
 import { spring } from "@/lib/motion";
 import { useAsync } from "@/lib/useAsync";
 import { useTheme } from "@/lib/theme";
@@ -14,13 +15,16 @@ import { Logo } from "@/components/ui/Logo";
 import { Pill } from "@/components/ui/Pill";
 import { Switch } from "@/components/ui/Switch";
 import { useToast } from "@/components/ui/Toast";
-import { useI18n } from "@/i18n";
+import { LANG_CODE, VISIBLE_LANGS, useI18n } from "@/i18n";
+import type { Lang } from "@/lib/contracts";
 import { ChatPanel } from "@/features/desk/ChatPanel";
 import { FormViewer } from "@/features/desk/FormViewer";
+import { DocCapture } from "@/features/desk/DocCapture";
 import { GuidePanel, type GuideTab } from "@/features/desk/GuidePanel";
 import { DEMO_FORM_ID, REQUIRED } from "@/features/desk/conversation/script";
 import { filledCount, isDone } from "@/features/desk/conversation/reducer";
-import { useConversation } from "@/features/desk/conversation/useConversation";
+import { useDeskConversation } from "@/features/desk/conversation/useConversation";
+import { liveSuggestions } from "@/features/desk/conversation/live";
 
 /** True at the laptop breakpoint (Tailwind lg, 1024px), where the guide is its own column. */
 function useWide() {
@@ -58,7 +62,7 @@ function ConsentGate({ onAgree }: { onAgree: () => void }) {
 }
 
 /** Less-used controls (theme, full screen) live here, so the bar stays simple. */
-function MoreMenu({ onFullScreen }: { onFullScreen: () => void }) {
+function MoreMenu({ onFullScreen, onScan }: { onFullScreen: () => void; onScan: () => void }) {
   const { m } = useI18n();
   const { theme, toggle } = useTheme();
   const [open, setOpen] = useState(false);
@@ -76,6 +80,14 @@ function MoreMenu({ onFullScreen }: { onFullScreen: () => void }) {
               <span aria-hidden="true" className="text-lg">{theme === "dark" ? "☀" : "☾"}</span>
               {theme === "dark" ? m.theme.toLight : m.theme.toDark}
             </button>
+            <button role="menuitem" type="button" onClick={() => { onScan(); setOpen(false); }} className="flex min-h-12 items-center gap-3 rounded-xl px-3 text-left hover:bg-surface-2">
+              <Icon name="doc" size={18} />
+              {m.capture.open}
+            </button>
+            <Link role="menuitem" to="/admin" className="flex min-h-12 items-center gap-3 rounded-xl px-3 hover:bg-surface-2">
+              <Icon name="info" size={18} />
+              {m.admin.title}
+            </Link>
             <button role="menuitem" type="button" onClick={() => { onFullScreen(); setOpen(false); }} className="flex min-h-12 items-center gap-3 rounded-xl px-3 text-left hover:bg-surface-2">
               <Icon name="expand" size={18} />
               {m.desk.fullScreen}
@@ -95,9 +107,12 @@ function MoreMenu({ onFullScreen }: { onFullScreen: () => void }) {
  *  3. Guide, all boxes and the log open in a side panel only when wanted.
  */
 export default function DeskPage() {
-  const { m, fmt, pick, digits } = useI18n();
+  const { m, fmt, pick, digits, code, setLang } = useI18n();
   const toast = useToast();
-  const { state: conv, busy, act } = useConversation();
+  const { state: conv, busy, act, send, start, mode, setLanguage } = useDeskConversation();
+  // The latest state, for the development-only auto-play below.
+  const latest = useRef({ conv, busy });
+  latest.current = { conv, busy };
   const [agreed, setAgreed] = useState(false);
   const [big, setBig] = useState(false);
   const [zoom, setZoom] = useState(1);
@@ -106,6 +121,7 @@ export default function DeskPage() {
   const [pane, setPane] = useState<Pane>("chat");
   const [panel, setPanel] = useState(false);
   const [formDot, setFormDot] = useState(false);
+  const [scan, setScan] = useState(false);
   const wide = useWide();
 
   // The form pane appears as soon as the customer asks for a form.
@@ -123,6 +139,24 @@ export default function DeskPage() {
     };
   }, [m.desk.title]);
 
+  // Language badge (C4.3), live mode. The UI language switch also sets the conversation
+  // language on the engine (B's POST /language, which locks it); when the engine switches
+  // on its own (the customer says "English mein bolo"), the UI follows.
+  const engineLang = conv.language;
+  useEffect(() => {
+    if (mode !== "live" || !engineLang || engineLang === code) return;
+    const short = (Object.keys(LANG_CODE) as Lang[]).find((l) => LANG_CODE[l] === engineLang);
+    if (short && VISIBLE_LANGS.includes(short)) setLang(short);
+    // Only when the engine's language changes.
+  }, [engineLang, mode]);
+  const uiCode = useRef(code);
+  useEffect(() => {
+    if (uiCode.current === code) return;
+    uiCode.current = code;
+    if (mode === "live" && code !== engineLang) void setLanguage(code);
+    // Only when the helper changes the UI language.
+  }, [code]);
+
   // Esc closes the side panel.
   useEffect(() => {
     if (!panel) return;
@@ -136,29 +170,46 @@ export default function DeskPage() {
     if (conv.justFilled && pane === "chat") setFormDot(true);
   }, [conv.justFilled, pane]);
 
-  // Development only: /desk?auto=6 skips consent and plays six answers, for reviews and screenshots.
+  // Development only, for reviews and screenshots:
+  //   /desk?auto=6      plays six answers of the scripted demo (forces demo mode)
+  //   /desk?livedemo=9  starts a live session and taps the first suggestion nine times
   useEffect(() => {
     if (!import.meta.env.DEV) return;
     const params = new URLSearchParams(window.location.search);
-    const n = Number(params.get("auto"));
-    if (!params.has("auto") || Number.isNaN(n)) return;
-    setAgreed(true);
-    act({ type: "start" });
+    const ids: number[] = [];
     if (params.get("explain") === "1") act({ type: "explainOn", on: true });
     if (params.get("panel") === "1") setPanel(true);
-    const ids: number[] = [];
-    // Two answers first, then wait out the form fetch, then the rest.
-    for (let i = 0; i < n; i++) ids.push(window.setTimeout(() => act({ type: "next", source: "voice" }), i < 2 ? 900 * (i + 1) : 5200 + 900 * (i - 2)));
-    return () => ids.forEach(clearTimeout);
-  }, [act]);
+    if (params.get("scan") === "1") setScan(true);
+    if (params.has("auto")) {
+      const n = Number(params.get("auto")) || 0;
+      setAgreed(true);
+      void start(true);
+      // Two answers first, then wait out the form fetch, then the rest.
+      for (let i = 0; i < n; i++) ids.push(window.setTimeout(() => act({ type: "next", source: "voice" }), i < 2 ? 900 * (i + 1) : 5200 + 900 * (i - 2)));
+    } else if (params.has("livedemo")) {
+      let left = Number(params.get("livedemo")) || 0;
+      setAgreed(true);
+      void start(false, code);
+      const tick = window.setInterval(() => {
+        const { conv: c, busy: b } = latest.current;
+        if (left <= 0) return window.clearInterval(tick);
+        const next = liveSuggestions(c)[0];
+        if (c.mode !== "live" || b || !next) return;
+        left -= 1;
+        send(next, "typed");
+      }, 700);
+      ids.push(tick);
+    }
+    return () => ids.forEach((t) => { clearTimeout(t); clearInterval(t); });
+    // Runs once when the desk opens.
+  }, []);
 
   const begin = () => {
     setAgreed(true);
-    act({ type: "start" });
+    void start(false, code);
   };
   const nextCustomer = () => {
-    act({ type: "reset" });
-    act({ type: "start" });
+    void start(false, code);
     setPicked(null);
     setTab("guide");
     setPanel(false);
@@ -187,13 +238,20 @@ export default function DeskPage() {
   const curLabel = conv.current ? pick(form?.fields.find((f) => f.id === conv.current)?.label) : isDone(conv) ? m.desk.formReady : conv.state === "FINAL_CONFIRM" ? m.desk.finalCheck : m.desk.notFillingYet;
 
   return (
-    <div className="fixed inset-0 z-40 grid grid-rows-[auto_minmax(0,1fr)_auto] bg-bg text-ink" style={{ padding: "env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)" }}>
+    <div className="fixed inset-0 z-40 grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] bg-bg text-ink" style={{ padding: "env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)" }}>
       {/* App bar: only what a helper needs, every button with words. */}
       <header className="flex flex-wrap items-center gap-x-2.5 gap-y-2 border-b border-line bg-band px-4 py-2.5 text-band-fg">
         <Link to="/" aria-label={m.nav.home} className="shrink-0"><Logo withWordmark={false} /></Link>
         <div className="mr-auto grid min-w-0 leading-tight">
           <b className="font-display text-lg">{m.desk.title}</b>
-          <span className="truncate text-xs text-band-muted">{subtitle}</span>
+          <span className="flex min-w-0 items-center gap-2 text-xs text-band-muted">
+            <span className="truncate">{subtitle}</span>
+            {agreed && (
+              <span className={cx("shrink-0 rounded-full px-2 py-0.5 font-semibold", mode === "live" ? "bg-ok-soft text-ok" : "bg-surface-2 text-ink-2")}>
+                {mode === "live" ? m.desk.liveBadge : m.desk.demoBadge}
+              </span>
+            )}
+          </span>
         </div>
         {formReady && (
           <div className="hidden w-40 gap-1 text-sm font-semibold md:grid" aria-live="polite">
@@ -213,14 +271,14 @@ export default function DeskPage() {
         </Button>
         <Button variant="onDark" size="sm" icon="restart" onClick={nextCustomer}><span className="max-md:sr-only">{m.desk.nextCustomer}</span></Button>
         <LangSwitch compact />
-        <MoreMenu onFullScreen={fullScreen} />
+        <MoreMenu onFullScreen={fullScreen} onScan={() => setScan(true)} />
         <Link to="/" aria-label={m.desk.exit} title={m.desk.exit} className="grid h-9 w-9 place-items-center rounded-lg border border-band-fg/20 hover:bg-band-fg/10"><Icon name="x" size={18} /></Link>
       </header>
 
       {/* Stage 1: chat alone. Stage 2: chat + form. The side panel floats over both. */}
-      <div className={cx("relative grid min-h-0", formOpen && "lg:grid-cols-[minmax(300px,380px)_minmax(0,1fr)_minmax(290px,370px)]")}>
+      <div className={cx("relative grid min-h-0 grid-cols-[minmax(0,1fr)]", formOpen && "lg:grid-cols-[minmax(300px,380px)_minmax(0,1fr)_minmax(290px,370px)]")}>
         <div className={cx("min-h-0 flex-col", formOpen ? cx("lg:flex", pane === "chat" ? "flex" : "hidden") : "flex")}>
-          <ChatPanel conv={conv} busy={busy} act={act} big={big} centered={!formOpen} />
+          <ChatPanel conv={conv} busy={busy} act={act} send={send} big={big} centered={!formOpen} />
         </div>
 
         {formOpen && (
@@ -232,7 +290,7 @@ export default function DeskPage() {
                     {conv.current && <i className="h-3 w-3 animate-blink rounded-full bg-now" />}
                     {conv.current && `${m.desk.fillingNow}: `}<b>{curLabel}</b>
                   </span>
-                  <Pill tone="ok"><Icon name="shield" size={14} />{m.desk.bundledChip}</Pill>
+                  {form && <SourceChip source={form.form_source} downloadedAt={form.source.downloaded_at} />}
                   <span className="inline-flex items-center gap-1">
                     <Button size="sm" icon="minus" aria-label={m.desk.zoomOut} onClick={() => setZoom((z) => Math.max(0.6, +(z - 0.2).toFixed(1)))} />
                     <Button size="sm" icon="plus" aria-label={m.desk.zoomIn} onClick={() => setZoom((z) => Math.min(2, +(z + 0.2).toFixed(1)))} />
@@ -308,8 +366,33 @@ export default function DeskPage() {
         </nav>
       )}
 
+      {scan && <DocCapture onClose={() => setScan(false)} />}
       {!agreed && <ConsentGate onAgree={begin} />}
     </div>
+  );
+}
+
+/**
+ * Where the form came from (C4.4): the bank's official link, or the bundled copy.
+ * An amber badge warns when the copy is older than 30 days (C5.2).
+ */
+function SourceChip({ source, downloadedAt }: { source: string; downloadedAt: string }) {
+  const { m, lang } = useI18n();
+  const date = new Date(`${downloadedAt}T00:00:00`);
+  const when = Number.isNaN(date.getTime()) ? downloadedAt : date.toLocaleDateString(lang === "gu" ? "gu-IN" : "en-IN", { day: "numeric", month: "short", year: "numeric" });
+  return (
+    <span className="inline-flex flex-wrap items-center gap-1.5">
+      <Pill tone="ok">
+        <Icon name="shield" size={14} />
+        {source === "live" ? m.desk.liveChip : m.desk.bundledChip}
+      </Pill>
+      {isStale(downloadedAt) && (
+        <Pill tone="warn">
+          <Icon name="info" size={14} />
+          {m.desk.staleChip.replace("{date}", when)}
+        </Pill>
+      )}
+    </span>
   );
 }
 

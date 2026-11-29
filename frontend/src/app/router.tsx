@@ -5,8 +5,8 @@ import { createContext, useCallback, useContext, useEffect, useState, type Ancho
  * unknown path (try_files), so deep links like /desk work on reload.
  */
 
-export type Route = "/" | "/desk";
-const ROUTES: readonly string[] = ["/", "/desk"];
+export type Route = "/" | "/desk" | "/admin";
+const ROUTES: readonly string[] = ["/", "/desk", "/admin"];
 
 interface Router {
   path: string;

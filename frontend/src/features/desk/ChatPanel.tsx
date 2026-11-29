@@ -1,13 +1,18 @@
 import { motion } from "motion/react";
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type PointerEvent } from "react";
 
 import { cx } from "@/lib/cx";
-import { speak, stopSpeaking } from "@/lib/speech";
+import { canListen, listen, speak, stopSpeaking, type Listener } from "@/lib/speech";
+import type { LanguageCode } from "@/lib/contracts";
 import { CombCells } from "@/components/ui/CombCells";
 import { Icon } from "@/components/ui/Icon";
 import { useI18n } from "@/i18n";
 import { FIELD_INFO, REQUIRED, SCRIPT, type Answer, type CardKind } from "@/features/desk/conversation/script";
-import { filledCount, isDone, nextStep, type Action, type ConversationState, type Message } from "@/features/desk/conversation/reducer";
+import { filledCount, isDone, nextStep, type Action, type ConversationState, type Message, type Source } from "@/features/desk/conversation/reducer";
+import { liveSuggestions } from "@/features/desk/conversation/live";
+
+/** Each language in its own script, so the badge reads correctly for anyone. */
+const LANGUAGE_NAME: Record<LanguageCode, string> = { "gu-IN": "ગુજરાતી", "en-IN": "English", "hi-IN": "हिन्दी" };
 
 const LABEL: Record<string, { gu: string; en: string }> = {
   full_name: { gu: "પૂરું નામ", en: "Full Name" }, dob: { gu: "જન્મ તારીખ", en: "Date of Birth" },
@@ -124,6 +129,65 @@ function ChatCard({ msg, conv }: { msg: Message; conv: ConversationState }) {
   }
 }
 
+type MicProblem = "nosupport" | "denied" | "nospeech" | null;
+
+/**
+ * Real push-to-talk (live mode): the browser's speech engine (Chrome, Edge),
+ * the keyless path of PLAN.md section 8. Hold to speak, release to send.
+ * The partial transcript shows while speaking; the agent stops talking at once.
+ */
+function useLiveMic(enabled: boolean, lang: LanguageCode, onFinal: (text: string) => void) {
+  const [listening, setListening] = useState(false);
+  const [partial, setPartial] = useState("");
+  const [problem, setProblem] = useState<MicProblem>(null);
+  const rec = useRef<Listener | null>(null);
+  const last = useRef("");
+  const done = useRef(true);
+  const supported = canListen();
+
+  const finish = (text: string, why: MicProblem = null) => {
+    if (done.current) return; // onerror and onend can both arrive
+    done.current = true;
+    rec.current = null;
+    setListening(false);
+    setPartial("");
+    const said = text.trim() || last.current.trim();
+    if (said && why !== "denied") onFinal(said);
+    else setProblem(why ?? "nospeech");
+  };
+
+  const start = (e: PointerEvent) => {
+    if (!enabled) return;
+    e.preventDefault();
+    if (!supported) {
+      setProblem("nosupport");
+      return;
+    }
+    stopSpeaking(); // barge-in
+    setProblem(null);
+    setPartial("");
+    last.current = "";
+    done.current = false;
+    setListening(true);
+    rec.current = listen(lang, {
+      onPartial: (t) => {
+        last.current = t;
+        setPartial(t);
+      },
+      onFinal: (t) => finish(t),
+      onError: (code) => finish("", code === "not-allowed" || code === "service-not-allowed" ? "denied" : code === "no-speech" ? "nospeech" : null),
+    });
+    if (!rec.current) {
+      done.current = true;
+      setListening(false);
+      setProblem("nosupport");
+    }
+  };
+  const stop = () => rec.current?.stop();
+  useEffect(() => () => rec.current?.abort(), []);
+  return { can: enabled, listening, partial, problem, start, stop };
+}
+
 /** Push-to-talk for the demo: shows the answer arriving as a live transcript, then sends it. */
 function useDemoMic(conv: ConversationState, busy: boolean, onSend: () => void, text: string) {
   const [listening, setListening] = useState(false);
@@ -167,27 +231,74 @@ function useDemoMic(conv: ConversationState, busy: boolean, onSend: () => void, 
  * every control labelled in words. `centered` keeps a comfortable reading
  * width when the chat fills the screen (before a form is open).
  */
-export function ChatPanel({ conv, busy, act, big, centered = false }: { conv: ConversationState; busy: boolean; act: (a: Action) => void; big: boolean; centered?: boolean }) {
+export function ChatPanel({
+  conv,
+  busy,
+  act,
+  send,
+  big,
+  centered = false,
+}: {
+  conv: ConversationState;
+  busy: boolean;
+  act: (a: Action) => void;
+  /** Live mode: send an answer to the engine. */
+  send?: (text: string, source: Source) => void;
+  big: boolean;
+  centered?: boolean;
+}) {
   const { m, pick, code, digits } = useI18n();
   const d = m.desk;
   const scroller = useRef<HTMLDivElement>(null);
   const lastAgent = [...conv.messages].reverse().find((x) => x.who === "agent")?.id;
   const nextUser = pick(nextStep(conv)?.user);
-  const mic = useDemoMic(conv, busy, () => act({ type: "next", source: "voice" }), nextUser);
+  const live = conv.mode === "live";
+  const demoMic = useDemoMic(conv, busy, () => act({ type: "next", source: "voice" }), nextUser);
+  const liveMic = useLiveMic(live && !busy && !isDone(conv), conv.language ?? code, (t) => send?.(t, "voice"));
+  const mic = live ? liveMic : { ...demoMic, problem: null as MicProblem };
+  const [draft, setDraft] = useState("");
+  const input = useRef<HTMLInputElement>(null);
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!draft.trim() || busy) return;
+    send?.(draft, "typed");
+    setDraft("");
+  };
+  // Live: read each new reply aloud in the conversation language. The mic cuts it off (barge-in).
+  const spoken = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    if (!live || lastAgent === undefined || lastAgent === spoken.current) return;
+    spoken.current = lastAgent;
+    const msg = conv.messages.find((x) => x.id === lastAgent);
+    if (msg && !msg.card) speak(pick(msg.text), conv.language ?? code);
+  }, [live, lastAgent, conv.messages, conv.language, code, pick]);
+
+  // The engine offers typing after two failed answers: bring the keyboard up.
+  useEffect(() => {
+    if (conv.offerTyping) input.current?.focus();
+  }, [conv.offerTyping]);
 
   useEffect(() => {
     scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" });
   }, [conv.messages.length, busy]);
 
-  const answers: Answer[] = conv.pending ? [] : (SCRIPT[conv.step]?.answers ?? []);
+  const answers: Answer[] = live || conv.pending ? [] : (SCRIPT[conv.step]?.answers ?? []);
+  const suggestions = live ? liveSuggestions(conv) : [];
   const showExplainChip = Boolean(conv.current && !conv.explainOn && !conv.pending);
   // Centre the content in a 48rem column when the chat has the whole screen.
   const gutter = centered ? "px-[max(1rem,calc((100%-48rem)/2))]" : "px-4";
 
   return (
     <section aria-label={d.customerConversation} className="flex h-full min-h-0 flex-1 flex-col bg-band text-band-fg">
-      <div className={cx("flex items-center justify-between gap-2 border-b border-band-fg/10 py-3", gutter)}>
-        <span className="label-caps !text-band-muted">{d.customerConversation}</span>
+      <div className={cx("flex flex-wrap items-center justify-between gap-2 border-b border-band-fg/10 py-3", gutter)}>
+        <span className="flex items-center gap-2">
+          <span className="label-caps !text-band-muted">{d.customerConversation}</span>
+          {live && conv.language && (
+            <span className="rounded-full border border-band-fg/20 px-2 py-0.5 text-xs font-semibold" title={d.conversationLanguage}>
+              {LANGUAGE_NAME[conv.language]}
+            </span>
+          )}
+        </span>
         {conv.fetch === 3 && (
           <span className="flex gap-1.5" aria-label={`${filledCount(conv)}/${REQUIRED.length}`}>
             {REQUIRED.map((f) => (
@@ -204,7 +315,7 @@ export function ChatPanel({ conv, busy, act, big, centered = false }: { conv: Co
               {msg.who === "user" ? (
                 <div className={cx("max-w-[88%] rounded-2xl rounded-tr-sm bg-band-fg px-4 py-2.5 font-medium text-band", big ? "text-xl" : "text-[1.08rem]")}>
                   {pick(msg.text)}
-                  <small className="block text-[.7rem] font-normal opacity-60">{msg.source === "helper" ? m.common.typedByHelper : m.common.spoken}</small>
+                  <small className="block text-[.7rem] font-normal opacity-60">{msg.source === "helper" ? m.common.typedByHelper : msg.source === "typed" ? m.common.typed : m.common.spoken}</small>
                 </div>
               ) : (
                 <div className={cx("grid max-w-[92%] grid-cols-[1fr_auto] items-start gap-1.5 rounded-2xl rounded-tl-sm bg-band-2 py-2.5 pl-3.5 pr-2", msg.id === lastAgent && "font-display font-semibold", msg.id === lastAgent && (big ? "text-[1.9rem] leading-tight" : "text-[1.5rem] leading-snug"), msg.id !== lastAgent && !big && "text-[1.05rem]", msg.side && "outline-dashed outline-1 outline-band-fg/25", big && msg.id !== lastAgent && "text-lg")}>
@@ -225,10 +336,16 @@ export function ChatPanel({ conv, busy, act, big, centered = false }: { conv: Co
       </div>
 
       {!isDone(conv) && (
-        <div className={cx("grid gap-3 border-t border-band-fg/10 pb-4 pt-3", gutter)}>
+        <div className={cx("grid grid-cols-[minmax(0,1fr)] gap-2 border-t border-band-fg/10 pb-3 pt-2 sm:gap-3 sm:pb-4 sm:pt-3", gutter)}>
           {!busy && (
             <div className="flex flex-wrap gap-2">
-              {conv.pending ? (
+              {live ? (
+                suggestions.map((t, i) => (
+                  <ChipButton key={t} big={big} primary={i === 0} onClick={() => send?.(t, "typed")}>
+                    {t}
+                  </ChipButton>
+                ))
+              ) : conv.pending ? (
                 <>
                   <ChipButton primary big={big} onClick={() => act({ type: "answerPending", yes: true })}>{m.common.yes}</ChipButton>
                   <ChipButton big={big} onClick={() => act({ type: "answerPending", yes: false })}>{m.common.no}</ChipButton>
@@ -250,8 +367,29 @@ export function ChatPanel({ conv, busy, act, big, centered = false }: { conv: Co
               {showExplainChip && <ChipButton dashed big={big} onClick={() => act({ type: "side", key: "explain" })}>{d.whatMeans}</ChipButton>}
             </div>
           )}
-          <div className="grid justify-items-center gap-2">
-            <p className="min-h-[1.25rem] text-center text-base font-semibold text-danger" aria-live="polite">{mic.listening ? mic.partial || d.listening : ""}</p>
+          {live && (
+            <form onSubmit={submit} className="grid grid-cols-[minmax(0,1fr)] gap-2">
+              {conv.offerTyping && <p className="pop-in text-center text-[.95rem] font-semibold text-now">{d.typingOffer}</p>}
+              <div className={cx("flex gap-2 rounded-2xl border-2 bg-surface p-1.5 transition-colors", conv.offerTyping ? "border-now" : "border-line focus-within:border-ink")}>
+                <input
+                  ref={input}
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                  placeholder={d.typeAnswer}
+                  aria-label={d.typeAnswer}
+                  enterKeyHint="send"
+                  autoComplete="off"
+                  className={cx("min-w-0 flex-1 bg-transparent px-3 text-ink outline-none placeholder:text-ink-3", big ? "text-xl" : "text-lg")}
+                />
+                <button type="submit" disabled={!draft.trim() || busy} className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-ink px-5 font-semibold text-bg transition disabled:opacity-40">
+                  <Icon name="send" size={18} />
+                  {d.send}
+                </button>
+              </div>
+            </form>
+          )}
+          <div className="grid grid-cols-[minmax(0,1fr)] justify-items-center gap-2">
+            <p className="min-h-[1rem] text-center text-sm font-semibold text-danger sm:min-h-[1.25rem] sm:text-base" aria-live="polite">{mic.listening ? mic.partial || d.listening : mic.problem === "nosupport" ? d.micNoSupport : mic.problem === "denied" ? d.micDenied : mic.problem === "nospeech" ? d.micNoSpeech : ""}</p>
             <button
               type="button"
               disabled={!mic.can}
@@ -259,12 +397,12 @@ export function ChatPanel({ conv, busy, act, big, centered = false }: { conv: Co
               onPointerUp={mic.stop}
               onPointerCancel={mic.stop}
               aria-label={d.holdToSpeak}
-              className={cx("relative grid h-[84px] w-[84px] touch-none place-items-center rounded-full shadow-[0_12px_30px_-12px_rgb(var(--c-coral))] transition-[colors,transform] active:scale-95", mic.listening ? "bg-danger text-white" : "bg-coral text-navy", !mic.can && "cursor-not-allowed bg-band-2 text-band-muted")}
+              className={cx("relative grid h-16 w-16 touch-none place-items-center rounded-full sm:h-[84px] sm:w-[84px] shadow-[0_12px_30px_-12px_rgb(var(--c-coral))] transition-[colors,transform] active:scale-95", mic.listening ? "bg-danger text-white" : "bg-coral text-navy", !mic.can && "cursor-not-allowed bg-band-2 text-band-muted")}
             >
               {mic.listening && <span aria-hidden="true" className="absolute -inset-2 animate-ring rounded-full border-[3px] border-danger" />}
-              <Icon name="mic" size={38} />
+              <Icon name="mic" size={32} />
             </button>
-            <span className="text-center text-[.95rem] font-semibold leading-snug text-band-fg">{conv.state === "FORM_FETCH" ? d.formOnItsWay : d.holdToSpeak}</span>
+            <span className="text-center text-sm font-semibold leading-snug text-band-fg sm:text-[.95rem]">{conv.state === "FORM_FETCH" ? d.formOnItsWay : d.holdToSpeak}</span>
           </div>
           <span className="sr-only">{digits(filledCount(conv))}</span>
         </div>
@@ -280,7 +418,7 @@ function ChipButton({ children, onClick, primary, dashed, big, disabledLook }: {
       whileTap={{ scale: 0.96 }}
       onClick={onClick}
       className={cx(
-        "min-h-14 flex-1 basis-auto rounded-2xl border-2 px-5 py-2.5 text-center font-semibold leading-tight transition",
+        "min-h-12 flex-1 basis-auto rounded-2xl border-2 px-4 py-2 sm:min-h-14 sm:px-5 sm:py-2.5 text-center font-semibold leading-tight transition",
         big ? "text-[1.35rem]" : "text-lg",
         primary ? "border-coral bg-coral text-navy" : "border-band-muted/60 text-band-fg hover:bg-band-fg/10",
         dashed && "border-dashed text-band-muted",

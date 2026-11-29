@@ -1,4 +1,7 @@
-import type { ApiErrorBody, FormDetail, FormSummary, StatusResponse } from "@/lib/contracts";
+import type {
+  ApiErrorBody, CreateSessionRequest, FormDetail, FormSummary, LanguageCode, SessionCreated, SessionView, StatusResponse, TurnRequest, TurnResponse,
+} from "@/lib/contracts";
+import { recordCall } from "@/lib/callLog";
 
 /** An error from the API, carrying the backend's {"error": {code, message}} body. */
 export class ApiError extends Error {
@@ -29,16 +32,29 @@ export const usingDemoCopy = () => demoCopy;
 /** No backend behind /api: the request failed, or a static host answered with HTML instead of JSON. */
 class BackendMissing extends Error {}
 
-async function fetchJson<T>(path: string, signal?: AbortSignal): Promise<T> {
+async function fetchJson<T>(path: string, signal?: AbortSignal, body?: unknown): Promise<T> {
+  const method = body === undefined ? "GET" : "POST";
+  const by = path.startsWith(DEMO_BASE) ? "demo copy" : "backend";
+  const t0 = performance.now();
+  const note = (status: number | "network", answered: boolean) =>
+    recordCall({ method, path, status, ms: Math.round(performance.now() - t0), by: answered ? by : "none" });
   let res: Response;
   try {
-    res = await fetch(path, { headers: { Accept: "application/json" }, signal });
+    res = await fetch(
+      path,
+      body === undefined
+        ? { headers: { Accept: "application/json" }, signal }
+        : { method: "POST", headers: { Accept: "application/json", "Content-Type": "application/json" }, body: JSON.stringify(body), signal },
+    );
   } catch (err) {
     if (err instanceof DOMException && err.name === "AbortError") throw err;
+    note("network", false);
     throw new BackendMissing();
   }
   // The backend always answers in JSON, errors included. Anything else is not our backend.
-  if (!(res.headers.get("content-type") ?? "").includes("application/json")) throw new BackendMissing();
+  const json = (res.headers.get("content-type") ?? "").includes("application/json");
+  note(res.status, json);
+  if (!json) throw new BackendMissing();
   if (!res.ok) {
     let body: { error?: ApiErrorBody } = {};
     try {
@@ -70,10 +86,26 @@ async function getJson<T>(path: string, signal?: AbortSignal, demoFile?: string)
   }
 }
 
+/** POST to the backend. Sessions have no demo copy: without a backend this throws network_error. */
+async function postJson<T>(path: string, body: unknown, signal?: AbortSignal): Promise<T> {
+  try {
+    return await fetchJson<T>(path, signal, body);
+  } catch (err) {
+    if (err instanceof BackendMissing) throw new ApiError(0, "network_error", "The server cannot be reached.");
+    throw err;
+  }
+}
+
 export const api = {
   status: (signal?: AbortSignal) => getJson<StatusResponse>("/api/status", signal),
   forms: (signal?: AbortSignal) => getJson<FormSummary[]>("/api/forms", signal, "forms/index.json"),
   form: (id: string, signal?: AbortSignal) => getJson<FormDetail>(`/api/forms/${encodeURIComponent(id)}`, signal, `forms/${encodeURIComponent(id)}.json`),
+  /** Person B's conversation engine (contract sections 5.3 and 5.4). */
+  createSession: (body: CreateSessionRequest = {}, signal?: AbortSignal) => postJson<SessionCreated>("/api/sessions", body, signal),
+  turn: (id: string, body: TurnRequest, signal?: AbortSignal) => postJson<TurnResponse>(`/api/sessions/${encodeURIComponent(id)}/turn`, body, signal),
+  setLanguage: (id: string, language: LanguageCode, signal?: AbortSignal) => postJson<unknown>(`/api/sessions/${encodeURIComponent(id)}/language`, { language }, signal),
+  /** A session as the engine sees it. Aadhaar and PAN come back masked. */
+  session: (id: string, signal?: AbortSignal) => getJson<SessionView>(`/api/sessions/${encodeURIComponent(id)}`, signal),
   /** The blank official PDF. The form viewer renders it with pdf.js. */
   formPdfUrl: (id: string) => (demoCopy ? `${DEMO_BASE}forms/${encodeURIComponent(id)}.pdf` : `/api/forms/${encodeURIComponent(id)}/pdf`),
 };
