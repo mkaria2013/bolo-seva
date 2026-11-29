@@ -10,6 +10,7 @@ import { useI18n } from "@/i18n";
 import { FIELD_INFO, REQUIRED, SCRIPT, type Answer, type CardKind } from "@/features/desk/conversation/script";
 import { filledCount, isDone, nextStep, type Action, type ConversationState, type Message, type Source } from "@/features/desk/conversation/reducer";
 import { liveSuggestions } from "@/features/desk/conversation/live";
+import { DownloadPdf } from "@/features/desk/DownloadPdf";
 
 /** Each language in its own script, so the badge reads correctly for anyone. */
 const LANGUAGE_NAME: Record<LanguageCode, string> = { "gu-IN": "ગુજરાતી", "en-IN": "English", "hi-IN": "हिन्दी" };
@@ -122,6 +123,7 @@ function ChatCard({ msg, conv }: { msg: Message; conv: ConversationState }) {
           <span className="grid h-14 w-14 place-items-center rounded-full bg-ok text-white"><Icon name="check" size={30} /></span>
           <b>{d.formReady}</b>
           <span className={small}>{d.signEmpty}</span>
+          <DownloadPdf conv={conv} className="mt-1 w-full" />
         </div>
       );
     default:

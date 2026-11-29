@@ -12,6 +12,7 @@ import { Tabs } from "@/components/ui/Tabs";
 import { useToast } from "@/components/ui/Toast";
 import { useI18n } from "@/i18n";
 import { FIELD_INFO, REQUIRED } from "@/features/desk/conversation/script";
+import { DownloadPdf } from "@/features/desk/DownloadPdf";
 import { boxStatus, helperMayType, isDone, nextStep, type Action, type BoxStatus, type ConversationState } from "@/features/desk/conversation/reducer";
 
 export type GuideTab = "guide" | "fields" | "log";
@@ -83,7 +84,6 @@ function FactsCard({ conv }: { conv: ConversationState }) {
 
 function GuideTabView({ conv, form, picked, onFollow, act }: { conv: ConversationState; form: FormDetail | null; picked: string | null; onFollow: () => void; act: (a: Action) => void }) {
   const { m, pick, code, fmt, lang } = useI18n();
-  const toast = useToast();
   const g = m.desk.guide;
   if (isDone(conv)) {
     return (
@@ -91,7 +91,7 @@ function GuideTabView({ conv, form, picked, onFollow, act }: { conv: Conversatio
         <Card>
           <b>{g.nextSteps}</b>
           <ol className="grid list-decimal gap-1.5 pl-5">{g.steps.map((s) => <li key={s}>{s}</li>)}</ol>
-          <Button variant="primary" icon="download" onClick={() => toast(g.downloadSoon)}>{g.download}</Button>
+          <DownloadPdf conv={conv} />
         </Card>
         <FactsCard conv={conv} />
       </>

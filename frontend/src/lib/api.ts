@@ -96,6 +96,45 @@ async function postJson<T>(path: string, body: unknown, signal?: AbortSignal): P
   }
 }
 
+export type RenderResult =
+  | { ok: true; blob: Blob; filename: string }
+  | { ok: false; reason: "not_built" | "no_server" | "refused"; message: string };
+
+/**
+ * POST /api/sessions/{id}/render (Person A, contract 5.3): the filled PDF.
+ * The server renders only after the customer's final "yes" and runs its
+ * preflight checks first; a refusal comes back with a reason to show.
+ */
+async function renderPdf(sessionId: string, signal?: AbortSignal): Promise<RenderResult> {
+  const path = `/api/sessions/${encodeURIComponent(sessionId)}/render`;
+  const t0 = performance.now();
+  let res: Response;
+  try {
+    res = await fetch(path, { method: "POST", headers: { Accept: "application/pdf, application/json", "Content-Type": "application/json" }, body: "{}", signal });
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") throw err;
+    recordCall({ method: "POST", path, status: "network", ms: Math.round(performance.now() - t0), by: "none" });
+    return { ok: false, reason: "no_server", message: "The server cannot be reached." };
+  }
+  const type = res.headers.get("content-type") ?? "";
+  recordCall({ method: "POST", path, status: res.status, ms: Math.round(performance.now() - t0), by: type.includes("json") || type.includes("pdf") ? "backend" : "none" });
+  if (res.ok && type.includes("application/pdf")) {
+    const name = /filename="?([^";]+)"?/i.exec(res.headers.get("content-disposition") ?? "")?.[1];
+    return { ok: true, blob: await res.blob(), filename: name ?? `bolo-seva-form-${new Date().toISOString().slice(0, 10)}.pdf` };
+  }
+  if (!type.includes("application/json")) return { ok: false, reason: "no_server", message: "The server cannot be reached." };
+  let body: { error?: ApiErrorBody } = {};
+  try {
+    body = await res.json();
+  } catch {
+    /* keep the status */
+  }
+  const message = body.error?.message ?? res.statusText;
+  // An unknown route answers exactly "Not Found" / "Method Not Allowed"; an unknown session names the session.
+  if ((res.status === 404 && message === "Not Found") || res.status === 405) return { ok: false, reason: "not_built", message };
+  return { ok: false, reason: "refused", message };
+}
+
 export const api = {
   status: (signal?: AbortSignal) => getJson<StatusResponse>("/api/status", signal),
   forms: (signal?: AbortSignal) => getJson<FormSummary[]>("/api/forms", signal, "forms/index.json"),
@@ -104,6 +143,8 @@ export const api = {
   createSession: (body: CreateSessionRequest = {}, signal?: AbortSignal) => postJson<SessionCreated>("/api/sessions", body, signal),
   turn: (id: string, body: TurnRequest, signal?: AbortSignal) => postJson<TurnResponse>(`/api/sessions/${encodeURIComponent(id)}/turn`, body, signal),
   setLanguage: (id: string, language: LanguageCode, signal?: AbortSignal) => postJson<unknown>(`/api/sessions/${encodeURIComponent(id)}/language`, { language }, signal),
+  /** The filled PDF for a confirmed session (Person A's render path). */
+  renderPdf,
   /** A session as the engine sees it. Aadhaar and PAN come back masked. */
   session: (id: string, signal?: AbortSignal) => getJson<SessionView>(`/api/sessions/${encodeURIComponent(id)}`, signal),
   /** The blank official PDF. The form viewer renders it with pdf.js. */

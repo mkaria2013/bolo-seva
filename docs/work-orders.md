@@ -347,72 +347,87 @@ Start with the validators. They need nothing from Person A.
 
 ---
 
-## 8 Work order — Person C (Browser application) — 32 tasks
+## 8 Work order — Person C (Browser application)
 
-You own everything that the user sees and hears. You also own the integration test.
-Use the mock form pack from Person A.
+**Revised on 30 November. This replaces the first version of this section.**
 
-### Block 1 — 28 November, evening (5 tasks)
+### 8.1 Status
 
-| ID | Task | Done test |
+Person C finished 22 tasks of 32. 4 tasks are partly done. 6 tasks are open.
+Today is 30 November. The code freeze is at 20:00.
+This section cuts the open work to the tasks that change the demo.
+
+Done:
+
+| ID | Task | Evidence |
 |---|---|---|
-| C1.1 | Make the React application with Vite, TypeScript and Tailwind. | `npm run build` gives no error. |
-| C1.2 | Add the Noto Sans Gujarati font and the Noto Sans Devanagari font. | All three scripts show correctly. |
-| C1.3 | Write the Home page. Add one large mic button and the language chips. | The page looks correct at 360 pixels wide. |
-| C1.4 | Write the Setup status panel. Read `/api/status`. | The panel lists each capability and its source. |
-| C1.5 | Add the consent text and the consent check box. | The user cannot start without consent. |
+| C1.1 | The React application | `frontend/`, Vite, TypeScript strict, Tailwind. `npm run build` passes. |
+| C1.2 | The fonts | Mukta Vaani, Baloo Bhai 2, Noto Sans Devanagari, IBM Plex Mono. Self-hosted, no network. |
+| C1.3 | The home page | One large mic button and the language switch. No sideways scroll at 360 pixels. |
+| C1.4 | The setup status panel | Reads `/api/status`. Shows each capability and its source. |
+| C1.5 | The consent check box | The desk stays locked until the box is ticked. |
+| C2.1 | The session page | `/desk`. The chat fills the screen; the form opens when the customer asks for it. |
+| C2.2 | `FormViewer.tsx` | The mock form PDF shows with pdf.js. |
+| C2.3 | The value layer | Each value shows inside its box, from the field map positions. |
+| C2.4 | The fill animation | A new value inks into its box. The current box has a blue outline. |
+| C2.5 | The progress bar | Counts a box only after the customer's "yes". |
+| C2.6 | The text input box | Sends the text to `/api/sessions/{id}/turn`. Person B's engine drives the desk. |
+| C3.2 | `browserSpeech` | `lib/speech.ts`. Hold the mic: Chrome turns Gujarati speech into text. |
+| C3.6 | Fresh-clone test 1 | `docker compose up --build` from a clean copy. Both containers healthy. |
+| C4.3 | The language badge | Shows the conversation language. The switch calls `POST /api/sessions/{id}/language`. |
+| C4.4 | The form source chip | Says "Official link" or "Bundled copy". |
+| C4.5 | Fresh-clone test 2 | 30 November. A full Gujarati conversation through nginx, to `RENDER_PDF`. |
+| C5.1 | The product facts card | Each fact shows its date. Demo mode only, until Person B has the product state. |
+| C5.2 | The staleness badge | Amber when a copy is older than 30 days. `lib/freshness.ts`, with tests. |
+| C5.3 | The card variant chips | The fee and the daily limit. Demo mode only, same reason as C5.1. |
+| C5.5 | The Admin page | `/admin`. Each provider, each API call with its time, and a session look-up. |
+| C6.1 | The 360 pixel check | Each page passes. Use `?overflow=1` in development to check again. |
+| C6.2 | `DocCapture.tsx` | The rear camera with a card outline. The photo stays on the device. Not yet tried on a real telephone. |
 
-### Block 2 — 29 November, morning (6 tasks)
+Without a server (a static host), the desk falls back to the scripted demo. The form still opens and fills.
 
-| ID | Task | Done test |
+### 8.2 Tier 1 — must do (5 tasks)
+
+| ID | Task | Done test | Note |
+|---|---|---|---|
+| C4.2 | The PDF download | The browser downloads the filled mock PDF. | **The button is ready.** It calls `POST /api/sessions/{id}/render`. It works when Person A merges A3.5. Test it at once. |
+| C6.3 | Fresh-clone test on a different computer | The main screen opens with one command. | Do this after A3.5 is in `main`. |
+| C6.4 | Walk the full demo two times | The full path works two times without help. | Use Chrome on a laptop. Speak, do not tap. Then do it one time on a telephone. |
+| C6.5 | Fix each defect in Person C's area | No high defect stays open. | Before 20:00. |
+| C7 | Deploy the last `main` to the public demo link | The link opens the desk and fills the demo form. | `npx vercel deploy --prod` from `frontend/`. The link has no server, so it shows the demo mode. |
+
+### 8.3 Tier 2 — only if Tier 1 is done before 18:00 (2 tasks)
+
+| ID | Task | Done test | Note |
+|---|---|---|---|
+| C3.3 | The VAD switch | The mic stops by itself when the customer stops. | Push-to-talk works now and stays the default. |
+| C4.1 | A separate Review page | A tap opens a field for a change. | The "All boxes" tab and the read-back already show every value. In live mode, the customer corrects by voice ("the mobile number is wrong"), and Person B's engine handles it. |
+
+### 8.4 Dropped today — moved to the backlog in section 13
+
+| ID | Task | Why it is dropped |
 |---|---|---|
-| C2.1 | Write the Session page. Put the chat on the left and the form on the right. | The two parts stack on a narrow screen. |
-| C2.2 | Write `FormViewer.tsx`. Show the PDF page with pdf.js. | The mock form PDF shows in the browser. |
-| C2.3 | Put a value layer on top of the PDF. Use the field map positions. | A value shows inside its box on the screen. |
-| C2.4 | Add the fill animation. Move the highlight to the current field. | A new value animates into its box. |
-| C2.5 | Add the progress bar. Show the filled count and the required count. | The bar shows 5 of 22. |
-| C2.6 | Add the text input box. Send the text to `/api/sessions/{id}/turn`. | A typed answer fills a field on the screen. |
+| C3.1 | `audio/recorder.ts`, 16 kHz PCM16 | It feeds the WebSocket. Person A dropped A5.5. The browser does the speech. |
+| C3.4 (part) | Play the server's speech audio | No server speech provider today (A5.2 and A5.3 are dropped). The browser reads each reply aloud, and the mic stops it at once. This part is done. |
+| C3.5 | The WebSocket client | Same reason as C3.1. The desk sends each turn over REST. |
+| C5.4 | The stage times `stt_ms`, `detect_ms`, `llm_ms`, `tts_ms` | They come from the provider router (A5.1), which is dropped. The Admin page shows the time of each API call instead. |
 
-### Block 3 — 29 November, afternoon (6 tasks)
+### 8.5 Answer to Person A (A5.5)
 
-| ID | Task | Done test |
+**Person C does not read the WebSocket.** Drop `ws/voice.py`.
+The desk sends each turn with `POST /api/sessions/{id}/turn`. The speech is in the browser.
+
+### 8.6 The order of work today
+
+| Order | Work | Stop rule |
 |---|---|---|
-| C3.1 | Write `audio/recorder.ts`. Capture the microphone. Make 16 kHz PCM16 blocks. | The browser console shows the audio blocks. |
-| C3.2 | Write `audio/browserSpeech.ts`. Use the browser speech engine for the keyless path. | Gujarati speech gives text in Chrome. |
-| C3.3 | Add the push-to-talk button. Make it the default. Add a VAD switch. | The button records while the user holds it. |
-| C3.4 | Write `audio/player.ts`. Play the speech output. Stop the sound when the user speaks. | The sound stops at once. |
-| C3.5 | Write the browser WebSocket client. Read the events of section 5.5. | The interface shows a transcript and a reply. |
-| C3.6 | **Run the fresh-clone test.** Use one command in a clean folder. | The main screen opens at `http://localhost:8080`. |
+| 1 | Watch for A3.5. Test the download at once. | — |
+| 2 | Walk the demo two times (C6.4). Fix the defects (C6.5). | — |
+| 3 | Fresh-clone test on a different computer (C6.3). | After A3.5 is in `main`. |
+| 4 | Tier 2, only if there is time. | Stop at 19:00 whatever the state. |
+| 5 | Deploy the public demo link (C7). | After the last merge. Before 20:00. |
 
-### Block 4 — 29 November, evening (5 tasks)
-
-| ID | Task | Done test |
-|---|---|---|
-| C4.1 | Write the Review page. Show the full form. Allow a tap to change a field. | A tap opens the field for a change. |
-| C4.2 | Write the Success page. Add the PDF download button. | The user downloads the filled PDF. |
-| C4.3 | Add the language badge. Show the current language. Allow a tap to change it. | The badge changes with the language. |
-| C4.4 | Add the form source chip. Show "live" or "bundled". | The chip names the source. |
-| C4.5 | **Run the fresh-clone test again.** | The test passes. |
-
-### Block 5 — 29 November night or 30 November morning (5 tasks)
-
-| ID | Task | Done test |
-|---|---|---|
-| C5.1 | Add the product facts card. Show the as-of date and the source link. | Each fact shows its date. |
-| C5.2 | Add the staleness badge. Use an amber colour. | An old pack shows the badge. |
-| C5.3 | Add the card variant chips. Show the fee and the daily limit. | A chip click sets the field. |
-| C5.4 | Log the time of each stage: `stt_ms`, `detect_ms`, `llm_ms` and `tts_ms`. | The log shows four times for each turn. |
-| C5.5 | Write the Admin page. Show the provider log, the times and the audit log. | The page lists each call and its provider. |
-
-### Block 6 — 30 November, afternoon (5 tasks)
-
-| ID | Task | Done test |
-|---|---|---|
-| C6.1 | Check each page at 360 pixels wide. Fix each layout defect. | No page needs a sideways scroll. |
-| C6.2 | Write `DocCapture.tsx`. Use the rear camera on a telephone. | The camera opens on a telephone. |
-| C6.3 | **Run the fresh-clone test on a different computer.** | The main screen opens with one command. |
-| C6.4 | Walk the full demo path two times. Write down each defect. | The full path works two times without help. |
-| C6.5 | Fix each defect in your area. | No high defect stays open. |
+**Code freeze: 20:00. After 20:00, change no code.**
 
 ---
 
