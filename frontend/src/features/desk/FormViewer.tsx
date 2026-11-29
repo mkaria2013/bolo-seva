@@ -1,0 +1,138 @@
+import * as pdfjs from "pdfjs-dist";
+import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+
+import { api } from "@/lib/api";
+import type { FieldDef, FormDetail, PageSize } from "@/lib/contracts";
+import { cx } from "@/lib/cx";
+import { combText, fieldGeometry, toPercent, type PdfBox } from "@/lib/overlay";
+import { boxStatus, type BoxStatus, type ConversationState } from "@/features/desk/conversation/reducer";
+import { useI18n } from "@/i18n";
+
+pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
+
+/** Renders one PDF page into a canvas that tracks its container's width. */
+function PdfPage({ url, page, onError }: { url: string; page: number; onError: () => void }) {
+  const wrap = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [width, setWidth] = useState(0);
+  // Keep the latest handler without re-running the render effect when it changes.
+  const onErrorRef = useRef(onError);
+  onErrorRef.current = onError;
+
+  useEffect(() => {
+    const el = wrap.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([entry]) => setWidth(Math.round(entry!.contentRect.width)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!width || !canvas.current) return;
+    let cancelled = false;
+    const task = pdfjs.getDocument(url);
+    let render: pdfjs.RenderTask | null = null;
+    task.promise
+      .then((doc) => doc.getPage(page))
+      .then((p) => {
+        if (cancelled || !canvas.current) return;
+        const base = p.getViewport({ scale: 1 });
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const viewport = p.getViewport({ scale: (width / base.width) * dpr });
+        const c = canvas.current;
+        c.width = viewport.width;
+        c.height = viewport.height;
+        render = p.render({ canvasContext: c.getContext("2d")!, viewport });
+        return render.promise;
+      })
+      .catch((err: Error) => !cancelled && err.name !== "RenderingCancelledException" && onErrorRef.current());
+    return () => {
+      cancelled = true;
+      render?.cancel();
+      void task.destroy();
+    };
+  }, [url, page, width]);
+
+  return (
+    <div ref={wrap} className="absolute inset-0">
+      <canvas ref={canvas} className="h-full w-full" aria-hidden="true" />
+    </div>
+  );
+}
+
+const ZONE: Record<BoxStatus, string> = {
+  now: "shadow-[0_0_0_.6cqw_rgb(var(--c-now)/.8)] animate-[blink_1.4s_ease-in-out_infinite]",
+  ok: "shadow-[0_0_0_.4cqw_rgb(var(--c-ok)/.35)]",
+  todo: "shadow-[0_0_0_.4cqw_rgb(var(--c-ok)/.25)]",
+  confirm: "shadow-[0_0_0_.6cqw_rgb(var(--c-warn)/.75)]",
+  skip: "bg-[repeating-linear-gradient(-45deg,rgb(110_114_124/.16)_0_.6cqw,transparent_.6cqw_1.2cqw)]",
+  cond: "outline outline-[.3cqw] outline-dashed outline-[rgb(110_114_124/.7)] outline-offset-[.5cqw]",
+  sign: "bg-[rgb(var(--c-ink)/.05)]",
+};
+
+function Rect({ box, page, className, children, onClick, label }: { box: PdfBox; page: PageSize; className?: string; children?: ReactNode; onClick?: () => void; label?: string }) {
+  const r = toPercent(box, page);
+  const style = { left: `${r.left}%`, top: `${r.top}%`, width: `${r.width}%`, height: `${r.height}%` };
+  if (onClick) {
+    return (
+      <button type="button" onClick={onClick} aria-label={label} title={label} style={style} className={cx("absolute rounded-[2px] transition-colors hover:bg-now/10", className)}>
+        {children}
+      </button>
+    );
+  }
+  return <div style={style} className={cx("absolute", className)}>{children}</div>;
+}
+
+/** The values printed on the page: one character per comb cell, an X in the chosen tick box. */
+function FieldOverlay({ field, page, conv, picked, onPick }: { field: FieldDef; page: PageSize; conv: ConversationState; picked: boolean; onPick: (id: string) => void }) {
+  const { pick } = useI18n();
+  const g = fieldGeometry(field);
+  if (!g) return null;
+  const value = conv.pending?.field === field.id ? undefined : conv.values[field.id];
+  const animate = conv.justFilled === field.id;
+  const text = combText(field, value);
+  return (
+    <>
+      {g.cells.map((cell, i) =>
+        text[i] && text[i] !== " " ? (
+          <Rect key={i} box={cell} page={page} className="grid place-items-center font-mono text-[2cqw] font-semibold text-pen">
+            <span className={animate ? "ink-in" : undefined} style={animate ? { animationDelay: `${i * 90}ms` } : undefined}>
+              {text[i]}
+            </span>
+          </Rect>
+        ) : null,
+      )}
+      {Object.entries(g.options).map(([code, box]) =>
+        value === code ? (
+          <Rect key={code} box={box} page={page} className="grid place-items-center font-sans text-[2cqw] font-bold text-pen">
+            <span className={animate ? "ink-in" : undefined}>X</span>
+          </Rect>
+        ) : null,
+      )}
+      <Rect box={g.outline} page={page} onClick={() => onPick(field.id)} label={pick(field.label)} className={cx(ZONE[boxStatus(conv, field.id)], picked && "outline outline-[.45cqw] outline-now outline-offset-[.4cqw]")} />
+    </>
+  );
+}
+
+/** The bank's real PDF from the backend, with the conversation's values drawn on top. */
+export function FormViewer({ form, conv, zoom, picked, onPick }: { form: FormDetail; conv: ConversationState; zoom: number; picked: string | null; onPick: (id: string) => void }) {
+  const { m } = useI18n();
+  const [failed, setFailed] = useState(false);
+  const page = form.page_sizes[0];
+  if (!page) return null;
+  return (
+    <div className="mx-auto" style={{ width: `${zoom * 100}%`, minWidth: 280 }}>
+      <div className="relative w-full overflow-hidden rounded-sm bg-sheet shadow-lift [container-type:inline-size]" style={{ aspectRatio: `${page.width} / ${page.height}` }}>
+        {failed ? (
+          <p className="grid h-full place-items-center p-6 text-center text-sm text-danger">{m.desk.pdfError}</p>
+        ) : (
+          <PdfPage url={api.formPdfUrl(form.form_id)} page={1} onError={() => setFailed(true)} />
+        )}
+        {form.fields.filter((f) => f.page === 1).map((f) => (
+          <FieldOverlay key={f.id} field={f} page={page} conv={conv} picked={picked === f.id} onPick={onPick} />
+        ))}
+      </div>
+    </div>
+  );
+}

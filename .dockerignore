@@ -1,0 +1,13 @@
+# Build context for the web image is the repo root; keep it small and secret-free.
+.git
+.env
+.env.*
+**/.env*
+**/.vercel
+**/node_modules
+**/dist
+**/.venv
+**/__pycache__
+**/.pytest_cache
+reference
+docs

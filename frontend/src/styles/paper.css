@@ -1,0 +1,120 @@
+/*
+ * The "paperwork" art direction. Bolo Seva replaces a bank form, so the page is
+ * built from the form's own materials: comb boxes, blue pen, red rubber stamps,
+ * red-pen notes, perforations and a counterfoil.
+ *
+ * Every entrance here is a CSS animation that ends visible (see globals.css),
+ * triggered by an ancestor with [data-in] (components/ui/Reveal.tsx) or by .now.
+ */
+
+/* ---- Paper grain: a fixed, very faint noise over the whole page. ---- */
+.paper-grain {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+  opacity: 0.07;
+  background-size: 240px 240px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+[data-theme="dark"] .paper-grain { filter: invert(1); opacity: 0.05; }
+
+/* ---- Rubber stamp: double border, rough ink edge, slight rotation. ---- */
+.stamp {
+  --r: -6deg;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+  width: fit-content;
+  padding: 0.28em 0.75em 0.22em;
+  border: 3px solid currentColor;
+  border-radius: 8px;
+  outline: 1.5px solid currentColor;
+  outline-offset: 3px;
+  color: rgb(var(--c-danger));
+  font-family: "Baloo Bhai 2", "Mukta Vaani", system-ui, sans-serif;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: rotate(var(--r));
+  filter: url(#bs-ink);
+  mix-blend-mode: multiply;
+}
+[data-theme="dark"] .stamp { mix-blend-mode: normal; }
+.stamp-ok { color: rgb(var(--c-ok)); }
+.stamp-pen { color: rgb(var(--c-pen)); }
+.stamp-warn { color: rgb(var(--c-warn)); }
+.stamp-muted { color: rgb(var(--c-ink-3)); }
+[data-theme="dark"] .stamp-pen { color: rgb(var(--c-now)); }
+
+/* The thump: drops from above the page and lands with a small bounce. */
+@keyframes thump {
+  0% { opacity: 0; transform: rotate(var(--r)) scale(2.1); }
+  60% { opacity: 1; transform: rotate(var(--r)) scale(0.93); }
+  100% { opacity: 1; transform: rotate(var(--r)) scale(1); }
+}
+.thump { opacity: 0; }
+[data-in] .thump, .thump.now { animation: thump 0.5s cubic-bezier(0.3, 1.3, 0.5, 1) both; animation-delay: var(--d, 0ms); }
+
+/* ---- Pen strokes that draw themselves (SVG paths with pathLength="1"). ---- */
+.draw path { stroke-dasharray: 1; stroke-dashoffset: 1; }
+[data-in] .draw path, .draw.now path { animation: draw var(--dur, 1s) var(--ease-out) forwards; animation-delay: var(--d, 0s); }
+[data-in] .draw path:nth-child(2), .draw.now path:nth-child(2) { animation-delay: calc(var(--d, 0s) + 0.45s); }
+[data-in] .draw path:nth-child(3), .draw.now path:nth-child(3) { animation-delay: calc(var(--d, 0s) + 0.8s); }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+
+/* Handwritten red-pen note. */
+.annot {
+  color: rgb(var(--c-danger));
+  font-family: "Baloo Bhai 2", "Mukta Vaani", system-ui, sans-serif;
+  font-weight: 700;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+/* On the always-white form sheet the pen stays dark red in both themes. */
+.annot.on-sheet { color: #C2281B; }
+.annot-in { opacity: 0; }
+[data-in] .annot-in { animation: popIn 0.4s var(--ease-out) both; animation-delay: var(--d, 0ms); }
+
+/* ---- Voice waveform. Bars rest low and move while someone is speaking. ---- */
+.wave { display: flex; align-items: center; gap: 3px; min-width: 0; overflow: hidden; }
+.wave > i {
+  display: block;
+  flex: 1 1 0;
+  min-width: 2px;
+  max-width: 4px;
+  height: 100%;
+  border-radius: 99px;
+  background: currentColor;
+  transform: scaleY(0.14);
+  transition: transform 0.35s var(--ease-out);
+}
+.wave[data-on] > i { animation: wave 0.8s ease-in-out infinite alternate; animation-delay: calc(var(--i) * -97ms); }
+@keyframes wave {
+  from { transform: scaleY(0.12); }
+  to { transform: scaleY(var(--h, 1)); }
+}
+
+/* ---- A ticket notch on both long edges of a card, at --nx from the left. ---- */
+.ticket {
+  --nx: 50%;
+  --nr: 13px;
+  -webkit-mask:
+    radial-gradient(circle var(--nr) at var(--nx) 0, #0000 98%, #000) top / 100% 51% no-repeat,
+    radial-gradient(circle var(--nr) at var(--nx) 100%, #0000 98%, #000) bottom / 100% 51% no-repeat;
+  mask:
+    radial-gradient(circle var(--nr) at var(--nx) 0, #0000 98%, #000) top / 100% 51% no-repeat,
+    radial-gradient(circle var(--nr) at var(--nx) 100%, #0000 98%, #000) bottom / 100% 51% no-repeat;
+}
+
+/* Ruled lines like a ledger page. */
+.bg-ledger {
+  background-image: linear-gradient(to bottom, transparent calc(100% - 1px), rgb(var(--c-now) / 0.16) calc(100% - 1px));
+  background-size: 100% 3.25rem;
+}
+
+/* Hatched "not needed" box. */
+.hatch { background-image: repeating-linear-gradient(-45deg, rgb(var(--c-ink) / 0.16) 0 2px, transparent 2px 6px); }

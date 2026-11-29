@@ -1,0 +1,106 @@
+/*
+ * Bolo Seva design tokens. Colours are stored as "R G B" channels so Tailwind
+ * can apply opacity: bg-navy/50. Brand: Navy #17234D, Cream #F5F0E6, Coral #F05B3A.
+ *
+ * Colour rules (checked against WCAG AA):
+ *  - Coral marks only the action to press. Text on coral is navy (4.52:1).
+ *    Never white text on coral (3.35:1) and never coral text on cream (2.95:1).
+ *  - "now" blue marks where the user is (current box, active tab, focus).
+ *  - ok green = filled / valid. danger red = errors and "to verify" stamps.
+ */
+:root {
+  --c-navy: 23 35 77;
+  --c-cream: 245 240 230;
+  --c-coral: 240 91 58;
+
+  --c-bg: 245 240 230;
+  --c-surface: 255 253 248;
+  --c-surface-2: 236 229 216;
+  --c-ink: 23 35 77;
+  --c-ink-2: 69 76 107;
+  --c-ink-3: 92 97 120;
+  --c-line: 224 216 199;
+  --c-ink-deep: 11 16 38;
+  --c-sky: 230 236 250;
+  --c-sky-ink: 28 52 120;
+  --c-manila: 234 222 196;
+
+  /* "Band" areas (hero, nav, desk bar, chat, footer) are light paper with navy ink. */
+  --c-band: 255 253 248;
+  --c-band-2: 245 240 230;
+  --c-band-fg: 23 35 77;
+  --c-band-muted: 92 97 120;
+
+  --c-now: 47 111 214;
+  --c-now-soft: 227 236 251;
+  --c-ok: 29 122 76;
+  --c-ok-soft: 225 240 230;
+  --c-warn: 138 90 0;
+  --c-warn-soft: 248 236 210;
+  --c-danger: 180 35 24;
+  --c-danger-soft: 251 228 225;
+
+  /* The bank's printed page is always white paper with blue pen ink. */
+  --c-sheet: 255 255 255;
+  --c-sheet-ink: 21 23 28;
+  --c-pen: 27 63 176;
+
+  --radius: 14px;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --c-bg: 14 19 44;
+    --c-surface: 21 28 61;
+    --c-surface-2: 31 39 82;
+    --c-ink: 243 238 228;
+    --c-ink-2: 201 198 211;
+    --c-ink-3: 154 155 178;
+    --c-line: 43 50 96;
+    --c-ink-deep: 6 9 24;
+    --c-sky: 22 30 66;
+    --c-sky-ink: 175 192 255;
+    --c-manila: 34 42 84;
+    --c-band: 10 14 36;
+    --c-band-2: 26 33 74;
+    --c-band-fg: 245 240 230;
+    --c-band-muted: 169 174 203;
+    --c-now: 127 162 255;
+    --c-now-soft: 30 42 90;
+    --c-ok: 92 196 145;
+    --c-ok-soft: 23 51 38;
+    --c-warn: 240 181 82;
+    --c-warn-soft: 58 44 18;
+    --c-danger: 255 138 128;
+    --c-danger-soft: 61 28 26;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --c-bg: 14 19 44;
+  --c-surface: 21 28 61;
+  --c-surface-2: 31 39 82;
+  --c-ink: 243 238 228;
+  --c-ink-2: 201 198 211;
+  --c-ink-3: 154 155 178;
+  --c-line: 43 50 96;
+  --c-ink-deep: 6 9 24;
+  --c-sky: 22 30 66;
+  --c-sky-ink: 175 192 255;
+  --c-manila: 34 42 84;
+  --c-band: 10 14 36;
+  --c-band-2: 26 33 74;
+  --c-band-fg: 245 240 230;
+  --c-band-muted: 169 174 203;
+  --c-now: 127 162 255;
+  --c-now-soft: 30 42 90;
+  --c-ok: 92 196 145;
+  --c-ok-soft: 23 51 38;
+  --c-warn: 240 181 82;
+  --c-warn-soft: 58 44 18;
+  --c-danger: 255 138 128;
+  --c-danger-soft: 61 28 26;
+  color-scheme: dark;
+}
