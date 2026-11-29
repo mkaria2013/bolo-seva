@@ -1,4 +1,4 @@
-import type { AgentState, LocalizedText } from "@/lib/contracts";
+import type { AgentState, LanguageCode, LocalizedText } from "@/lib/contracts";
 import { BLANK, CONDITIONAL, REQUIRED, SCRIPT, SIDE, SKIPPED, type CardKind, type SideKey } from "@/features/desk/conversation/script";
 
 /**
@@ -28,6 +28,8 @@ export interface LogEntry { n: number; who: Who; text: LocalizedText }
 export type FetchPhase = 0 | 1 | 2 | 3;
 
 export interface ConversationState {
+  /** "demo": the scripted, keyless demo. "live": Person B's engine through /api/sessions. */
+  mode: "demo" | "live";
   step: number;
   state: AgentState;
   current: string | null;
@@ -41,6 +43,14 @@ export interface ConversationState {
   justFilled: string | null;
   log: LogEntry[];
   nextId: number;
+  /** Live: a value heard but not yet confirmed with a "yes". */
+  heard: string | null;
+  /** Live: the same question failed twice, so typing is offered. */
+  offerTyping: boolean;
+  /** Live: failed answers per field. */
+  fails: Record<string, number>;
+  /** Live: the conversation language from the engine. */
+  language: LanguageCode | null;
 }
 
 export type Action =
@@ -55,6 +65,7 @@ export type Action =
   | { type: "reset" };
 
 export const initialState: ConversationState = {
+  mode: "demo",
   step: -1,
   state: "GREETING",
   current: null,
@@ -68,13 +79,17 @@ export const initialState: ConversationState = {
   justFilled: null,
   log: [],
   nextId: 1,
+  heard: null,
+  offerTyping: false,
+  fails: {},
+  language: null,
 };
 
-const say = (s: ConversationState, m: Omit<Message, "id">): ConversationState => ({ ...s, messages: [...s.messages, { ...m, id: s.nextId }], nextId: s.nextId + 1 });
-const log = (s: ConversationState, who: Who, text: LocalizedText): ConversationState => ({ ...s, log: [...s.log, { n: s.log.length, who, text }] });
+export const say = (s: ConversationState, m: Omit<Message, "id">): ConversationState => ({ ...s, messages: [...s.messages, { ...m, id: s.nextId }], nextId: s.nextId + 1 });
+export const log = (s: ConversationState, who: Who, text: LocalizedText): ConversationState => ({ ...s, log: [...s.log, { n: s.log.length, who, text }] });
 
 const boxLabel = (n: number, gu: string, en: string): LocalizedText => ({ gu: `ખાનું ${n}: ${gu}`, en: `Box ${n}: ${en}`, hi: `खाना ${n}: ${en}` });
-const LABELS: Record<string, { gu: string; en: string }> = {
+export const LABELS: Record<string, { gu: string; en: string }> = {
   full_name: { gu: "પૂરું નામ", en: "Full Name" }, dob: { gu: "જન્મ તારીખ", en: "Date of Birth" },
   gender: { gu: "જાતિ", en: "Gender" }, mobile: { gu: "મોબાઇલ નંબર", en: "Mobile Number" },
 };
@@ -167,7 +182,7 @@ export function reducer(s: ConversationState, a: Action): ConversationState {
       return here ? say(next, { who: "agent", text: here.agent, side: true }) : next;
     }
     case "reset":
-      return { ...initialState, explainOn: s.explainOn };
+      return { ...initialState, mode: s.mode, explainOn: s.explainOn };
   }
 }
 
@@ -176,7 +191,7 @@ export function reducer(s: ConversationState, a: Action): ConversationState {
 export type BoxStatus = "ok" | "now" | "todo" | "skip" | "cond" | "sign" | "confirm";
 
 export function boxStatus(s: ConversationState, field: string): BoxStatus {
-  if (s.pending?.field === field) return "confirm";
+  if (s.pending?.field === field || s.heard === field) return "confirm";
   if ((REQUIRED as readonly string[]).includes(field)) return field === s.current ? "now" : s.values[field] != null ? "ok" : "todo";
   if ((SKIPPED as readonly string[]).includes(field)) return "skip";
   if ((CONDITIONAL as readonly string[]).includes(field)) return "cond";
@@ -184,11 +199,13 @@ export function boxStatus(s: ConversationState, field: string): BoxStatus {
   return "skip";
 }
 
-export const filledCount = (s: ConversationState) => REQUIRED.filter((f) => s.values[f] != null).length;
-export const isDone = (s: ConversationState) => s.state === "DELIVER";
+/** Boxes filled and confirmed. A value heard but still waiting for its "yes" does not count. */
+export const filledCount = (s: ConversationState) => REQUIRED.filter((f) => s.values[f] != null && s.heard !== f).length;
+export const isDone = (s: ConversationState) => s.state === "DELIVER" || (s.mode === "live" && s.state === "RENDER_PDF");
 export const nextStep = (s: ConversationState) => SCRIPT[s.step + 1];
 /** The helper may type the next answer, except the final "yes", which only the customer may give. */
 export const helperMayType = (s: ConversationState) => {
+  if (s.mode === "live") return false;
   const n = nextStep(s);
   return Boolean(n?.user) && n?.state !== "DELIVER" && !s.pending && s.fetch !== 1 && s.fetch !== 2;
 };

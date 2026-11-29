@@ -139,3 +139,37 @@ export type AgentState =
   | "RENDER_PDF" | "DELIVER";
 
 export interface ApiErrorBody { code: string; message: string; details?: Record<string, unknown>[] | null }
+
+/* ---- Sessions (Person B, backend/app/forms/models.py; PR #3, 29 Nov) ---- */
+
+export interface CreateSessionRequest { form_id?: string | null; service_id?: string | null; language?: LanguageCode | null }
+/** `session_id` is the frozen contract; the other keys are B's additive extension (the opening line). */
+export interface SessionCreated { session_id: string; state?: AgentState | null; language?: LanguageCode | null; agent_text?: string | null }
+export interface TurnRequest { text: string; language_hint?: LanguageCode | null; source: "typed" | "voice" }
+export interface FormUpdate { field_id: string; value: FieldValue; source: string }
+export interface Progress { filled: number; required: number; skipped: number }
+/** Contract section 5.4. A value arrives in form_updates as soon as it is heard (needs_confirm true); "no" sends value null. */
+export interface TurnResponse {
+  state: AgentState;
+  language: LanguageCode;
+  agent_text: string;
+  current_field?: string | null;
+  form_updates: FormUpdate[];
+  progress: Progress;
+  needs_confirm: boolean;
+  error?: ApiErrorBody | null;
+}
+export interface SetLanguageRequest { language: LanguageCode }
+/** GET /api/sessions/{id}. Aadhaar and PAN values are masked. */
+export interface SessionView {
+  session_id: string;
+  state: AgentState;
+  language: LanguageCode;
+  language_locked: boolean;
+  form_id: string | null;
+  service_id: string | null;
+  current_field: string | null;
+  agent_text: string | null;
+  values: Record<string, FieldValue>;
+  progress: Progress;
+}

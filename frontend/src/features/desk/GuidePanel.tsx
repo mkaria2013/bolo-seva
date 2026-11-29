@@ -164,7 +164,7 @@ function FieldsTabView({ conv, form, onPick, act }: { conv: ConversationState; f
           {form.fields.map((f) => {
             const status = boxStatus(conv, f.id);
             const value = conv.pending?.field === f.id ? conv.pending.value : conv.values[f.id];
-            const editable = (REQUIRED as readonly string[]).includes(f.id) && conv.values[f.id] != null && !conv.pending && !isDone(conv);
+            const editable = conv.mode === "demo" && (REQUIRED as readonly string[]).includes(f.id) && conv.values[f.id] != null && !conv.pending && !isDone(conv);
             return (
               <li key={f.id} className={cx("grid grid-cols-[28px_1fr_auto] items-center gap-x-3 gap-y-2 border-t border-line px-4 py-3 first:border-t-0", status === "now" && "bg-now-soft", status === "confirm" && "bg-warn-soft")}>
                 <span className={cx("grid h-6 w-6 place-items-center rounded-full text-xs font-bold", status === "ok" && "bg-ok-soft text-ok", status === "now" && "bg-now text-white", status === "confirm" && "bg-warn text-white", status === "todo" && "border border-dashed border-ink-3", ["skip", "cond", "sign"].includes(status) && "bg-surface-2 text-ink-3")}>{STATUS_MARK[status]}</span>
@@ -200,6 +200,15 @@ function FieldsTabView({ conv, form, onPick, act }: { conv: ConversationState; f
           })}
         </ul>
       </div>
+      {conv.mode === "live" ? (
+        <Card>
+          <b>{d.typeFor}</b>
+          <p className="flex gap-2 rounded-xl bg-surface-2 p-2.5 text-sm leading-relaxed text-ink-2">
+            <Icon name="info" size={18} />
+            {d.liveHelperNote}
+          </p>
+        </Card>
+      ) : (
       <Card>
         <b>{d.typeFor}</b>
         <div className="grid grid-cols-[1fr_auto] gap-2">
@@ -211,6 +220,7 @@ function FieldsTabView({ conv, form, onPick, act }: { conv: ConversationState; f
           {nextStep(conv)?.state === "DELIVER" ? d.guardFinal : d.guardType}
         </p>
       </Card>
+      )}
     </>
   );
 }

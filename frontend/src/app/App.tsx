@@ -11,6 +11,7 @@ import { NotFoundPage } from "@/app/NotFoundPage";
 // The desk pulls in pdf.js (about 1 MB). Load it only when the desk opens,
 // so the home page stays light on slow connections.
 const DeskPage = lazy(() => import("@/features/desk/DeskPage"));
+const AdminPage = lazy(() => import("@/features/admin/AdminPage"));
 
 function Routes() {
   const { path } = useRouter();
@@ -19,6 +20,13 @@ function Routes() {
     return (
       <Suspense fallback={<div className="fixed inset-0 grid place-items-center bg-band text-band-muted">…</div>}>
         <DeskPage />
+      </Suspense>
+    );
+  }
+  if (path === "/admin") {
+    return (
+      <Suspense fallback={<div className="grid min-h-screen place-items-center bg-bg text-ink-3">…</div>}>
+        <AdminPage />
       </Suspense>
     );
   }
