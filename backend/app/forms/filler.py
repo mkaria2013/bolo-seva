@@ -259,6 +259,65 @@ def _origin(
     return (box[0] + placement.dx, box[1] + placement.dy), None
 
 
+_ABSOLUTE_CACHE: dict[str, list[FieldDef]] = {}
+
+
+def with_absolute_positions(pack: FormPack) -> list[FieldDef]:
+    """The pack's fields with every anchored box turned into an absolute x and y.
+
+    For the on-screen preview: a browser cannot search the PDF's text for a
+    label. Each position comes from the same _anchor_index and _origin that
+    draw the filled PDF, so the preview and the download always agree. A box
+    whose label is not found keeps its anchor (no preview, never a wrong spot).
+    The result is cached per PDF, because reading a long PDF takes a moment.
+    """
+    key = f"{pack.form_id}:{pack.source.sha256}"
+    if key in _ABSOLUTE_CACHE:
+        return _ABSOLUTE_CACHE[key]
+    fields = list(pack.fieldmap.fields)
+    anchored = [f for f in fields if _is_anchored(f)]
+    try:
+        import pdfplumber  # noqa: F401
+
+        have_plumber = True
+    except ImportError:
+        have_plumber = False
+    if not anchored or not have_plumber:
+        _ABSOLUTE_CACHE[key] = fields
+        return fields
+    anchors = _anchor_index(pack.pdf_path.read_bytes())
+
+    def absolute(placement: Positioned, field_id: str, page: int) -> Positioned | None:
+        if placement.anchor is None:
+            return placement
+        origin, issue = _origin(placement, field_id, page, anchors, have_plumber)
+        if issue or origin is None or origin[0] < 0 or origin[1] < 0:
+            return None
+        return placement.model_copy(update={"anchor": None, "x": origin[0], "y": origin[1], "dx": 0.0, "dy": 0.0})
+
+    out: list[FieldDef] = []
+    for f in fields:
+        p = f.placement
+        if isinstance(p, CheckboxGroupPlacement):
+            options = {code: absolute(o, f.id, f.page) for code, o in p.options.items()}
+            if all(o is not None for o in options.values()):
+                f = f.model_copy(update={"placement": p.model_copy(update={"options": options})})
+        elif isinstance(p, Positioned):
+            moved = absolute(p, f.id, f.page)
+            if moved is not None:
+                f = f.model_copy(update={"placement": moved})
+        out.append(f)
+    _ABSOLUTE_CACHE[key] = out
+    return out
+
+
+def _is_anchored(f: FieldDef) -> bool:
+    p = f.placement
+    if isinstance(p, CheckboxGroupPlacement):
+        return any(o.anchor is not None for o in p.options.values())
+    return isinstance(p, Positioned) and p.anchor is not None
+
+
 # ---------------------------------------------------------------------------
 # 3. Measure and split
 # ---------------------------------------------------------------------------
@@ -296,7 +355,11 @@ def _split_for_boxes(text: str, fields: Sequence[FieldDef]) -> list[str]:
             continue
         last = index == len(fields) - 1
         room = capacity(fld)
-        if room is None:
+        if isinstance(fld.placement, LinePlacement):
+            # The real width decides: 10 pt Courier is 6 pt a letter, 33 letters on 200 pt.
+            fit = _chars_that_fit(rest, fld)
+            room = fit if room is None else min(room, fit)
+        elif room is None:
             room = _chars_that_fit(rest, fld)
         if last or len(rest) <= room:
             parts.append(rest[:room])
@@ -541,6 +604,65 @@ def _draw_field(
         c.drawString(at[0], _baseline(at[1], placement.h, field.render.size), text)
     result.filled.append(field.id)
     return None
+
+
+def wrap_chain(pack: FormPack, field: FieldDef) -> list[FieldDef]:
+    """The field and its ``wrap_to`` fields, in order. Unknown names are skipped."""
+    chain = [field]
+    for ref in field.render.wrap_to:
+        nxt = pack.fieldmap.get(ref)
+        if nxt is not None:
+            chain.append(nxt)
+    return chain
+
+
+def chain_overflows(pack: FormPack, field: FieldDef, text: str) -> bool:
+    """True when the text does not fit the field and its continuation lines together.
+
+    _split_for_boxes cuts the last part to the room it has, so a text that is
+    too long would lose its end without a word. This check finds that case.
+    """
+    chain = wrap_chain(pack, field)
+    parts = _split_for_boxes(text, chain)
+    placed = "".join(parts).replace(" ", "")
+    if placed != text.replace(" ", ""):
+        return True
+    return any(
+        isinstance(f.placement, LinePlacement) and part and text_width(part, f) > f.placement.width
+        for f, part in zip(chain, parts)
+    )
+
+
+def chain_capacity(pack: FormPack, field: FieldDef) -> int:
+    """About how many letters the field and its continuation lines hold, for the agent to say."""
+    total = 0
+    for f in wrap_chain(pack, field):
+        room = capacity(f)
+        if isinstance(f.placement, LinePlacement):
+            fit = _chars_that_fit("M" * 400, f)
+            room = fit if room is None else min(room, fit)
+        total += room or 0
+    return total
+
+
+def apply_wrap(pack: FormPack, values: Mapping[str, FieldValue], language: Language = Language.EN) -> dict[str, FieldValue]:
+    """Share each long value across its field and ``wrap_to`` fields, for preflight and fill.
+
+    Only when the whole text fits: if it does not, the value stays as it is,
+    so preflight blocks it with "overflow" instead of a cut-off address.
+    """
+    out = dict(values)
+    for fld in pack.fieldmap.fields:
+        raw = out.get(fld.id)
+        if not fld.render.wrap_to or raw in (None, ""):
+            continue
+        text, issue = format_value(fld, raw, language)
+        if issue or not text or chain_overflows(pack, fld, text):
+            continue
+        for other in wrap_chain(pack, fld)[1:]:
+            out.pop(other.id, None)
+        out.update(plan_wrap(pack, fld, text))
+    return out
 
 
 def plan_wrap(

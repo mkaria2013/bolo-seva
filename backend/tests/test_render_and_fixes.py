@@ -173,3 +173,135 @@ def test_values_path_is_unchanged_for_latin(no_indic_font):
     data = cover.collect(pack, {"full_name": "RAMESHBHAI PATEL"}, language=Language.GU, filled_ids=["full_name"])
     assert "RAMESHBHAI PATEL" in dict(data.rows).values()
 
+
+
+# ---- 5. Preview positions for anchored forms ----------------------------------
+
+
+def test_every_bob_box_gets_the_position_the_filler_draws_it_at():
+    """The preview must agree with the download: same anchors, same rule."""
+    from app.forms import filler
+    from app.forms.models import Positioned
+
+    pack = load_all(PACKS_DIR).get(BOB)
+    anchors = filler._anchor_index(pack.pdf_path.read_bytes())
+    resolved = {f.id: f for f in filler.with_absolute_positions(pack)}
+    for original in pack.fieldmap.fields:
+        moved = resolved[original.id].placement
+        assert isinstance(moved, Positioned) and moved.anchor is None, original.id
+        origin, issue = filler._origin(original.placement, original.id, original.page, anchors, True)
+        assert issue is None, original.id
+        assert (moved.x, moved.y) == pytest.approx(origin), original.id
+        assert moved.dx == 0 and moved.dy == 0
+
+
+def test_absolute_forms_are_unchanged():
+    from app.forms import filler
+
+    pack = load_all(PACKS_DIR).get(DEMO)
+    assert filler.with_absolute_positions(pack) == list(pack.fieldmap.fields)
+
+
+def test_form_api_sends_positions_for_the_preview(tmp_path):
+    from app.config import Settings
+    from app.main import create_app
+
+    with TestClient(create_app(settings=Settings.from_env({}), packs_dir=PACKS_DIR)) as c:
+        fields = c.get(f"/api/forms/{BOB}").json()["fields"]
+    assert fields and all(f["placement"]["x"] is not None and f["placement"]["y"] is not None for f in fields)
+    assert all(f["placement"].get("anchor") is None for f in fields)
+
+
+# ---- 6. Long answers: continuation lines, and asking early -------------------------
+
+LONG_ADDRESS = "PLOT 14 SARDAR PATEL NAGAR NEAR RAM MANDIR ROAD"  # made up, 47 letters: two lines
+
+
+@pytest.fixture(scope="module")
+def bob_pack():
+    return load_all(PACKS_DIR).get(BOB)
+
+
+def test_a_line_holds_what_fits_its_width_not_max_chars(bob_pack):
+    from app.forms import filler
+
+    line1 = bob_pack.fieldmap.get("address_line_1")
+    assert line1.max_chars == 48  # the pack says 48 ...
+    part = filler.plan_wrap(bob_pack, line1, LONG_ADDRESS)["address_line_1"]
+    assert filler.text_width(part, line1) <= line1.placement.width  # ... but only what fits 200 pt goes on line 1
+
+
+def test_a_long_address_continues_on_the_next_lines_at_a_space(bob_pack):
+    from app.forms import filler
+
+    out = filler.apply_wrap(bob_pack, {"address_line_1": LONG_ADDRESS})
+    assert out["address_line_1"] == "PLOT 14 SARDAR PATEL NAGAR NEAR"
+    assert out["address_line_2"] == "RAM MANDIR ROAD"
+    assert " ".join(v for k, v in sorted(out.items())) == LONG_ADDRESS
+
+
+def test_a_too_long_answer_is_never_cut_silently(bob_pack):
+    from app.forms import filler
+
+    too_long = "X" * 120
+    assert filler.chain_overflows(bob_pack, bob_pack.fieldmap.get("address_line_1"), too_long)
+    assert filler.apply_wrap(bob_pack, {"address_line_1": too_long}) == {"address_line_1": too_long}
+
+
+def _bob_session(engine, address):
+    sid = engine.create_session(None, None, None).session_id
+    for text in ["હા", "બરોડા", "બચત ખાતું, એક ધારક", "રમેશ", "હા", "પટેલ", "હા", "મહેશ", "હા", "પટેલ", "હા",
+                 "17 એપ્રિલ 1991", "હા", "9876543210", "હા"]:
+        engine.run_turn(sid, text, None, "typed")
+    return sid, engine.run_turn(sid, address, None, "typed")
+
+
+def test_the_agent_asks_for_a_shorter_answer_at_once(two_banks):
+    sid, reply = _bob_session(two_banks, "Y" * 120)
+    assert reply.current_field == "address_line_1"
+    assert not reply.needs_confirm  # nothing is held for a yes
+    assert "99" in reply.agent_text or "૯૯" in reply.agent_text  # it says how much fits (Gujarati digits in Gujarati)
+    assert "address_line_1" not in two_banks.session_values(sid)
+
+
+def test_a_long_address_is_accepted_and_the_pdf_renders(tmp_path):
+    from app.config import Settings
+    from app.main import create_app
+
+    with TestClient(create_app(settings=Settings.from_env({}), packs_dir=PACKS_DIR)) as c:
+        sid = c.post("/api/sessions", json={"language": "gu-IN"}).json()["session_id"]
+        answers = {"applicant_first_name": "રમેશ", "applicant_last_name": "પટેલ", "father_first_name": "મહેશ", "father_last_name": "પટેલ",
+                   "dob": "17 એપ્રિલ 1991", "mobile": "9876543210", "address_line_1": LONG_ADDRESS, "city_state": "Anand, Gujarat",
+                   "occupation": "Farmer", "annual_income": "દોઢ લાખ"}
+        j = {}
+        for text in ["હા", "બરોડા", "બચત ખાતું, એક ધારક"]:
+            j = c.post(f"/api/sessions/{sid}/turn", json={"text": text, "source": "typed"}).json()
+        for _ in range(40):
+            if j["state"] == "RENDER_PDF":
+                break
+            cur = j.get("current_field")
+            text = answers[cur] if (j["state"] == "FILLING" and not j["needs_confirm"] and cur in answers) else ("હા, ફોર્મ બનાવો" if j["state"] == "FINAL_CONFIRM" else "હા")
+            j = c.post(f"/api/sessions/{sid}/turn", json={"text": text, "source": "typed"}).json()
+        assert j["state"] == "RENDER_PDF"
+        assert c.get(f"/api/sessions/{sid}/render/preflight").json()["ok"] is True
+        r = c.post(f"/api/sessions/{sid}/render", json={})
+        assert r.status_code == 200 and r.content.startswith(b"%PDF")
+
+
+def test_continuation_lines_are_never_asked_or_counted_as_skipped(bob_pack):
+    from app.agent import planner
+
+    p = planner.plan(bob_pack, "savings_regular", {})
+    assert "address_line_2" not in p.required and "address_line_3" not in p.required
+    assert "address_line_2" not in p.skipped and "address_line_3" not in p.skipped
+    assert len(p.required) == 10 and len(p.skipped) == 4  # the same counts as before the new lines
+
+
+def test_an_address_in_english_does_not_switch_the_language():
+    from app.forms.models import FieldType
+    from app.language.session_language import decide_language
+
+    address = "Plot 14 behind the old water tank, near the bus stand"
+    assert decide_language(Language.GU, address, field_type=FieldType.TEXT) is Language.GU
+    # A real sentence in English, outside a data answer, still switches as before.
+    assert decide_language(Language.GU, "I want to talk in English please, I do not read Gujarati") is Language.EN

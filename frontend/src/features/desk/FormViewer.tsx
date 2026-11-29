@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api } from "@/lib/api";
 import type { FieldDef, FormDetail, PageSize } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
-import { combText, fieldGeometry, toPercent, type PdfBox } from "@/lib/overlay";
+import { displayTexts, fieldGeometry, toPercent, type PdfBox } from "@/lib/overlay";
 import { boxStatus, type BoxStatus, type ConversationState } from "@/features/desk/conversation/reducer";
 import { useI18n } from "@/i18n";
 
@@ -96,13 +96,32 @@ function Rect({ box, page, className, children, onClick, label }: { box: PdfBox;
 }
 
 /** The values printed on the page: one character per comb cell, an X in the chosen tick box. */
-function FieldOverlay({ field, form, page, conv, picked, onPick }: { field: FieldDef; form: FormDetail; page: PageSize; conv: ConversationState; picked: boolean; onPick: (id: string) => void }) {
+function FieldOverlay({
+  field,
+  page,
+  conv,
+  text,
+  status,
+  animate,
+  picked,
+  onPick,
+}: {
+  field: FieldDef;
+  page: PageSize;
+  conv: ConversationState;
+  text: string;
+  status: BoxStatus;
+  animate: boolean;
+  picked: boolean;
+  onPick: (id: string) => void;
+}) {
   const { pick } = useI18n();
   const g = fieldGeometry(field);
   if (!g) return null;
   const value = conv.pending?.field === field.id ? undefined : conv.values[field.id];
-  const animate = conv.justFilled === field.id;
-  const text = combText(field, value);
+  const p = field.placement;
+  // A line or region box: the text on one line, left-aligned, in the form's font size.
+  const lineText = (p.type === "line" || p.type === "region") && text;
   return (
     <>
       {g.cells.map((cell, i) =>
@@ -121,7 +140,14 @@ function FieldOverlay({ field, form, page, conv, picked, onPick }: { field: Fiel
           </Rect>
         ) : null,
       )}
-      <Rect box={g.outline} page={page} onClick={() => onPick(field.id)} label={pick(field.label)} className={cx(ZONE[boxStatus(conv, field.id, form)], picked && "outline outline-[.45cqw] outline-now outline-offset-[.4cqw]")} />
+      {lineText && (
+        <Rect box={g.outline} page={page} className="flex items-center overflow-hidden whitespace-nowrap pl-[.2cqw] font-mono font-semibold leading-none text-pen">
+          <span className={animate ? "ink-in" : undefined} style={{ fontSize: `${(field.render.size / page.width) * 100}cqw` }}>
+            {lineText}
+          </span>
+        </Rect>
+      )}
+      <Rect box={g.outline} page={page} onClick={() => onPick(field.id)} label={pick(field.label)} className={cx(ZONE[status], picked && "outline outline-[.45cqw] outline-now outline-offset-[.4cqw]")} />
     </>
   );
 }
@@ -131,6 +157,11 @@ export function FormViewer({ form, conv, zoom, picked, onPick }: { form: FormDet
   const { m, digits } = useI18n();
   const [failed, setFailed] = useState(false);
   const pages = [...new Set(form.fields.map((f) => f.page))].sort((x, y) => x - y);
+  // A value waiting for its "yes" in the helper's fix (demo) is not drawn yet.
+  const shown = conv.pending ? { ...conv.values, [conv.pending.field]: undefined } : conv.values;
+  const texts = displayTexts(form.fields, shown);
+  const parentOf = new Map(form.fields.flatMap((f) => (f.render.wrap_to ?? []).map((c) => [c, f.id] as const)));
+  const statusOf = (id: string) => boxStatus(conv, parentOf.get(id) ?? id, form);
   const refs = useRef<Record<number, HTMLDivElement | null>>({});
 
   // Keep the box being filled (or the one the helper tapped) in view.
@@ -158,7 +189,17 @@ export function FormViewer({ form, conv, zoom, picked, onPick }: { form: FormDet
                 <PdfPage url={api.formPdfUrl(form.form_id)} page={n} onError={() => setFailed(true)} />
               )}
               {form.fields.filter((f) => f.page === n).map((f) => (
-                <FieldOverlay key={f.id} field={f} form={form} page={size} conv={conv} picked={picked === f.id} onPick={onPick} />
+                <FieldOverlay
+                  key={f.id}
+                  field={f}
+                  page={size}
+                  conv={conv}
+                  text={texts[f.id] ?? ""}
+                  status={statusOf(f.id)}
+                  animate={conv.justFilled === (parentOf.get(f.id) ?? f.id)}
+                  picked={picked === f.id}
+                  onPick={(id) => onPick(parentOf.get(id) ?? id)}
+                />
               ))}
             </div>
           </div>

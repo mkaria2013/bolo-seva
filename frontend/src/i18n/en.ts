@@ -257,6 +257,8 @@ export const en = {
       nextSteps: "Next steps",
       steps: ["Download the PDF and print it.", "The customer checks every value once.", "The customer signs at the bank, in person.", "Bring: Aadhaar card, 2 photos."],
       download: "Download the filled PDF",
+      cannotPrint: "The form cannot be printed yet",
+      cannotPrintFix: "To change a box, say or type it, for example \"the address is wrong\", then give the shorter answer. The customer says yes again.",
       downloadDemo: "This is the demo without a server, so there is no PDF to download. Run docker compose up to get the real one.",
       downloaded: "The filled PDF is saved. Print it, and the customer signs at the bank.",
       downloadRefused: "The server did not make the PDF: {reason}",

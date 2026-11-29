@@ -48,14 +48,17 @@ from app.agent.yesno import YesNo, read_yes_no
 from app.agent.extract import extract
 from app.db.models import AuditEvent, Awaiting, PendingValue, SessionState
 from app.db.store import SessionStore
+from app.forms import filler
 from app.forms.models import (
     AgentState,
+    CombPlacement,
     FieldDef,
     FieldType,
     FieldValue,
     FormUpdate,
     InputSource,
     Language,
+    LinePlacement,
     LocalizedText,
     Progress,
     SessionView,
@@ -365,6 +368,13 @@ class ConversationEngine:
             return
 
         ex = extract(f, text, values=s.values, today=self.today())
+        if ex.ok and self._too_long_for_form(pack, f, ex.value, lang):
+            # Ask now, not at the download: the same measure the PDF uses says it will not fit.
+            s.retries[field_id] = s.retries.get(field_id, 0) + 1
+            turn.say(t("err_too_long_box", lang, max=filler.chain_capacity(pack, f)))
+            if s.retries[field_id] >= OFFER_TYPING_AFTER:
+                turn.say(t("offer_typing", lang))
+            return
         if ex.ok:
             self._hold(s, f, ex.value, ex.original, ex.warning, src, turn)
             return
@@ -514,6 +524,14 @@ class ConversationEngine:
         else:
             hint = t(key if has(key) else "hint_other", lang)
         return t("help_field", lang, label=loc(f.label, lang), hint=hint)
+
+    @staticmethod
+    def _too_long_for_form(pack: FormPack, f: FieldDef, value: FieldValue, lang: Language) -> bool:
+        """True when the value cannot fit its box and continuation lines on the printed form."""
+        if not isinstance(f.placement, (LinePlacement, CombPlacement)):
+            return False
+        text, issue = filler.format_value(f, value, lang)
+        return bool(text) and issue is None and filler.chain_overflows(pack, f, text)
 
     def _error_text(self, f: FieldDef, error: str, lang: Language) -> str:
         if error == "yes_no":

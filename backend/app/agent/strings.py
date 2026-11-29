@@ -111,6 +111,11 @@ S: dict[str, dict[str, str]] = {
         "hi": "यह नाम फ़ॉर्म के खाने में नहीं आएगा, ज़्यादा से ज़्यादा {max} अक्षर। छोटा नाम बताइए।",
         "en": "This name does not fit the box on the form, {max} letters at most. Please give a shorter form.",
     },
+    "err_too_long_box": {
+        "gu": "આ જવાબ ફોર્મના ખાનામાં નહીં સમાય, વધુમાં વધુ {max} અક્ષર. ટૂંકું કહો.",
+        "hi": "यह जवाब फ़ॉर्म के खाने में नहीं आएगा, ज़्यादा से ज़्यादा {max} अक्षर। छोटा बताइए।",
+        "en": "This answer does not fit the box on the form, {max} letters at most. Please give a shorter form.",
+    },
     "err_date_format": {
         "gu": "તારીખ આ રીતે કહો: દિવસ, મહિનો, વર્ષ. જેમ કે ૧૭ એપ્રિલ ૧૯૯૧.",
         "hi": "तारीख ऐसे बताइए: दिन, महीना, साल। जैसे १७ अप्रैल १९९१।",

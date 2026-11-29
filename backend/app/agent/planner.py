@@ -89,7 +89,10 @@ def _plan_once(
     pack: FormPack, service_id: str, values: Mapping[str, FieldValue], today: dt.date
 ) -> tuple[Plan, str | None]:
     service = pack.services[service_id]
-    fillable = [f.id for f in pack.fieldmap.fields if not f.render.leave_blank]
+    # A continuation line (another field's wrap_to) holds the rest of that answer.
+    # It is never asked on its own and never counted as "not for you".
+    continuation = {ref for f in pack.fieldmap.fields for ref in f.render.wrap_to}
+    fillable = [f.id for f in pack.fieldmap.fields if not f.render.leave_blank and f.id not in continuation]
     order = {f.id: (f.page, i) for i, f in enumerate(pack.fieldmap.fields)}
 
     wanted: set[str] = set()

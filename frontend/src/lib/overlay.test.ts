@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { FieldDef, Render } from "@/lib/contracts";
-import { combText, fieldGeometry, toPercent } from "@/lib/overlay";
+import { boxRoom, combText, displayTexts, fieldGeometry, toPercent } from "@/lib/overlay";
 
 // A4 page and fields copied from backend/app/form_packs/mock_demo_form/fieldmap.json
 const A4 = { page: 1, width: 595.28, height: 841.89 };
@@ -55,5 +55,32 @@ describe("combText", () => {
     expect(combText(dob, "1991-04-17")).toBe("17041991");
     expect(combText(fullName, "Ramesh Patel")).toBe("RAMESH PATEL");
     expect(combText(fullName, null)).toBe("");
+  });
+});
+
+describe("continuation lines, the same rule as the server's filler", () => {
+  const line = (id: string, extra: Partial<FieldDef> = {}) =>
+    ({ id, page: 2, type: "text", label: { gu: id, en: id, hi: id }, verified: false,
+       placement: { type: "line", x: 348.3, y: 537.6, dx: 0, dy: 0, width: 200, height: 14 },
+       render: { font: "mono", size: 10, align: "left", case: "upper", wrap_to: [], leave_blank: false }, ...extra }) as unknown as FieldDef;
+  const l1 = line("address_line_1", { max_chars: 48 } as Partial<FieldDef>);
+  (l1.render as { wrap_to: string[] }).wrap_to = ["address_line_2", "address_line_3"];
+  const fields = [l1, line("address_line_2"), line("address_line_3")];
+
+  it("holds 33 letters on 200 pt of 10 pt Courier, not max_chars (48)", () => {
+    expect(boxRoom(l1)).toBe(33);
+  });
+  it("splits a long address at a space, exactly like the server did", () => {
+    // Server output for this made-up address (backend test_a_long_address_continues_on_the_next_lines_at_a_space).
+    expect(displayTexts(fields, { address_line_1: "PLOT 14 SARDAR PATEL NAGAR NEAR RAM MANDIR ROAD" })).toEqual({
+      address_line_1: "PLOT 14 SARDAR PATEL NAGAR NEAR",
+      address_line_2: "RAM MANDIR ROAD",
+    });
+  });
+  it("keeps a too-long value whole instead of cutting it", () => {
+    expect(displayTexts(fields, { address_line_1: "X".repeat(120) })).toEqual({ address_line_1: "X".repeat(120) });
+  });
+  it("leaves a short value on its own line", () => {
+    expect(displayTexts(fields, { address_line_1: "12 gandhi road" })).toEqual({ address_line_1: "12 GANDHI ROAD" });
   });
 });

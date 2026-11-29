@@ -162,12 +162,14 @@ function FieldsTabView({ conv, form, onPick, act }: { conv: ConversationState; f
   const d = m.desk;
   if (!form || conv.fetch !== 3) return <Card><p className="text-ink-3">{d.guide.beforeForm}</p></Card>;
   const canType = helperMayType(conv);
+  // Continuation lines hold the rest of another box (the address on 3 lines): not listed on their own.
+  const continuations = new Set(form.fields.flatMap((f) => f.render.wrap_to ?? []));
   const nextAnswer = pick(nextStep(conv)?.user);
   return (
     <>
       <div className="overflow-hidden rounded-2xl border border-line bg-surface">
         <ul>
-          {form.fields.map((f) => {
+          {form.fields.filter((f) => !continuations.has(f.id)).map((f) => {
             const status = boxStatus(conv, f.id, form);
             const value = conv.pending?.field === f.id ? conv.pending.value : conv.values[f.id];
             const editable = conv.mode === "demo" && (REQUIRED as readonly string[]).includes(f.id) && conv.values[f.id] != null && !conv.pending && !isDone(conv);

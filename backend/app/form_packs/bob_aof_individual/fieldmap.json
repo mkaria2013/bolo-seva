@@ -323,10 +323,70 @@
         "font": "mono",
         "size": 10.0,
         "align": "left",
-        "case": "upper"
+        "case": "upper",
+        "wrap_to": [
+          "address_line_2",
+          "address_line_3"
+        ]
       },
       "verified": false,
       "max_chars": 48
+    },
+    {
+      "id": "address_line_2",
+      "page": 2,
+      "type": "text",
+      "label": {
+        "en": "Current address (line 2)",
+        "gu": "વર્તમાન સરનામું (લીટી ૨)",
+        "hi": "वर्तमान पता (पंक्ति 2)"
+      },
+      "placement": {
+        "type": "line",
+        "anchor": {
+          "text": "Building / Street",
+          "occurrence": 1
+        },
+        "dx": 205.7,
+        "dy": 0.0,
+        "width": 200.0,
+        "height": 14.0
+      },
+      "render": {
+        "font": "mono",
+        "size": 10.0,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false
+    },
+    {
+      "id": "address_line_3",
+      "page": 2,
+      "type": "text",
+      "label": {
+        "en": "Current address (line 3)",
+        "gu": "વર્તમાન સરનામું (લીટી ૩)",
+        "hi": "वर्तमान पता (पंक्ति 3)"
+      },
+      "placement": {
+        "type": "line",
+        "anchor": {
+          "text": "Area / Locality",
+          "occurrence": 1
+        },
+        "dx": 205.7,
+        "dy": 0.0,
+        "width": 200.0,
+        "height": 14.0
+      },
+      "render": {
+        "font": "mono",
+        "size": 10.0,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false
     },
     {
       "id": "city_state",

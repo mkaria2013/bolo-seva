@@ -190,6 +190,12 @@ export const api = {
   /** Speech through the server's provider (Sarvam when its key is set). */
   speechToText,
   textToSpeech,
+  /** Is the form ready to print? The same checks as the render, without rendering. */
+  preflight: (id: string, signal?: AbortSignal) =>
+    getJson<{ ok: boolean; findings: { code: string; severity: "blocker" | "warning"; field_id: string | null; message: string }[] }>(
+      `/api/sessions/${encodeURIComponent(id)}/render/preflight`,
+      signal,
+    ),
   /** The filled PDF for a confirmed session (Person A's render path). */
   renderPdf,
   /** A session as the engine sees it. Aadhaar and PAN come back masked. */

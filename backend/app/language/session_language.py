@@ -53,7 +53,9 @@ def decide_language(
     expecting_yes_no: bool = False,
 ) -> Language:
     """The session language after this utterance. Implicit switches only."""
-    if locked or expecting_yes_no or field_type is FieldType.NAME:
+    # A name or a free-text answer (an address, a city) is data, not a choice of
+    # language: "12 Gandhi Road, behind the old tank" must not switch to English.
+    if locked or expecting_yes_no or field_type in (FieldType.NAME, FieldType.TEXT):
         return current
     if is_short_answer(text):
         return current

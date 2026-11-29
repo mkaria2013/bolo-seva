@@ -84,3 +84,67 @@ export function combText(field: FieldDef, value: unknown): string {
   if (field.render.case === "upper") text = text.toUpperCase();
   return text;
 }
+
+/*
+ * Continuation lines (render.wrap_to), the same rule as the server's
+ * filler._split_for_boxes, so the preview shows what the PDF will print.
+ * The server measures Courier, which is 0.6 of the font size per letter.
+ */
+const COURIER_EM = 0.6;
+
+/** How many letters a box holds: comb cells, or what fits a line's width (and max_chars). */
+export function boxRoom(field: FieldDef): number {
+  const p = field.placement;
+  if (p.type === "comb") return field.max_chars ? Math.min(p.cells, field.max_chars) : p.cells;
+  if (p.type === "line" && field.render.font === "mono") {
+    const fit = Math.floor(p.width / (field.render.size * COURIER_EM) + 1e-9);
+    return field.max_chars ? Math.min(fit, field.max_chars) : fit;
+  }
+  return field.max_chars ?? Number.POSITIVE_INFINITY;
+}
+
+/** Share a text across boxes: split at a space where possible, inside a word only when one word is too long. */
+export function splitForBoxes(text: string, chain: FieldDef[]): string[] {
+  const parts: string[] = [];
+  let rest = text;
+  chain.forEach((fld, i) => {
+    if (!rest) return parts.push("");
+    const room = boxRoom(fld);
+    if (i === chain.length - 1 || rest.length <= room) {
+      parts.push(rest.slice(0, room));
+      rest = rest.slice(room);
+      return;
+    }
+    let cut = rest.lastIndexOf(" ", room);
+    if (cut <= 0) cut = room;
+    parts.push(rest.slice(0, cut).trimEnd());
+    rest = rest.slice(cut).trimStart();
+  });
+  return parts;
+}
+
+/**
+ * The text each box shows: a long value is shared with its wrap_to boxes, but
+ * only when all of it fits. Otherwise it stays whole on its own box, as the
+ * server keeps it whole (and its preflight then asks for a shorter answer).
+ */
+export function displayTexts(fields: FieldDef[], values: Record<string, unknown>): Record<string, string> {
+  const byId = new Map(fields.map((f) => [f.id, f]));
+  const out: Record<string, string> = {};
+  for (const f of fields) {
+    const text = combText(f, values[f.id]);
+    if (text) out[f.id] = text;
+  }
+  for (const f of fields) {
+    const text = out[f.id];
+    if (!text || !f.render.wrap_to?.length) continue;
+    const chain = [f, ...f.render.wrap_to.map((id) => byId.get(id)).filter((x): x is FieldDef => !!x)];
+    const parts = splitForBoxes(text, chain);
+    if (parts.join("").replace(/ /g, "") !== text.replace(/ /g, "")) continue;
+    chain.forEach((c, i) => {
+      if (parts[i]) out[c.id] = parts[i]!;
+      else delete out[c.id];
+    });
+  }
+  return out;
+}

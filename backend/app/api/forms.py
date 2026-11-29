@@ -5,6 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse
 
+from app.forms import filler
 from app.forms.models import ErrorResponse, FormDetail, FormSummary, ServiceSummary
 from app.forms.pack import FormPack, PackRegistry
 
@@ -67,7 +68,8 @@ def get_form(request: Request, form_id: str) -> FormDetail:
         form_source=_origin(request, p),
         pdf_path=f"/api/forms/{p.form_id}/pdf",
         page_sizes=list(p.page_sizes),
-        fields=p.fieldmap.fields,
+        # Anchored boxes come with their absolute x and y, for the preview (same rule as the filled PDF).
+        fields=filler.with_absolute_positions(p),
         services=p.services,
         rules=p.rules,
     )
