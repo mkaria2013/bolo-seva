@@ -96,9 +96,6 @@ def create_app(
         registry = load_all(packs_dir or PACKS_DIR)
         app.state.packs = registry
         store = SessionStore(db_path)
-        engine = orchestrator.ConversationEngine(store, registry)
-        orchestrator.configure(engine)
-        app.state.engine = engine
         # Both of these read configuration only. Neither calls a provider nor
         # the network, so the app still starts with no keys and no network.
         try:
@@ -108,6 +105,14 @@ def create_app(
         except Exception:
             app.state.providers = None
             log.warning("The provider router did not start. Status falls back.")
+        assist = None
+        if app.state.providers is not None and os.environ.get("LLM_ASSIST", "on").strip().lower() != "off":
+            from app.agent.assist import make_assist
+
+            assist = make_assist(app.state.providers)
+        engine = orchestrator.ConversationEngine(store, registry, assist=assist)
+        orchestrator.configure(engine)
+        app.state.engine = engine
         try:
             from app.products import facts as product_facts
 

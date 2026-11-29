@@ -278,6 +278,8 @@ ProviderFactory = Callable[[Mapping[str, str]], ProviderBase]
 
 def default_registry() -> dict[tuple[str, str], ProviderFactory]:
     """Return the built-in providers. Imports are lazy to avoid import cycles."""
+    from app.providers.llm.openai import OpenAiLlm
+    from app.providers.llm.sarvam import SarvamLlm
     from app.providers.stt.browser import BrowserStt
     from app.providers.stt.mock import MockStt
     from app.providers.stt.openai import OpenAiStt
@@ -296,6 +298,8 @@ def default_registry() -> dict[tuple[str, str], ProviderFactory]:
         OpenAiTts,
         BrowserTts,
         MockTts,
+        OpenAiLlm,
+        SarvamLlm,
     ]
     return {(c.capability, c.name): c for c in classes}
 

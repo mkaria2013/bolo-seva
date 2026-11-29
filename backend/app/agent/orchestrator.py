@@ -45,6 +45,7 @@ from app.agent.planner import Plan, plan
 from app.agent.state_machine import Step, next_step
 from app.agent.strings import has, loc, t
 from app.agent.yesno import YesNo, read_yes_no
+from app.agent.assist import Assist
 from app.agent.extract import extract
 from app.db.models import AuditEvent, Awaiting, PendingValue, SessionState
 from app.db.store import SessionStore
@@ -125,7 +126,10 @@ class ConversationEngine:
         packs: PackRegistry,
         today: Callable[[], dt.date] = dt.date.today,
         now: Callable[[], dt.datetime] = lambda: dt.datetime.now(dt.timezone.utc),
+        assist: Assist | None = None,
     ):
+        # The model path (app/agent/assist.py). None: the rules alone, as with no key.
+        self.assist = assist
         self.store = store
         self.packs = packs
         self.today = today
@@ -367,6 +371,14 @@ class ConversationEngine:
             return
 
         ex = extract(f, text, values=s.values, today=self.today())
+        if not ex.ok and ex.error != "empty" and self.assist is not None:
+            # The rules could not read it. The model may rewrite these words for this
+            # one field; the rewrite passes the same checks, then the read-back "yes".
+            plain = self.assist(f, text, lang)
+            if plain:
+                again = extract(f, plain, values=s.values, today=self.today())
+                if again.ok:
+                    ex = again
         if ex.ok and self._too_long_for_form(pack, f, ex.value, lang):
             # Ask now, not at the download: the same measure the PDF uses says it will not fit.
             s.retries[field_id] = s.retries.get(field_id, 0) + 1
