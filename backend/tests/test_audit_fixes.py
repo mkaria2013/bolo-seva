@@ -519,3 +519,11 @@ def test_a_minors_account_ticks_single_without_asking():
 
     p = plan(AOF, "savings_minor_guardian", {})
     assert "marital_status" not in p.required and p.forced.get("marital_status") == "single"
+
+
+def test_a_bank_name_box_takes_a_bank_name():
+    """The request guard is for a person's name; the NEFT slip's bank box holds 'Bank of Baroda'."""
+    neft = PACKS.packs["bob_neft_rtgs_slip"].fieldmap
+    assert extract(neft.get("beneficiary_bank"), "બેંક ઓફ બરોડા").ok
+    assert extract(neft.get("beneficiary_branch"), "આણંદ").ok
+    assert not extract(neft.get("beneficiary_name"), "મારે બેંક ઓફ બરોડા જોઈએ છે").ok

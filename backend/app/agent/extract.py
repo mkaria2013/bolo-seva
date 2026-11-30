@@ -94,8 +94,10 @@ def _name(field: FieldDef, text: str) -> Extraction:
         return _bad("empty")
     if _only_yes_no(original):
         return _bad("name_invalid")
-    if len(original.split()) > 5 or _NOT_NAME_WORDS & set(tokens(original)):
-        # "મારે બેંક ઓફ બરોડા જોઈએ છે" is a request, not a name.
+    # "મારે બેંક ઓફ બરોડા જોઈએ છે" is a request, not a person's name. A bank or branch
+    # name box ("બેંક ઓફ બરોડા") is also a NAME field, and "બેંક" belongs there.
+    person = not any(k in field.id for k in ("bank", "branch"))
+    if person and (len(original.split()) > 5 or _NOT_NAME_WORDS & set(tokens(original))):
         return _bad("name_invalid")
     latin = to_latin_caps(original)  # accents become plain letters: JOSE, not JOS
     latin = re.sub(r"[^A-Z ]", "", latin)
