@@ -32,3 +32,21 @@ describe("sealed sessions", () => {
     expect(new Headers(fetchMock.mock.calls[1]![1]?.headers).get(SEAL_HEADER)).toBeNull();
   });
 });
+
+describe("sealed sessions, replies out of order", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    _sealsForTest.clear();
+  });
+
+  it("keeps the newest turn's seal when an older reply arrives last", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch");
+    fetchMock.mockResolvedValueOnce(answer("v2.abc.5.1700000000.NEW"));
+    await sealedFetch("/api/sessions/abc/turn", { method: "POST" });
+    fetchMock.mockResolvedValueOnce(answer("v2.abc.4.1700000000.OLD"));
+    await sealedFetch("/api/sessions/abc", {});
+    fetchMock.mockResolvedValueOnce(answer());
+    await sealedFetch("/api/sessions/abc");
+    expect(new Headers(fetchMock.mock.calls[2]![1]!.headers).get(SEAL_HEADER)).toBe("v2.abc.5.1700000000.NEW");
+  });
+});

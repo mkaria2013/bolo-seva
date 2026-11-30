@@ -151,7 +151,13 @@ const FIELD_SAMPLES: Record<string, Sample[]> = {
   father_last_name: [{ gu: "પટેલ", en: "Patel", hi: "पटेल" }],
   address_line_1: [{ gu: "12 ગાંધી રોડ", en: "12 Gandhi Road", hi: "12 गांधी रोड" }],
   city_state: [{ gu: "અમદાવાદ, ગુજરાત", en: "Ahmedabad, Gujarat", hi: "अहमदाबाद, गुजरात" }],
-  occupation: [{ gu: "ખેડૂત", en: "Farmer", hi: "किसान" }],
+  // The Bank of Baroda form ticks one column; these answers each pick one (the engine's synonyms).
+  occupation: [
+    { gu: "ખેડૂત", en: "Farmer", hi: "किसान" },
+    { gu: "નોકરી", en: "Salaried", hi: "नौकरी" },
+    { gu: "ગૃહિણી", en: "Housewife", hi: "गृहिणी" },
+    { gu: "વિદ્યાર્થી", en: "Student", hi: "विद्यार्थी" },
+  ],
   annual_income: [{ gu: "દોઢ લાખ", en: "1,50,000", hi: "डेढ़ लाख" }],
 };
 
