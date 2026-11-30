@@ -43,7 +43,28 @@ WARN = Color(0.62, 0.35, 0.02)
 _MASK_TYPES = {"aadhaar", "pan"}
 
 
+
+def _shaped(c: canvas.Canvas, text: str) -> str:
+    """Gujarati and Devanagari need shaping: a vowel sign drawn before its consonant
+    ("િ" in "તિથિ"), conjuncts through a virama. ReportLab's drawString(shaping=True)
+    shapes only when its rlbidi add-on is installed, so shape here with its own
+    shapeStr (uharfbuzz). Without uharfbuzz, or for a built-in font, the text is
+    returned as it is and draws as before."""
+    if fonts.script_of(text) == "latin":
+        return text
+    try:
+        from reportlab.pdfbase import pdfmetrics
+        from reportlab.pdfbase.ttfonts import shapeStr
+
+        if getattr(pdfmetrics.getFont(c._fontname), "shapable", False):
+            return shapeStr(text, c._fontname, c._fontsize)
+    except Exception:  # shaping is an improvement; never a reason to fail the PDF
+        log.info("Shaping skipped for one line.")
+    return text
+
+
 @dataclass
+
 class CoverData:
     """Everything the cover sheet shows. The caller assembles it."""
 
@@ -91,7 +112,7 @@ class _Sheet:
             return
         self.c.setFont(fonts.font_for(value, bold=bold), size)
         self.c.setFillColor(colour)
-        self.c.drawString(x if x is not None else MARGIN, self.y, value)
+        self.c.drawString(x if x is not None else MARGIN, self.y, _shaped(self.c, value))
         self.space(gap)
 
     def pair(self, label: str, value: str, *, size: float = 9.0) -> None:
@@ -100,12 +121,13 @@ class _Sheet:
         if fonts.can_draw(label):
             self.c.setFont(fonts.font_for(label), size)
             self.c.setFillColor(GREY)
-            self.c.drawString(MARGIN, self.y, label)
+            self.c.drawString(MARGIN, self.y, _shaped(self.c, label))
         # Pick a font that can draw the value. Courier has no Gujarati glyph,
         # and a glyph a font does not have prints as a black box.
         self.c.setFont(fonts.font_for(value, mono=True), size)
         self.c.setFillColor(black)
-        self.c.drawString(mid, self.y, value if fonts.can_draw(value) else "—")
+        shown = value if fonts.can_draw(value) else "—"
+        self.c.drawString(mid, self.y, _shaped(self.c, shown))
         self.space(LINE)
 
     def rule(self) -> None:
@@ -191,7 +213,8 @@ def build(data: CoverData, *, today: dt.date | None = None) -> bytes:
 
     # --- cautions -----------------------------------------------------------
     notes = list(data.warnings)
-    if data.unverified_fields:
+    # Preflight already says this for the boxes printed; one caution is enough.
+    if data.unverified_fields and not any("branch copy" in n for n in notes):
         notes.append(
             f"{data.unverified_fields} field position(s) are not yet checked against a "
             f"branch copy of this form. Read the printed form before you sign it."
@@ -267,6 +290,12 @@ def collect(
         label = getattr(fld.label, language.value.split("-")[0], None) or fld.label.en
         if not fonts.can_draw(label):
             label = fld.label.en
+        # A date reads as a date here (the form's comb wants DDMMYYYY, a person reads 17/04/1991).
+        if fld.type is not None and fld.type.value == "date" and isinstance(raw, str):
+            try:
+                text = dt.date.fromisoformat(raw).strftime("%d/%m/%Y")
+            except ValueError:
+                pass
         # A name in sections is padded with spaces for its cells; the summary reads it plainly.
         rows.append((label, " ".join(text.split())))
 

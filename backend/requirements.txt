@@ -4,6 +4,8 @@ uvicorn[standard]==0.34.0
 pydantic==2.11.3
 pypdf==5.4.0
 reportlab==4.4.0
+# Shapes Gujarati and Hindi on the PDF cover sheet (vowel signs, conjuncts). Wheels for 3.11 to 3.13.
+uharfbuzz==0.51.1
 # Label and comb-cell detection for the ingester and anchored fields.
 pdfplumber==0.11.5
 # The document upload endpoint needs this for multipart parsing.

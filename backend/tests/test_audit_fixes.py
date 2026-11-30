@@ -422,3 +422,48 @@ def test_neft_amount_is_asked_once_and_printed_four_times_in_its_cells():
         foil = [w for w in words if 377.6 <= w["top"] <= 410.8 and w["x1"] <= 215.8]
         assert foil and foil[0]["text"] == "RUPEES"  # the words sit in the counter foil's own row and column
     assert filler.rupees_in_words(150000) == "RUPEES ONE LAKH FIFTY THOUSAND ONLY"
+
+
+def test_the_summary_page_shows_a_plain_date_and_one_caution():
+    with TestClient(create_app(session_db=":memory:")) as c:
+        sid = c.post("/api/sessions", json={"language": "en-IN"}).json()["session_id"]
+        answers = {"full_name": "Ramesh Patel", "dob": "17/04/1991", "gender": "male", "mobile": "9876543210"}
+        for t in ["yes", "demo bank"]:
+            j = c.post(f"/api/sessions/{sid}/turn", json={"text": t, "source": "typed"}).json()
+        for _ in range(30):
+            if j["state"] == "RENDER_PDF":
+                break
+            cur = j.get("current_field")
+            text = answers[cur] if (j["state"] == "FILLING" and not j["needs_confirm"] and cur in answers) else (
+                "yes, make the form" if j["state"] == "FINAL_CONFIRM" else "yes")
+            j = c.post(f"/api/sessions/{sid}/turn", json={"text": text, "source": "typed"}).json()
+        pdf = c.post(f"/api/sessions/{sid}/render", json={}).content
+    with pdfplumber.open(io.BytesIO(pdf)) as d:
+        cover_text = d.pages[0].extract_text()
+    assert "17/04/1991" in cover_text and "17041991" not in cover_text
+    assert cover_text.count("branch copy") <= 1
+
+
+def test_gujarati_on_the_summary_page_is_shaped_when_a_font_exists():
+    import os
+    from pathlib import Path
+
+    from reportlab.pdfbase.ttfonts import ShapedStr
+    from reportlab.pdfgen import canvas
+
+    from app.forms import cover
+
+    candidates = [p for p in (*fonts._GUJARATI_CANDIDATES, "C:/Windows/Fonts/Nirmala.ttc") if Path(p).exists()]
+    if not candidates:
+        pytest.skip("no Gujarati font on this machine (Docker installs Lohit)")
+    saved, fonts._support = fonts._support, None
+    keep = fonts._GUJARATI_CANDIDATES
+    fonts._GUJARATI_CANDIDATES = tuple(candidates)
+    try:
+        assert fonts.ensure_fonts().gujarati
+        c = canvas.Canvas(io.BytesIO())
+        c.setFont(fonts.font_for("તિથિ"), 12)
+        assert isinstance(cover._shaped(c, "જન્મ તિથિ"), ShapedStr)  # the vowel sign goes before its consonant
+        assert cover._shaped(c, "RAMESH") == "RAMESH"
+    finally:
+        fonts._GUJARATI_CANDIDATES, fonts._support = keep, saved
