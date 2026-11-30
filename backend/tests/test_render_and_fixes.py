@@ -183,13 +183,16 @@ def test_values_path_is_unchanged_for_latin(no_indic_font):
 def test_every_bob_box_gets_the_position_the_filler_draws_it_at():
     """The preview must agree with the download: same anchors, same rule."""
     from app.forms import filler
-    from app.forms.models import Positioned
+    from app.forms.models import CheckboxGroupPlacement, Positioned
 
     pack = load_all(PACKS_DIR).get(BOB)
     anchors = filler._anchor_index(pack.pdf_path.read_bytes())
     resolved = {f.id: f for f in filler.with_absolute_positions(pack)}
     for original in pack.fieldmap.fields:
         moved = resolved[original.id].placement
+        if isinstance(moved, CheckboxGroupPlacement):  # gender: absolute tick boxes, unchanged
+            assert all(o.x is not None and o.anchor is None for o in moved.options.values()), original.id
+            continue
         assert isinstance(moved, Positioned) and moved.anchor is None, original.id
         origin, issue = filler._origin(original.placement, original.id, original.page, anchors, True)
         assert issue is None, original.id
@@ -210,7 +213,12 @@ def test_form_api_sends_positions_for_the_preview(tmp_path):
 
     with TestClient(create_app(settings=Settings.from_env({}), packs_dir=PACKS_DIR)) as c:
         fields = c.get(f"/api/forms/{BOB}").json()["fields"]
-    assert fields and all(f["placement"]["x"] is not None and f["placement"]["y"] is not None for f in fields)
+    def placed(p):  # a tick-box group has a position per option
+        if p["type"] == "checkbox_group":
+            return all(o["x"] is not None and o["y"] is not None for o in p["options"].values())
+        return p["x"] is not None and p["y"] is not None
+
+    assert fields and all(placed(f["placement"]) for f in fields)
     assert all(f["placement"].get("anchor") is None for f in fields)
 
 
@@ -253,7 +261,7 @@ def test_a_too_long_answer_is_never_cut_silently(bob_pack):
 def _bob_session(engine, address):
     sid = engine.create_session(None, None, None).session_id
     for text in ["હા", "બરોડા", "બચત ખાતું, એક ધારક", "રમેશ", "હા", "પટેલ", "હા", "મહેશ", "હા", "પટેલ", "હા",
-                 "17 એપ્રિલ 1991", "હા", "9876543210", "હા"]:
+                 "17 એપ્રિલ 1991", "હા", "પુરુષ", "હા", "9876543210", "હા"]:
         engine.run_turn(sid, text, None, "typed")
     return sid, engine.run_turn(sid, address, None, "typed")
 
@@ -273,7 +281,7 @@ def test_a_long_address_is_accepted_and_the_pdf_renders(tmp_path):
     with TestClient(create_app(settings=Settings.from_env({}), packs_dir=PACKS_DIR)) as c:
         sid = c.post("/api/sessions", json={"language": "gu-IN"}).json()["session_id"]
         answers = {"applicant_first_name": "રમેશ", "applicant_last_name": "પટેલ", "father_first_name": "મહેશ", "father_last_name": "પટેલ",
-                   "dob": "17 એપ્રિલ 1991", "mobile": "9876543210", "address_line_1": LONG_ADDRESS, "city_state": "Anand, Gujarat",
+                   "dob": "17 એપ્રિલ 1991", "gender": "પુરુષ", "mobile": "9876543210", "address_line_1": LONG_ADDRESS, "city_state": "Anand, Gujarat",
                    "occupation": "Farmer", "annual_income": "દોઢ લાખ"}
         j = {}
         for text in ["હા", "બરોડા", "બચત ખાતું, એક ધારક"]:
@@ -296,7 +304,7 @@ def test_continuation_lines_are_never_asked_or_counted_as_skipped(bob_pack):
     p = planner.plan(bob_pack, "savings_regular", {})
     assert "address_line_2" not in p.required and "address_line_3" not in p.required
     assert "address_line_2" not in p.skipped and "address_line_3" not in p.skipped
-    assert len(p.required) == 10 and len(p.skipped) == 4  # the same counts as before the new lines
+    assert len(p.required) == 11 and len(p.skipped) == 4  # 10 boxes, plus gender (mapped 30 Nov)
 
 
 def test_an_address_in_english_does_not_switch_the_language():

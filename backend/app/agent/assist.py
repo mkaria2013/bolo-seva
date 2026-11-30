@@ -17,6 +17,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable
 
+from app.agent.confirm import mask_text
 from app.forms.models import FieldDef, FieldType, Language
 
 log = logging.getLogger(__name__)
@@ -73,7 +74,8 @@ def make_assist(router) -> Assist:  # noqa: ANN001 - ProviderRouter, imported la
 
         def ask(provider):  # noqa: ANN001
             complete = getattr(provider, "complete", None)
-            return complete(system, text.strip()[:400]) if complete else None  # "rules": no model
+            # An Aadhaar or PAN said inside another answer never reaches a model.
+            return complete(system, mask_text(text.strip())[:400]) if complete else None  # "rules": no model
 
         try:
             reply = router.call("llm", language.value if hasattr(language, "value") else str(language), ask).value

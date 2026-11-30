@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import logging
 import os
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -82,6 +83,17 @@ class ProviderError(Exception):
 
 class ProviderHttpError(ProviderError):
     """A provider answered with an HTTP error. The message holds the status only."""
+
+    def __init__(self, message: str, status: int | None = None) -> None:
+        super().__init__(message)
+        self.status = status
+
+
+# The request itself was bad (an empty recording, a text too long): the provider is
+# healthy, so one customer's bad input must not switch it off for everyone.
+CLIENT_ERRORS = {400, 413, 415, 422}
+# A model rewrite happens inside a turn the customer waits for: keep it short.
+CAPABILITY_TIMEOUTS = {"llm": 4.0}
 
 
 class ClientSideFallback(ProviderError):
@@ -319,7 +331,8 @@ class ProviderRouter:
         self._clock = clock
         # (capability, provider) -> time when the cooldown ends.
         self._unhealthy_until: dict[tuple[str, str], float] = {}
-        self._executor: ThreadPoolExecutor | None = None
+        # One pool per capability: a stuck model never queues speech behind it.
+        self._executors: dict[str, ThreadPoolExecutor] = {}
         self.cooldown_s = env_float(self.env, "PROVIDER_COOLDOWN_S", DEFAULT_COOLDOWN_S)
         self.timeout_s = env_float(self.env, "PROVIDER_TIMEOUT_S", DEFAULT_TIMEOUT_S)
 
@@ -384,12 +397,17 @@ class ProviderRouter:
 
     # -- call ---------------------------------------------------------------
 
-    def _pool(self) -> ThreadPoolExecutor:
-        if self._executor is None:
-            self._executor = ThreadPoolExecutor(
-                max_workers=8, thread_name_prefix="provider"
+    def _pool(self, capability: str = "any") -> ThreadPoolExecutor:
+        pool = self._executors.get(capability)
+        if pool is None:
+            pool = self._executors[capability] = ThreadPoolExecutor(
+                max_workers=8, thread_name_prefix=f"provider-{capability}"
             )
-        return self._executor
+        return pool
+
+    def timeout_for(self, capability: str) -> float:
+        default = CAPABILITY_TIMEOUTS.get(capability, self.timeout_s)
+        return env_float(self.env, f"{capability.upper()}_TIMEOUT_S", min(default, self.timeout_s))
 
     def call(
         self, capability: str, language: str, fn: Callable[[Any], T]
@@ -410,16 +428,27 @@ class ProviderRouter:
                 log.info("%s: server providers exhausted. Browser serves it.", capability)
                 raise ClientSideFallback(capability, language, failures)
             started = time.perf_counter()
+            began = threading.Event()
+
+            def job(p=provider):  # noqa: ANN001, ANN202
+                began.set()
+                return fn(p)
+
+            timeout = self.timeout_for(capability)
             try:
-                value = self._pool().submit(fn, provider).result(timeout=self.timeout_s)
+                value = self._pool(capability).submit(job).result(timeout=timeout)
             except FutureTimeout:
                 failures.append(f"{name}: timeout")
-                self.mark_unhealthy(capability, name)
-                log.warning("%s/%s timed out after %.1f s.", capability, name, self.timeout_s)
+                # Only a provider that was actually called and was slow goes to cooldown;
+                # a job still waiting in the queue says nothing about the provider.
+                if began.is_set():
+                    self.mark_unhealthy(capability, name)
+                log.warning("%s/%s timed out after %.1f s.", capability, name, timeout)
                 continue
             except Exception as exc:  # noqa: BLE001 - any provider failure falls through
                 failures.append(f"{name}: {type(exc).__name__}")
-                self.mark_unhealthy(capability, name)
+                if not (isinstance(exc, ProviderHttpError) and exc.status in CLIENT_ERRORS):
+                    self.mark_unhealthy(capability, name)
                 # A ProviderError message holds only the status ("HTTP 400"), never user content.
                 detail = f" ({exc})" if isinstance(exc, ProviderError) else ""
                 log.warning("%s/%s failed: %s%s.", capability, name, type(exc).__name__, detail)
@@ -508,7 +537,7 @@ def http_post(
         with urllib.request.urlopen(request, timeout=timeout_s) as response:  # noqa: S310
             return response.read(), response.headers.get("Content-Type", "")
     except urllib.error.HTTPError as exc:
-        raise ProviderHttpError(f"HTTP {exc.code}") from None
+        raise ProviderHttpError(f"HTTP {exc.code}", exc.code) from None
     except urllib.error.URLError as exc:
         raise ProviderHttpError(f"network: {type(exc.reason).__name__}") from None
 

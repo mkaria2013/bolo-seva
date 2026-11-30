@@ -107,6 +107,7 @@ def _plan_once(
     says: list[str] = []
     fired: list[str] = []
     switch_to: str | None = None
+    rule_wanted: set[str] = set()  # a rule's "require" wins over the service's "skip"
     for rule_id, rule in pack.rules.items():
         if not rule.trigger or not _true(rule.trigger, values, today, f"rules.{rule_id}"):
             continue
@@ -115,9 +116,9 @@ def _plan_once(
             verb, _, arg = effect.partition(":")
             arg = arg.strip()
             if verb == "require":
-                wanted.update(pack.expand(arg))
+                rule_wanted.update(pack.expand(arg))
             elif verb == "require_section":
-                wanted.update(pack.expand(f"{arg}_*"))
+                rule_wanted.update(pack.expand(f"{arg}_*"))
             elif verb == "block":
                 for ref in _block_list(arg):
                     blocked.update(pack.expand(ref))
@@ -128,6 +129,7 @@ def _plan_once(
 
     for ref in service.skip:
         wanted -= set(pack.expand(ref))
+    wanted |= rule_wanted
     wanted -= blocked
     forced = dict(service.force)
     wanted -= set(forced)

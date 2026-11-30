@@ -144,6 +144,11 @@ def _check_references(pack: FormPack) -> None:
     for rule_id, rule in pack.rules.items():
         for effect in rule.effects:
             verb, _, arg = effect.partition(":")
+            # A misspelt verb used to be ignored without a word ("switch_to").
+            if verb not in RULE_VERBS:
+                raise PackLoadError(f"rules.json: {rule_id} has an unknown effect {verb!r}; use one of {sorted(RULE_VERBS)}")
+            if verb == "switch_service" and arg not in pack.services:
+                raise PackLoadError(f"rules.json: {rule_id} switches to an unknown service: {arg!r}")
             if verb == "require" and pack.fieldmap.get(arg) is None:
                 raise PackLoadError(
                     f"rules.json: {rule_id} requires an unknown field: {arg!r}"
@@ -155,6 +160,10 @@ def _check_references(pack: FormPack) -> None:
                 f"fieldmap.json: {f.id} is on page {f.page}, "
                 f"but the PDF has {len(pack.page_sizes)} page(s)"
             )
+
+
+# "note" carries a comment for people and does nothing.
+RULE_VERBS = {"require", "require_section", "block", "say", "switch_service", "note"}
 
 
 def load_pack(path: Path) -> FormPack:

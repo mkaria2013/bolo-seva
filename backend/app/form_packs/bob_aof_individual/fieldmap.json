@@ -242,6 +242,59 @@
       "max_chars": 8
     },
     {
+      "id": "gender",
+      "page": 2,
+      "type": "enum",
+      "label": {
+        "en": "Gender",
+        "gu": "જાતિ",
+        "hi": "लिंग"
+      },
+      "options": {
+        "M": {
+          "en": "Male",
+          "gu": "પુરુષ",
+          "hi": "पुरुष"
+        },
+        "F": {
+          "en": "Female",
+          "gu": "સ્ત્રી",
+          "hi": "महिला"
+        },
+        "T": {
+          "en": "Third Gender",
+          "gu": "તૃતીય લિંગ",
+          "hi": "तृतीय लिंग"
+        }
+      },
+      "placement": {
+        "type": "checkbox_group",
+        "options": {
+          "M": {
+            "x": 188.3,
+            "y": 671.3,
+            "size": 12
+          },
+          "F": {
+            "x": 242.3,
+            "y": 671.3,
+            "size": 12
+          },
+          "T": {
+            "x": 294.7,
+            "y": 671.3,
+            "size": 12
+          }
+        }
+      },
+      "render": {
+        "mark": "X",
+        "font": "sans",
+        "size": 10
+      },
+      "verified": false
+    },
+    {
       "id": "mobile",
       "page": 2,
       "type": "mobile_in",

@@ -588,20 +588,21 @@ def _draw_field(
         return issue
 
     room = capacity(field)
-    if room is not None and len(text) > room and not field.render.wrap_to:
+    # Callers share long values across continuation lines first (apply_wrap), so a
+    # value that still does not fit is refused, never drawn off the page.
+    if room is not None and len(text) > room:
         return FillIssue(
             field.id,
             "overflow",
             f"{len(text)} characters do not fit {room}; shorten it or add wrap_to",
         )
     if isinstance(placement, LinePlacement) and text_width(text, field) > placement.width:
-        if not field.render.wrap_to:
-            return FillIssue(
-                field.id,
-                "overflow",
-                f"the text is {text_width(text, field):.0f}pt wide and the box is "
-                f"{placement.width:.0f}pt",
-            )
+        return FillIssue(
+            field.id,
+            "overflow",
+            f"the text is {text_width(text, field):.0f}pt wide and the box is "
+            f"{placement.width:.0f}pt",
+        )
 
     if isinstance(placement, CombPlacement):
         _draw_comb(c, field, text, at)

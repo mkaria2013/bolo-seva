@@ -12,15 +12,18 @@ import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from app.agent.yesno import YesNo, read_yes_no
+from app.agent.yesno import YesNo, read_yes_no, is_yes_or_no_word
 from app.forms.models import FieldDef, FieldType, FieldValue
 from app.language.dates import parse_date
 from app.language.digits import to_ascii_digits
 from app.language.enum_match import match_enum, synonyms_for
 from app.language.mobile import collect_digits, parse_mobile
-from app.language.normalize import fold
+from app.language.normalize import fold, tokens
 from app.language.numbers import parse_amount
-from app.language.translit import to_latin_caps
+from app.language.translit import plain_latin, to_latin_caps
+
+# Devanagari (U+0900) to Gujarati (U+0AFF): the scripts to_latin_caps transliterates.
+_INDIC = (0x0900, 0x0AFF)
 from app.validators import (
     validate_aadhaar,
     validate_date,
@@ -70,11 +73,19 @@ def clean_name_text(text: str) -> str:
     return s.strip()
 
 
+def _only_yes_no(text: str) -> bool:
+    """ "હા", "ના", "ok": a reply to a question, never a name or an address."""
+    toks = tokens(text)
+    return bool(toks) and all(is_yes_or_no_word(t) for t in toks)
+
+
 def _name(field: FieldDef, text: str) -> Extraction:
     original = clean_name_text(text)
     if not original:
         return _bad("empty")
-    latin = to_latin_caps(original)
+    if _only_yes_no(original):
+        return _bad("name_invalid")
+    latin = to_latin_caps(original)  # accents become plain letters: JOSE, not JOS
     latin = re.sub(r"[^A-Z ]", "", latin)
     latin = re.sub(r" +", " ", latin).strip()
     if not latin or any(ch.isdigit() for ch in to_ascii_digits(original)):
@@ -145,10 +156,25 @@ def extract(
         if yn is YesNo.UNCLEAR:
             return _bad("yes_no")
         return Extraction(ok=True, value=yn is YesNo.YES)
+    elif field.id.endswith("account_no"):
+        # A bank account number is a text box on the slip, but it is digits only:
+        # "એક બે ત્રણ…" must print as 123…, never as words. Indian banks use 9 to 18 digits.
+        digits = collect_digits(text)
+        if not digits.isdigit() or not 9 <= len(digits) <= 18:
+            return _bad("account_no")
+        return Extraction(ok=True, value=digits)
     else:  # FieldType.TEXT
         clean = re.sub(r"\s+", " ", text).strip()
+        if _only_yes_no(clean):
+            return _bad("empty")  # "હા" is not an address: ask for the value again
         if clean.isascii():
             return Extraction(ok=True, value=clean)
+        if not any(_INDIC[0] <= ord(ch) <= _INDIC[1] for ch in clean):
+            # Latin with accents, emoji, or another script: keep what can print.
+            printable = plain_latin(to_ascii_digits(clean))
+            if not printable:
+                return _bad("empty")
+            return Extraction(ok=True, value=printable, original=None if printable == clean else clean)
         # Gujarati or Hindi: the form is filled in English block capitals, like names.
         # The original stays for the read-back, so the customer hears what will print.
         latin = re.sub(r" +", " ", to_latin_caps(to_ascii_digits(clean))).strip()

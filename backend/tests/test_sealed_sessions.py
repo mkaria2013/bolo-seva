@@ -38,7 +38,7 @@ class Browser:
         return r
 
 
-ANSWERS = {"applicant_name": "રમેશભાઈ પટેલ", "dob": "17 એપ્રિલ 1991", "gender": "પુરુષ", "mobile": "9876543210"}
+ANSWERS = {"full_name": "રમેશભાઈ પટેલ", "dob": "17 એપ્રિલ 1991", "gender": "પુરુષ", "mobile": "9876543210"}
 
 
 def _talk(browser) -> tuple[str, dict]:

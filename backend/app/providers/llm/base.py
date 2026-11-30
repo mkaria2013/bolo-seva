@@ -29,7 +29,8 @@ def chat_completion(url: str, headers: dict[str, str], model: str, system: str, 
         url,
         json.dumps(payload, ensure_ascii=False).encode("utf-8"),
         {**headers, "Content-Type": "application/json"},
-        env_float(env, "PROVIDER_HTTP_TIMEOUT_S", 30.0),
+        # Never wait longer over HTTP than the router waits for the answer.
+        min(env_float(env, "PROVIDER_HTTP_TIMEOUT_S", 30.0), env_float(env, "LLM_TIMEOUT_S", 4.0)),
     )
     try:
         content = json.loads(raw)["choices"][0]["message"].get("content") or ""

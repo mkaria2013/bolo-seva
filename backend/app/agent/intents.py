@@ -68,6 +68,22 @@ _SPEECH_WORDS = {
     ])
 }
 
+# While the customer answers a box, "in", "me", "માં" and "please" are ordinary
+# words of an address ("Near English school in Navrangpura"). Only a real
+# request to speak another language counts then.
+_SPEECH_VERBS = {
+    t[0]
+    for t in _phrases([
+        "બોલો", "બોલ", "બોલજો", "વાત", "ભાષા", "बोलो", "बोलिए", "बात", "भाषा",
+        "speak", "talk", "language", "switch", "bolo", "boliye", "bolie", "baat", "vaat", "bhasha",
+    ])
+}
+# "ના" is also the Gujarati genitive ("શાળા ના સામે") and "no" is in "House no 12":
+# while answering, these alone never make a correction.
+_WEAK_CHANGE = {t[0] for t in _phrases(["ના", "नहीं", "no", "na"])}
+# While answering, a command is a short sentence; an address is not a command.
+_ANSWER_COMMAND_MAX = 5
+
 _STOP = _phrases(["બંધ કરો", "બંધ", "અટકો", "થોભો", "रुको", "बंद करो", "बंद", "ठहरो", "stop", "pause", "wait"])
 _REPEAT = _phrases([
     "ફરી બોલો", "ફરીથી", "ફરી", "શું કહ્યું", "फिर से", "दोबारा", "फिर बोलो", "क्या कहा",
@@ -102,8 +118,14 @@ def _any_phrase(phrases: list[list[str]], toks: list[str]) -> bool:
     return any(phrase_in(p, toks) for p in phrases)
 
 
-def match_field_by_label(toks: list[str], fields: Sequence[FieldDef]) -> tuple[str | None, int]:
-    """The field whose label the text names, and the score. Ties give None."""
+def match_field_by_label(
+    toks: list[str], fields: Sequence[FieldDef], *, whole: bool = False
+) -> tuple[str | None, int]:
+    """The field whose label the text names, and the score. Ties give None.
+
+    ``whole``: a label counts only if all its meaningful words are said, so
+    "ગાર્ડિયન નામ" does not name "પૂરું નામ" just because both have "નામ".
+    """
     scores: dict[str, int] = {}
     for f in fields:
         best = 0
@@ -116,6 +138,8 @@ def match_field_by_label(toks: list[str], fields: Sequence[FieldDef]) -> tuple[s
                 continue
             meaningful = [t for t in lt if t not in _GENERIC_LABEL_WORDS and len(t) > 1]
             hits = sum(1 for t in meaningful if any(x.startswith(t) for x in toks))
+            if whole and hits < len(meaningful):
+                continue
             best = max(best, hits)
         if best:
             scores[f.id] = best
@@ -126,28 +150,41 @@ def match_field_by_label(toks: list[str], fields: Sequence[FieldDef]) -> tuple[s
     return (winners[0] if len(winners) == 1 else None), top
 
 
-def detect_intent(text: str, fields: Sequence[FieldDef] = ()) -> Intent:
+def detect_intent(text: str, fields: Sequence[FieldDef] = (), *, answering: bool = False) -> Intent:
+    """``answering``: the customer is giving the value of a box (no read-back open).
+
+    An answer can contain any word ("House no 12, opposite mobile tower",
+    "Help line building", "Near English school in Navrangpura"), so then a
+    command must be short and explicit, and never a lone "ના"/"no".
+    """
     toks = tokens(text)
     if not toks:
         return NONE
+    short = len(toks) <= _ANSWER_COMMAND_MAX
 
     target = _language_target(toks)
     if target is not None:
         names = _LANGUAGE_NAMES_FOLDED[target]
         attached = any(tok.startswith(n) and tok != n for tok in toks for n in names)
-        if attached or (_SPEECH_WORDS & set(toks)):
+        asked = (_SPEECH_VERBS & set(toks)) if answering else (_SPEECH_WORDS & set(toks))
+        if (attached and (short or not answering)) or asked:
             return Intent(IntentKind.LANGUAGE_CHANGE, language=target)
 
     if _any_phrase(_STOP, toks) and len(toks) <= 3:
         return Intent(IntentKind.STOP)
 
-    if _CHANGE & set(toks) and fields:
-        field_id, score = match_field_by_label(toks, fields)
-        if score:
+    change = _CHANGE & set(toks)
+    if answering:
+        change -= _WEAK_CHANGE
+    if change and fields:
+        field_id, score = match_field_by_label(toks, fields, whole=True)
+        # While answering, a long sentence is a correction only if it names a box in full.
+        if score and (not answering or short or score >= 10):
             return Intent(IntentKind.CORRECTION, field_id=field_id)
 
     if _any_phrase(_REPEAT, toks) and len(toks) <= 4:
         return Intent(IntentKind.REPEAT)
-    if _any_phrase(_HELP, toks):
+    # "help" or "મદદ" is a short plea; "Help line building, Ring road" is an address.
+    if _any_phrase(_HELP, toks) and (len(toks) <= 3 or not answering):
         return Intent(IntentKind.HELP)
     return NONE

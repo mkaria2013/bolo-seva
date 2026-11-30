@@ -1,0 +1,300 @@
+"""Regression tests for the 30 November audit. Each test is one bug that was reproduced.
+
+Made-up data only. No network.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import io
+import threading
+import time
+
+import pdfplumber
+import pytest
+from fastapi.testclient import TestClient
+
+from app.agent.confirm import mask_text
+from app.agent.extract import extract
+from app.agent.intents import IntentKind, detect_intent
+from app.agent.orchestrator import ConversationEngine
+from app.agent.yesno import YesNo, read_yes_no
+from app.db import seal
+from app.db.store import SessionStore
+from app.forms import filler, fonts
+from app.forms.models import AgentState
+from app.forms.pack import PACKS_DIR, load_all
+from app.language.numbers import parse_amount
+from app.main import create_app
+
+PACKS = load_all(PACKS_DIR)
+TODAY = dt.date(2026, 11, 30)
+AOF = PACKS.packs["bob_aof_individual"]
+
+
+def _engine() -> ConversationEngine:
+    return ConversationEngine(SessionStore(":memory:"), PACKS, today=lambda: TODAY)
+
+
+def _talk(engine, texts):
+    sid = engine.create_session(None, None, None).session_id
+    reply = None
+    for text in texts:
+        reply = engine.run_turn(sid, text, None, "typed")
+    return sid, reply
+
+
+TO_ADDRESS = ["હા", "બરોડા", "બચત ખાતું, એક ધારક", "રમેશ", "હા", "પટેલ", "હા", "મહેશ", "હા", "પટેલ", "હા",
+              "17/04/1991", "હા", "સ્ત્રી", "હા", "9876543210", "હા"]
+
+
+# ---- yes / no --------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("text", "want"),
+    [
+        ("not correct", YesNo.NO), ("not right", YesNo.NO), ("not sure", YesNo.UNCLEAR),
+        ("ખોટું નથી", YesNo.UNCLEAR), ("નથી ખબર", YesNo.UNCLEAR),
+        ("ઓકે", YesNo.YES), ("સારું", YesNo.YES), ("हा", YesNo.YES), ("ના", YesNo.NO), ("હા", YesNo.YES),
+    ],
+)
+def test_negations_and_common_yes_words(text, want):
+    assert read_yes_no(text) is want
+
+
+def test_not_correct_never_confirms_the_form():
+    e = _engine()
+    sid, r = _talk(e, ["હા", "ડેમો બેંક", "રમેશભાઈ પટેલ", "હા", "17/04/1991", "હા", "પુરુષ", "હા", "9876543210", "હા"])
+    for _ in range(4):
+        r = e.run_turn(sid, "not correct", None, "typed")
+    assert r.state is not AgentState.RENDER_PDF and not e.get(sid).confirmed
+
+
+# ---- an answer is an answer --------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "address",
+    ["House no 12, opposite mobile tower", "શાળા ના સામે, મોબાઇલ ટાવર પાસે", "Plot no 5, near State Bank",
+     "Help line building, Ring road", "Near English school in Navrangpura", "Hindi Vidyalaya me, Sector 5"],
+)
+def test_an_address_with_command_words_is_taken_as_the_address(address):
+    e = _engine()
+    sid, r = _talk(e, TO_ADDRESS)
+    assert r.current_field == "address_line_1"
+    r = e.run_turn(sid, address, None, "typed")
+    st = e.get(sid)
+    assert st.values["mobile"] == "9876543210"  # not wiped by "mobile" + "no"
+    assert str(st.language) == "gu-IN"  # not switched by "English ... in"
+    assert st.pending is not None and st.pending.field_id == "address_line_1"
+
+
+def test_a_short_correction_still_works_while_answering():
+    fields = [f for f in AOF.fieldmap.fields if f.type is not None]
+    assert detect_intent("મોબાઇલ નંબર બદલો", fields, answering=True).kind is IntentKind.CORRECTION
+    assert detect_intent("speak in English", fields, answering=True).kind is IntentKind.LANGUAGE_CHANGE
+    assert detect_intent("ગુજરાતીમાં", fields, answering=True).kind is IntentKind.LANGUAGE_CHANGE
+
+
+def test_a_partial_label_word_does_not_pick_another_box():
+    demo = PACKS.packs["mock_demo_form"]
+    fields = [f for f in demo.fieldmap.fields if f.id != "guardian_name" and f.type is not None]
+    intent = detect_intent("ગાર્ડિયન નામ બદલો", fields)
+    assert not (intent.kind is IntentKind.CORRECTION and intent.field_id == "full_name")
+
+
+def test_a_lone_yes_is_not_a_name_or_an_address():
+    assert not extract(AOF.fieldmap.get("father_first_name"), "હા").ok
+    assert not extract(AOF.fieldmap.get("address_line_1"), "હા").ok
+    assert extract(AOF.fieldmap.get("father_first_name"), "Hansa").value == "HANSA"
+
+
+def test_ok_at_a_read_back_confirms_instead_of_replacing_the_name():
+    e = _engine()
+    sid, _ = _talk(e, ["હા", "ડેમો બેંક", "રમેશ પટેલ", "ઓકે"])
+    assert e.get(sid).values["full_name"] == "RAMESH PATEL"
+
+
+def test_no_with_the_right_value_uses_it():
+    e = _engine()
+    sid, _ = _talk(e, TO_ADDRESS[:-2] + ["9876543210", "ના, 9876543211"])
+    assert e.get(sid).pending.value == "9876543211"
+
+
+# ---- rules -----------------------------------------------------------------------
+
+
+def test_a_child_on_the_regular_account_gets_the_minors_plan():
+    e = _engine()
+    sid, r = _talk(e, TO_ADDRESS[:11] + ["17/04/2015", "હા"])
+    assert r.current_field in {"mother_first_name", "gender"}
+    st = e.get(sid)
+    from app.agent.planner import plan
+
+    p = plan(AOF, st.service_id, st.values, TODAY)
+    assert p.service_id == "savings_minor_guardian" and "mother_first_name" in p.required
+
+
+def test_an_unknown_rule_verb_is_refused(tmp_path):
+    import json
+    import shutil
+
+    from app.forms.pack import PackLoadError, load_pack
+
+    pack = tmp_path / "p"
+    shutil.copytree(PACKS_DIR / "mock_demo_form", pack)
+    (pack / "rules.json").write_text(json.dumps({"r": {"trigger": "age(dob) < 18", "effects": ["switch_to:x"]}}), encoding="utf-8")
+    with pytest.raises(PackLoadError):
+        load_pack(pack)
+
+
+# ---- values ----------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("text", "want"),
+    [("એક બે ત્રણ ચાર પાંચ છ સાત આઠ નવ", "123456789"), ("one two three four five six seven eight nine zero", "1234567890"),
+     ("123 456 7890", "1234567890")],
+)
+def test_a_spoken_account_number_is_digits(text, want):
+    f = PACKS.packs["bob_neft_rtgs_slip"].fieldmap.get("sender_account_no")
+    assert extract(f, text).value == want
+    assert not extract(f, "hello").ok
+
+
+@pytest.mark.parametrize(("text", "want"), [("50k", 50000), ("-500", None), ("minus 500", None), ("દોઢ લાખ", 150000), ("terminus 500", 500)])
+def test_amounts(text, want):
+    assert parse_amount(text) == want
+
+
+def test_accents_become_plain_letters_and_other_scripts_are_refused():
+    name = AOF.fieldmap.get("applicant_first_name")
+    assert extract(name, "José").value == "JOSE"
+    line = AOF.fieldmap.get("address_line_1")
+    assert not extract(line, "ফ্ল্যাট ১২ কলকাতা").ok
+    assert extract(AOF.fieldmap.get("city_state"), "ĀNAND, GUJARĀT 😀").value == "ANAND, GUJARAT"
+    assert not fonts.can_draw("😀") and fonts.can_draw("RAMESH")
+
+
+# ---- the printed form ------------------------------------------------------------
+
+
+def test_an_address_too_long_for_all_its_lines_is_refused_not_printed_off_the_page():
+    long = "AAAAAAAAAAAAAAAAAAAA BBBBBBBBBBBBBBBBBBBB CCCCCCCCCCCCCCCCCCCC DDDDDDDDDDDDDDDDDDDD"
+    head = AOF.fieldmap.get("address_line_1")
+    assert filler.chain_overflows(AOF, head, long)
+    from app.forms import preflight
+
+    values = filler.apply_wrap(AOF, {"address_line_1": long})
+    report = preflight.run(AOF, values, required_ids=["address_line_1"], confirmed=True)
+    assert not report.ok
+
+
+def test_a_too_long_value_said_again_at_the_read_back_is_refused():
+    e = _engine()
+    sid, _ = _talk(e, TO_ADDRESS + ["Anand"])
+    e.run_turn(sid, "AAAAAAAAAAAAAAAAAAAA BBBBBBBBBBBBBBBBBBBB CCCCCCCCCCCCCCCCCCCC DDDDDDDDDDDDDDDDDDDD", None, "typed")
+    assert e.get(sid).pending.value == "Anand"
+
+
+def test_gender_is_asked_and_ticked_on_both_bank_of_baroda_forms():
+    with TestClient(create_app(session_db=":memory:")) as c:
+        for service, answers, page, box in [
+            ("બચત ખાતું, એક ધારક", {"applicant_first_name": "રમેશ", "applicant_last_name": "પટેલ", "father_first_name": "મહેશ",
+              "father_last_name": "પટેલ", "dob": "17/04/1991", "gender": "સ્ત્રી", "mobile": "9876543210",
+              "address_line_1": "12 ગાંધી રોડ", "city_state": "આણંદ, ગુજરાત", "occupation": "ખેડૂત", "annual_income": "દોઢ લાખ"},
+             2, (239.3, 257.3)),
+            ("નવા ખાતા માટે CKYC ઘોષણા", {"full_name_as_per_id": "રમેશ પટેલ", "gender": "પુરુષ", "mother_name": "હંસા પટેલ",
+              "place_of_birth": "આણંદ"}, 5, (171.8, 183.8)),
+        ]:
+            sid = c.post("/api/sessions", json={"language": "gu-IN"}).json()["session_id"]
+            asked = set()
+            for t in ["હા", "બરોડા", service]:
+                j = c.post(f"/api/sessions/{sid}/turn", json={"text": t, "source": "typed"}).json()
+            for _ in range(60):
+                if j["state"] == "RENDER_PDF":
+                    break
+                cur = j.get("current_field")
+                asked.add(cur)
+                text = answers[cur] if (j["state"] == "FILLING" and not j["needs_confirm"] and cur in answers) else (
+                    "હા, ફોર્મ બનાવો" if j["state"] == "FINAL_CONFIRM" else "હા")
+                j = c.post(f"/api/sessions/{sid}/turn", json={"text": text, "source": "typed"}).json()
+            assert "gender" in asked and j["state"] == "RENDER_PDF"
+            pdf = c.post(f"/api/sessions/{sid}/render", json={}).content
+            with pdfplumber.open(io.BytesIO(pdf)) as d:
+                words = d.pages[page].extract_words()  # page 0 is the cover sheet
+            assert any(w["text"] == "X" and box[0] <= w["x0"] and w["x1"] <= box[1] for w in words)
+
+
+# ---- privacy and safety ----------------------------------------------------------
+
+
+@pytest.mark.parametrize("text", ["2345 1234 5679", "2345-1234-5679", "2345.1234.5679", "2345, 1234, 5679"])
+def test_aadhaar_is_masked_with_any_separator(text):
+    assert "2345" not in mask_text(text)
+
+
+def test_a_spaced_out_pan_read_back_is_masked():
+    assert "ABCDE" not in mask_text("Digit by digit: A B C D E 1 2 3 4 F. Is that right?")
+    assert mask_text("my mobile 9876543210") == "my mobile 9876543210"
+
+
+def test_the_model_never_receives_an_aadhaar_said_inside_another_answer():
+    from app.agent.assist import make_assist
+    from app.forms.models import Language
+    from app.providers.router import CallResult
+
+    sent = []
+
+    class Router:
+        def call(self, capability, language, fn):
+            class Model:
+                def complete(self, system, user):
+                    sent.append(user)
+                    return "NONE"
+            return CallResult(value=fn(Model()), provider="fake", latency_ms=1)
+
+    make_assist(Router())(AOF.fieldmap.get("dob"), "born in april, aadhaar 2345 1234 5679", Language.EN)
+    assert sent and "2345 1234" not in sent[0]
+
+
+def test_turns_sent_at_once_are_all_kept():
+    with TestClient(create_app(session_db=":memory:")) as c:
+        sid = c.post("/api/sessions", json={"language": "gu-IN"}).json()["session_id"]
+
+        def go():
+            for _ in range(5):
+                c.post(f"/api/sessions/{sid}/turn", json={"text": "શું?", "source": "typed"})
+
+        threads = [threading.Thread(target=go) for _ in range(6)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+        assert c.app.state.engine.get(sid).turns == 30
+
+
+def test_an_old_or_edited_seal_is_refused():
+    e = _engine()
+    sid, _ = _talk(e, ["હા"])
+    st = e.get(sid)
+    key = b"k" * 32
+    token = seal.seal(st, key)
+    assert seal.unseal(token, key, sid) is not None
+    assert seal.unseal(seal.seal(st, key, now=time.time() - seal.MAX_AGE_S - 60), key, sid) is None
+    v, s_id, turns, issued, data = token.split(".", 4)
+    assert seal.unseal(".".join([v, s_id, str(int(turns) + 5), issued, data]), key, sid) is None
+
+
+def test_a_bad_request_does_not_switch_a_provider_off_for_everyone():
+    from app.providers.router import ProviderHttpError, ProviderRouter
+
+    router = ProviderRouter({"SARVAM_API_KEY": "x"})
+
+    def bad(provider):
+        raise ProviderHttpError("HTTP 400", 400)
+
+    with pytest.raises(Exception):
+        router.call("stt", "gu-IN", bad)
+    assert router.is_healthy("stt", "sarvam")

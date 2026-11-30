@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import datetime as dt
 import re
+import threading
 import uuid
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
@@ -44,7 +45,7 @@ from app.agent.intents import IntentKind, detect_intent, match_field_by_label
 from app.agent.planner import Plan, plan
 from app.agent.state_machine import Step, next_step
 from app.agent.strings import has, loc, t
-from app.agent.yesno import YesNo, read_yes_no
+from app.agent.yesno import YesNo, is_yes_or_no_word, read_yes_no
 from app.agent.assist import Assist
 from app.agent.extract import extract
 from app.db.models import AuditEvent, Awaiting, PendingValue, SessionState
@@ -130,6 +131,8 @@ class ConversationEngine:
     ):
         # The model path (app/agent/assist.py). None: the rules alone, as with no key.
         self.assist = assist
+        self._locks: dict[str, threading.Lock] = {}
+        self._locks_guard = threading.Lock()
         self.store = store
         self.packs = packs
         self.today = today
@@ -192,8 +195,25 @@ class ConversationEngine:
             confirmed=s.confirmed,
         )
 
+    def _lock(self, session_id: str) -> threading.Lock:
+        """One lock per session: a turn reads, changes and saves the whole session,
+        so two requests at once (a double tap, voice and typing together) would
+        otherwise each save their own copy and one of them would be lost."""
+        with self._locks_guard:
+            lock = self._locks.get(session_id)
+            if lock is None:
+                if len(self._locks) > 2000:  # drop locks nobody holds
+                    for sid in [k for k, v in self._locks.items() if not v.locked()]:
+                        del self._locks[sid]
+                lock = self._locks[session_id] = threading.Lock()
+            return lock
+
     def set_language(self, session_id: str, language: Language) -> SessionView:
         """The user tapped the language badge: an explicit switch, locked."""
+        with self._lock(session_id):
+            return self._set_language(session_id, language)
+
+    def _set_language(self, session_id: str, language: Language) -> SessionView:
         s = self.get(session_id)
         s.language = language
         s.language_locked = True
@@ -219,6 +239,16 @@ class ConversationEngine:
         language_hint: Language | str | None = None,
         source: str = "typed",
     ) -> TurnResult:
+        with self._lock(session_id):
+            return self._run_turn(session_id, text, language_hint, source)
+
+    def _run_turn(
+        self,
+        session_id: str,
+        text: str,
+        language_hint: Language | str | None,
+        source: str,
+    ) -> TurnResult:
         s = self.get(session_id)
         text = (text or "").strip()
         src = InputSource.VOICE if source == "voice" else InputSource.TYPED
@@ -239,7 +269,8 @@ class ConversationEngine:
             turn.say(t("resumed", s.language))
             return self._finish(s, turn)
 
-        intent = detect_intent(text, self._correctable(s, pack, p))
+        answering = step.state is AgentState.FILLING and s.pending is None and current is not None
+        intent = detect_intent(text, self._correctable(s, pack, p), answering=answering)
         if intent.kind is IntentKind.LANGUAGE_CHANGE and intent.language:
             s.language = intent.language
             s.language_locked = True
@@ -358,6 +389,17 @@ class ConversationEngine:
                 self._commit(s)
                 return
             if yn is YesNo.NO:
+                # "ના, 9876543211": the no carries the right value. Use it, after the same checks.
+                rest = " ".join(w for w in tokens(text) if not is_yes_or_no_word(w))
+                again = extract(f, rest, values=s.values, today=self.today()) if rest else None
+                if again is not None and again.ok and again.value != s.pending.value:
+                    if self._too_long_for_form(pack, f, again.value, lang):
+                        s.pending = None
+                        turn.updates.append(FormUpdate(field_id=field_id, value=None, source=src))
+                        turn.say(t("err_too_long_box", lang, max=filler.chain_capacity(pack, f)))
+                        return
+                    self._hold(s, f, again.value, again.original, again.warning, src, turn)
+                    return
                 s.pending = None
                 turn.updates.append(FormUpdate(field_id=field_id, value=None, source=src))
                 turn.say(t("value_rejected", lang))
@@ -365,6 +407,10 @@ class ConversationEngine:
             # Not yes or no: maybe the user just said the value again, corrected.
             ex = extract(f, text, values=s.values, today=self.today())
             if ex.ok and ex.value != s.pending.value:
+                if self._too_long_for_form(pack, f, ex.value, lang):
+                    # The same measure as a first answer: never hold what cannot print.
+                    turn.say(t("err_too_long_box", lang, max=filler.chain_capacity(pack, f)))
+                    return
                 self._hold(s, f, ex.value, ex.original, ex.warning, src, turn)
             else:
                 turn.say(t("yes_no_unclear", lang))

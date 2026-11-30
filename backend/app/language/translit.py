@@ -164,8 +164,23 @@ def _delete_schwas(units: list[_Unit]) -> None:
             u.vowel = None
 
 
+def plain_latin(text: str) -> str:
+    """Drop accents ("José" -> "Jose", "Zoë" -> "Zoe") and keep only what the
+    built-in PDF fonts can print (Windows-1252): no emoji, no other scripts."""
+    out = []
+    for ch in unicodedata.normalize("NFKD", text):
+        if unicodedata.combining(ch):
+            continue
+        try:
+            ch.encode("cp1252")
+            out.append(ch)
+        except UnicodeEncodeError:
+            out.append(" ")
+    return re.sub(r" +", " ", "".join(out)).strip()
+
+
 def to_latin_caps(text: str) -> str:
     """Transliterate each word; Latin text is upper-cased. Spaces are collapsed."""
     text = unicodedata.normalize("NFC", to_ascii_digits(text))
     words = [w for w in re.split(r"\s+", text.strip()) if w]
-    return " ".join(_word(w) for w in words).upper()
+    return plain_latin(" ".join(_word(w) for w in words)).upper()

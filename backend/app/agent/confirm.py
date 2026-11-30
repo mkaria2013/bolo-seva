@@ -31,15 +31,18 @@ def mask_value(field: FieldDef | None, value: FieldValue) -> FieldValue:
     return value
 
 
-_AADHAAR_LIKE = re.compile(r"(?<!\d)(?:\d[\s\-]?){11}\d(?!\d)")
-_PAN_LIKE = re.compile(r"\b[A-Za-z]{5}\s?\d{4}\s?[A-Za-z]\b")
+# Any separator a person or a read-back uses: "2345 1234 5679", "2345-1234-5679",
+# "2345.1234.5679", "2345, 1234, 5679", and digit by digit "A B C D E 1 2 3 4 F".
+_SEP = r"[\s\-.,]{0,3}"
+_AADHAAR_LIKE = re.compile(rf"(?<!\d)(?:\d{_SEP}){{11}}\d(?!\d)")
+_PAN_LIKE = re.compile(rf"(?<![A-Za-z0-9])(?:[A-Za-z]{_SEP}){{5}}(?:\d{_SEP}){{4}}[A-Za-z](?![A-Za-z0-9])")
 
 
 def mask_text(text: str) -> str:
     """Mask Aadhaar-like and PAN-like runs in free text (transcripts, logs)."""
     text = to_ascii_digits(text)
     text = _AADHAAR_LIKE.sub(lambda m: mask_aadhaar(re.sub(r"\D", "", m.group())), text)
-    return _PAN_LIKE.sub(lambda m: mask_pan(re.sub(r"\s", "", m.group()).upper()), text)
+    return _PAN_LIKE.sub(lambda m: mask_pan(re.sub(r"[^A-Za-z0-9]", "", m.group()).upper()), text)
 
 
 def spoken_value(field: FieldDef, value: FieldValue, lang: Language) -> str:

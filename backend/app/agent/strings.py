@@ -191,6 +191,11 @@ S: dict[str, dict[str, str]] = {
         "hi": "पिन कोड में ६ अंक होते हैं।",
         "en": "A PIN code has 6 digits.",
     },
+    "err_account_no": {
+        "gu": "ખાતા નંબરમાં ૯ થી ૧૮ અંક હોય છે. એક એક અંક બોલો.",
+        "hi": "खाता नंबर में ९ से १८ अंक होते हैं। एक एक अंक बोलें।",
+        "en": "An account number has 9 to 18 digits. Say them one by one.",
+    },
     "err_pincode_format": {
         "gu": "પિન કોડ ૦ થી શરૂ થતો નથી.",
         "hi": "पिन कोड ० से शुरू नहीं होता।",

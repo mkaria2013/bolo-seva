@@ -15,7 +15,7 @@ import logging
 from dataclasses import dataclass, field as dataclass_field
 from typing import Literal, Mapping, Sequence
 
-from app.forms import filler
+from app.forms import filler, fonts
 from app.forms.models import (
     CheckboxGroupPlacement,
     CombPlacement,
@@ -152,32 +152,37 @@ def _check_value(
 def _check_fit(report: Report, fld: FieldDef, text: str) -> None:
     """Task A3.2. Measure with the real font. A box that overflows is a reject."""
     placement = fld.placement
+    if not fonts.can_draw(text):
+        # The same test the filler makes: say it now, not at the download.
+        report.add(
+            "bad_value",
+            "blocker",
+            f"{fld.label.en} has letters this form's font cannot print. Ask for it in English letters.",
+            fld.id,
+        )
+        return
     room = filler.capacity(fld)
+    # The values here are already shared across continuation lines (filler.apply_wrap).
+    # A value that still does not fit its box did not fit the lines together either:
+    # it would print off the page, so it is always a blocker.
+    more = " even across its continuation lines" if fld.render.wrap_to else ""
     if room is not None and len(text) > room:
-        if fld.render.wrap_to:
-            report.add(
-                "overflow",
-                "warning",
-                f"{fld.label.en} is long. It continues in the next box.",
-                fld.id,
-            )
-        else:
-            report.add(
-                "overflow",
-                "blocker",
-                f"{fld.label.en} needs {len(text)} characters and the box holds {room}. "
-                f"Ask for a shorter form of it.",
-                fld.id,
-            )
+        report.add(
+            "overflow",
+            "blocker",
+            f"{fld.label.en} needs {len(text)} characters and the box holds {room}{more}. "
+            f"Ask for a shorter form of it.",
+            fld.id,
+        )
         return
     if isinstance(placement, LinePlacement):
         width = filler.text_width(text, fld)
-        if width > placement.width and not fld.render.wrap_to:
+        if width > placement.width:
             report.add(
                 "overflow",
                 "blocker",
                 f"{fld.label.en} is {width:.0f} points wide and the box is "
-                f"{placement.width:.0f} points. Ask for a shorter form of it.",
+                f"{placement.width:.0f} points{more}. Ask for a shorter form of it.",
                 fld.id,
             )
 

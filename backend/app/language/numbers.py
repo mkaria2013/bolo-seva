@@ -39,6 +39,10 @@ WORD_VALUES: dict[str, int] = {
     fold(k): v for table in (GU_NUMBERS, HI_NUMBERS, EN_NUMBERS) for k, v in table.items()
 }
 _MULT = {fold(k): v for k, v in MULTIPLIERS.items()}
+# "50k", "50 K": thousands, as people type them. Without this "50k" was read as 50.
+_MULT.setdefault("k", 1000)
+# A minus sign or word: an amount on a bank form is never negative, so refuse it.
+_NEGATIVE = re.compile(r"(?:^|[\s(])[-−–]\s*\d|(?<![a-z])(?:minus|માઇનસ|माइनस)", re.IGNORECASE)
 _HUNDRED = {fold(k) for k in HUNDRED_WORDS}
 _FRAC_VALUE = {fold(k): Fraction(*v) for k, v in FRACTION_VALUES.items()}
 _FRAC_MOD = {
@@ -82,6 +86,8 @@ def _prepare(text: str) -> list[str]:
 
 
 def parse_amount(text: str) -> int | None:
+    if _NEGATIVE.search(text):
+        return None
     total = Fraction(0)
     current: Fraction | None = None  # the part below the next multiplier
     pending_mod: tuple[Fraction, Fraction | None] | None = None

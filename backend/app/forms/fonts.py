@@ -147,10 +147,33 @@ def font_for(text: str, *, bold: bool = False, mono: bool = False) -> str:
     return SANS_BOLD if bold else SANS
 
 
-def can_draw(text: str) -> bool:
-    """True when a font exists for this text."""
-    script = script_of(text)
-    if script == "latin":
+def _builtin_can_draw(ch: str) -> bool:
+    """The built-in PDF fonts (Courier, Helvetica) cover Windows-1252 only."""
+    try:
+        ch.encode("cp1252")
         return True
-    support = ensure_fonts()
-    return support.gujarati if script == "gujarati" else support.devanagari
+    except UnicodeEncodeError:
+        return False
+
+
+def can_draw(text: str) -> bool:
+    """True when a font exists for every character of this text.
+
+    Gujarati and Devanagari need a registered font. Everything else must be in
+    the built-in fonts' character set: Bengali, emoji or "Ā" would print as
+    black boxes, so they count as not drawable and the caller refuses the value.
+    """
+    support = None
+    for ch in text:
+        code = ord(ch)
+        if _GUJARATI_RANGE[0] <= code <= _GUJARATI_RANGE[1]:
+            support = support or ensure_fonts()
+            if not support.gujarati:
+                return False
+        elif _DEVANAGARI_RANGE[0] <= code <= _DEVANAGARI_RANGE[1]:
+            support = support or ensure_fonts()
+            if not support.devanagari:
+                return False
+        elif not _builtin_can_draw(ch):
+            return False
+    return True
