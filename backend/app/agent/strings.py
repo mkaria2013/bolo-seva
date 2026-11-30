@@ -201,6 +201,31 @@ S: dict[str, dict[str, str]] = {
         "hi": "फ़ॉर्म में {label} के रूप में अभी वाला पता ही लिखा जाएगा: {value}। सही है?",
         "en": "The {label} will be the same as the current address: {value}. Is that right?",
     },
+    "product_area_ask": {
+        "gu": "ફોર્મ પહેલાં ખાતાની માહિતી. તમારી બેંક શાખા ક્યાં છે: મોટું શહેર, નાનું શહેર કે ગામ?",
+        "hi": "फ़ॉर्म से पहले खाते की जानकारी। आपकी बैंक शाखा कहाँ है: बड़ा शहर, छोटा शहर या गाँव?",
+        "en": "Before the form, about the account. Where is your branch: a city, a small town or a village?",
+    },
+    "product_area_balance": {
+        "gu": "તમારી શાખા માટે સરેરાશ બેલેન્સ ₹{amount} રાખવાનું.",
+        "hi": "आपकी शाखा के लिए औसत बैलेंस ₹{amount} रखना है।",
+        "en": "For your branch the average balance to keep is ₹{amount}.",
+    },
+    "product_decide_ask": {
+        "gu": "આ ખાતું ખોલવું છે? 'હા' કહો, અથવા બીજું ખાતું જોવા 'ના' કહો.",
+        "hi": "यह खाता खोलना है? 'हाँ' कहें, या दूसरा खाता देखने के लिए 'ना' कहें।",
+        "en": "Do you want to open this account? Say 'yes', or 'no' to see another.",
+    },
+    "product_go": {
+        "gu": "સરસ. હવે ફોર્મ ભરીએ.",
+        "hi": "बढ़िया। अब फ़ॉर्म भरते हैं।",
+        "en": "Good. Now let us fill the form.",
+    },
+    "product_other": {
+        "gu": "બરાબર. બીજું કયું કામ છે?",
+        "hi": "ठीक है। दूसरा कौन सा काम है?",
+        "en": "All right. Which other service do you need?",
+    },
     "spell_ask": {
         "gu": "માફ કરશો. આધાર કાર્ડમાં જેમ લખ્યું છે તેમ નામ એક એક અક્ષર બોલો, જેમ કે 'ઝેડ એ વી ઈ આર'. અથવા નીચે લખી દો.",
         "hi": "माफ़ कीजिए। आधार कार्ड में जैसा लिखा है, नाम एक एक अक्षर बोलें, जैसे 'ज़ेड ए वी ई आर'। या नीचे लिख दें।",

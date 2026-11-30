@@ -79,6 +79,11 @@ class SessionState(BaseModel):
     # A box filled by "same as": the box it was copied from. If that one changes,
     # the copy is cleared and asked again, so it can never go stale.
     copied_from: dict[str, str] = Field(default_factory=dict)
+    # Before filling a savings form: the account explained from the bank's own pages.
+    # None (not decided yet), "area" (asking where the branch is), "decide" (facts told,
+    # asking "open this account?"), "done" (or no facts for this service).
+    product_stage: str | None = None
+    area: str | None = None  # metro_urban, semi_urban, rural
     said: list[str] = Field(default_factory=list)  # "say:" keys already spoken
 
     last_agent_text: str | None = None

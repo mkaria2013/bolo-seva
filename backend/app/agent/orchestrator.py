@@ -49,6 +49,8 @@ from app.agent.state_machine import Step, next_step
 from app.agent.strings import has, loc, t
 from app.agent.yesno import YesNo, is_yes_or_no_word, read_yes_no
 from app.language.spelling import letter_by_letter, spell
+from app.language.digits import localize_digits
+from app.language.numbers import format_inr
 from app.agent.assist import Assist
 from app.agent.extract import extract
 from app.db.models import AuditEvent, Awaiting, PendingValue, SessionState
@@ -131,6 +133,21 @@ def _says_same(text: str) -> bool:
     if not toks or len(toks) > 6:
         return False
     return any(phrase_in(p, toks) for p in _SAME_WORDS) or read_yes_no(text) is YesNo.YES
+
+
+# ---- where the branch is: the bank's minimum balance depends on it ---------------
+AREAS = ("metro_urban", "semi_urban", "rural")
+AREA_LABELS = {
+    "metro_urban": LocalizedText(en="City or metro", gu="મોટું શહેર", hi="बड़ा शहर"),
+    "semi_urban": LocalizedText(en="Small town", gu="નાનું શહેર", hi="छोटा शहर"),
+    "rural": LocalizedText(en="Village", gu="ગામ", hi="गाँव"),
+}
+AREA_SYNONYMS = {
+    "metro_urban": ["મેટ્રો", "શહેર", "મોટું શહેર", "અમદાવાદ", "સુરત", "વડોદરા", "રાજકોટ", "metro", "city", "urban", "महानगर", "शहर", "बड़ा शहर"],
+    "semi_urban": ["નાનું શહેર", "તાલુકો", "કસ્બો", "semi urban", "semi-urban", "small town", "town", "कस्बा", "छोटा शहर", "तहसील"],
+    "rural": ["ગામ", "ગામડું", "ગામડે", "village", "rural", "गाँव", "गांव", "देहात"],
+}
+_KNOW_NOT = {w for p in ["ખબર", "पता", "know", "sure"] for w in tokens(p)}
 
 
 def _bank_hits(text: str, names: Mapping[str, LocalizedText]) -> set[str]:
@@ -253,6 +270,7 @@ class ConversationEngine:
             language_locked=s.language_locked,
             bank_code=s.bank_code,
             spelling_field=s.spelling_for if s.awaiting is Awaiting.SPELLING else None,
+            product_stage=s.product_stage if s.product_stage in ("area", "decide") else None,
             last_heard=s.last_heard.get(s.spelling_for or "") if s.awaiting is Awaiting.SPELLING else None,
             form_id=s.form_id,
             service_id=s.service_id,
@@ -434,6 +452,8 @@ class ConversationEngine:
                 s.form_id, s.service_id = choices[picked][0], choices[picked][1]
             else:
                 turn.say(t("not_understood", lang))
+        elif state is AgentState.EXPLAIN_PRODUCT:
+            self._product_answer(s, text, turn)
         elif state is AgentState.FILLING and pack is not None and step.field_id:
             self._fill(s, pack, step.field_id, text, src, turn)
         elif state is AgentState.SECTION_READ_BACK:
@@ -544,6 +564,88 @@ class ConversationEngine:
         turn.say(self._error_text(f, ex.error or "invalid", lang))
         if s.retries[field_id] >= OFFER_TYPING_AFTER:
             turn.say(t("offer_typing", lang))
+
+    # ---------------------------------------------------------- the account
+
+    def _product(self, s: SessionState):  # noqa: ANN202 - ProductPack | None
+        """The bank's facts for the chosen service: product id "<bank code>_<service id>"."""
+        pack = self._pack(s)
+        if pack is None or s.service_id is None:
+            return None
+        try:
+            from app.products import facts
+
+            found = facts.default_registry().get(f"{pack.source.bank.code.lower()}_{s.service_id}")
+        except Exception:  # facts are an extra; never a reason to fail a turn
+            return None
+        return found if found is not None and found.bank_code == pack.source.bank.code else None
+
+    def _start_product(self, s: SessionState) -> None:
+        """When the service is known: explain the account first, if the bank's facts exist."""
+        if s.product_stage is not None or s.service_id is None:
+            return
+        product = self._product(s)
+        if product is None:
+            s.product_stage = "done"
+            return
+        mb = product.fact("minimum_balance")
+        tiers = {mb.value.get(k) for k in AREAS} if mb is not None and mb.value else set()
+        s.product_stage = "area" if len(tiers - {None}) > 1 else "decide"
+
+    def _product_answer(self, s: SessionState, text: str, turn: _Turn) -> None:
+        lang = s.language
+        if s.product_stage == "area":
+            area = match_enum(text, AREA_LABELS, AREA_SYNONYMS)
+            if area is None and not (_KNOW_NOT & set(tokens(text))):
+                turn.say(t("not_understood", lang))
+                return
+            s.area = area  # None: "ખબર નથી", so every area's amount is said
+            s.product_stage = "decide"
+            return
+        yn = read_yes_no(text)
+        if yn is YesNo.YES:
+            s.product_stage = "done"
+            self._audit(s, "account_chosen", detail={"service": s.service_id or ""})
+            # No extra line: the reply goes on with "the form is ready, N boxes" and the first question.
+        elif yn is YesNo.NO:
+            # Another account: back to the bank's services; nothing was filled yet.
+            pack = self._pack(s)
+            s.bank_code = pack.source.bank.code if pack else s.bank_code
+            s.form_id = s.service_id = None
+            s.product_stage = None
+            s.area = None
+            # Nothing was asked yet; only that form's automatic values (country code 91) are here.
+            s.values.clear()
+            s.originals.clear()
+            turn.say(t("product_other", lang))
+        else:
+            turn.say(t("yes_no_unclear", lang))
+
+    def _product_text(self, s: SessionState, lang: Language) -> str:
+        product = self._product(s)
+        if product is None:  # facts vanished: go on to the form
+            s.product_stage = "done"
+            return t("product_go", lang)
+        if s.product_stage == "area":
+            return t("product_area_ask", lang)
+        code = lang.value.split("-")[0]
+        parts = [loc(product.name, lang) + "."]
+        for key in ("eligibility", "interest_rate", "minimum_balance", "debit_card", "cheque_book", "limits", "documents", "other_accounts"):
+            fact = product.fact(key)
+            if fact is None:
+                continue
+            if key == "minimum_balance" and s.area and fact.value and fact.value.get(s.area):
+                amount = localize_digits(format_inr(int(fact.value[s.area])), lang)
+                parts.append(t("product_area_balance", lang, amount=amount))
+                waived = (fact.value.get("waived_say") or {}).get(code)
+                if waived:
+                    parts.append(waived)
+                continue
+            parts.append(getattr(fact.say, code, None) or fact.say.en)
+        as_of = loc(product.disclaimer, lang).replace("{as_of}", localize_digits(product.as_of.strftime("%d/%m/%Y"), lang))
+        parts.append(as_of)
+        parts.append(t("product_decide_ask", lang))
+        return " ".join(parts)
 
     def _hold_same(self, s: SessionState, pack: FormPack, f: FieldDef, src: InputSource, turn: _Turn) -> None:
         """ "એ જ": the block takes the current address's values, read back for a yes."""
@@ -669,6 +771,7 @@ class ConversationEngine:
     # --------------------------------------------------------------- the reply
 
     def _finish(self, s: SessionState, turn: _Turn) -> TurnResponse:
+        self._start_product(s)
         if s.form_id is None and len(self.packs.packs) == 1:
             s.form_id = next(iter(self.packs.packs))
         if s.form_id is None and s.bank_code is None and len(self._banks()) == 1:
@@ -738,6 +841,8 @@ class ConversationEngine:
         if state is AgentState.SERVICE_PICK and (choices := self._service_choices(s)):
             names = ", ".join(loc(label, lang) for _, _, label in choices.values())
             return t("service_pick_ask", lang, options=names)
+        if state is AgentState.EXPLAIN_PRODUCT:
+            return self._product_text(s, lang)
         if state is AgentState.FILLING and pack is not None and step.field_id:
             f = pack.fieldmap.get(step.field_id)
             assert f is not None

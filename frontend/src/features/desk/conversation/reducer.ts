@@ -57,6 +57,8 @@ export interface ConversationState {
   bankCode: string | null;
   /** Live: the name box being spelled after two "no"s, and the spelling the agent last read back. */
   spelling: string | null;
+  /** Live: the account explanation before filling ("area" or "decide"). */
+  productStage: string | null;
   lastHeard: string | null;
   formId: string | null;
   serviceId: string | null;
@@ -100,6 +102,7 @@ export const initialState: ConversationState = {
   language: null,
   bankCode: null,
   spelling: null,
+  productStage: null,
   lastHeard: null,
   formId: null,
   serviceId: null,

@@ -1,0 +1,165 @@
+{
+  "product_id": "barb_savings_regular",
+  "bank_code": "BARB",
+  "name": {
+    "gu": "bob એડવાન્ટેજ બચત ખાતું",
+    "hi": "bob एडवांटेज बचत खाता",
+    "en": "bob Advantage Saving Account"
+  },
+  "as_of": "2026-11-30",
+  "official_pages": [
+    "https://bankofbaroda.bank.in/accounts/saving-accounts/bob-advantage-saving-account",
+    "https://bankofbaroda.bank.in/interest-rate-and-service-charges/service-charges",
+    "https://bankofbaroda.bank.in/interest-rate-and-service-charges/deposits-interest-rates/savings-bank-deposits",
+    "https://bankofbaroda.bank.in/personal-banking/accounts/saving-accounts"
+  ],
+  "verified": false,
+  "facts": [
+    {
+      "key": "eligibility",
+      "value": {
+        "who": "all resident individuals; minors above 10 who can read and write"
+      },
+      "say": {
+        "gu": "આ બેંક ઓફ બરોડાનું સામાન્ય બચત ખાતું છે, ભારતમાં રહેતી દરેક વ્યક્તિ માટે.",
+        "hi": "यह बैंक ऑफ़ बड़ौदा का सामान्य बचत खाता है, भारत में रहने वाले हर व्यक्ति के लिए।",
+        "en": "This is Bank of Baroda's standard savings account, for every resident individual."
+      },
+      "source_url": "https://bankofbaroda.bank.in/accounts/saving-accounts/bob-advantage-saving-account",
+      "as_of": "2026-11-30",
+      "confidence": "official_page",
+      "verified": false
+    },
+    {
+      "key": "interest_rate",
+      "value": {
+        "rate_pa": 2.5,
+        "effective_from": "2025-08-22",
+        "up_to_inr": 100000000,
+        "credited": "quarterly"
+      },
+      "say": {
+        "gu": "વ્યાજ વર્ષે ૨.૫૦ ટકા છે (૨૨ ઓગસ્ટ ૨૦૨૫ થી), દર ત્રણ મહિને ખાતામાં જમા થાય છે.",
+        "hi": "ब्याज साल का २.५० प्रतिशत है (२२ अगस्त २०२५ से), हर तीन महीने में खाते में जमा होता है।",
+        "en": "Interest is 2.50% a year (from 22 August 2025), credited every three months."
+      },
+      "source_url": "https://bankofbaroda.bank.in/interest-rate-and-service-charges/deposits-interest-rates/savings-bank-deposits",
+      "as_of": "2026-11-30",
+      "confidence": "official_page",
+      "verified": false
+    },
+    {
+      "key": "minimum_balance",
+      "value": {
+        "metro_urban": 2000,
+        "semi_urban": 1000,
+        "rural": 500,
+        "with_cheque_book": true,
+        "non_maintenance_charge": 0,
+        "charge_waived_from": "2025-07-01",
+        "note": "the product page calls it a monthly average (MAB) in its table and a quarterly average (QAB) in its FAQ",
+        "waived_say": {
+          "gu": "ન રાખો તો ૧ જુલાઈ ૨૦૨૫ થી કોઈ ચાર્જ નથી.",
+          "hi": "न रखें तो १ जुलाई २०२५ से कोई शुल्क नहीं।",
+          "en": "Since 1 July 2025 there is no charge if you do not keep it."
+        }
+      },
+      "say": {
+        "gu": "સરેરાશ બેલેન્સ: મોટા શહેરમાં ₹૨,૦૦૦, નાના શહેરમાં ₹૧,૦૦૦, ગામમાં ₹૫૦૦. ન રાખો તો ૧ જુલાઈ ૨૦૨૫ થી કોઈ ચાર્જ નથી.",
+        "hi": "औसत बैलेंस: बड़े शहर में ₹२,०००, छोटे शहर में ₹१,०००, गाँव में ₹५००। न रखें तो १ जुलाई २०२५ से कोई शुल्क नहीं।",
+        "en": "Average balance: ₹2,000 in a metro or city, ₹1,000 in a small town, ₹500 in a village. Since 1 July 2025 there is no charge if you do not keep it."
+      },
+      "source_url": "https://bankofbaroda.bank.in/accounts/saving-accounts/bob-advantage-saving-account",
+      "as_of": "2026-11-30",
+      "confidence": "official_page",
+      "verified": false
+    },
+    {
+      "key": "debit_card",
+      "value": {
+        "variant": "RuPay / Visa / Mastercard Classic",
+        "first_year": "free",
+        "annual_fee_inr": 200,
+        "issuance_fee_inr": 100,
+        "gst": "18% extra"
+      },
+      "say": {
+        "gu": "ડેબિટ કાર્ડ (ક્લાસિક): પહેલું વર્ષ મફત, પછી વર્ષે ₹૨૦૦; કાર્ડ આપવાનો ₹૧૦૦; GST અલગ.",
+        "hi": "डेबिट कार्ड (क्लासिक): पहला साल मुफ़्त, फिर साल का ₹२००; कार्ड जारी करने का ₹१००; GST अलग।",
+        "en": "Debit card (Classic): first year free, then ₹200 a year; ₹100 to issue it; GST extra."
+      },
+      "source_url": "https://bankofbaroda.bank.in/interest-rate-and-service-charges/service-charges",
+      "as_of": "2026-11-30",
+      "confidence": "official_page",
+      "verified": false
+    },
+    {
+      "key": "cheque_book",
+      "value": {
+        "free_leaves_per_year": 30,
+        "after_that_inr_per_leaf": 4,
+        "applies_to": "metro and urban branches"
+      },
+      "say": {
+        "gu": "ચેકબુક: મોટા શહેરની શાખામાં વર્ષે ૩૦ પાના મફત, પછી પાને ₹૪.",
+        "hi": "चेकबुक: बड़े शहर की शाखा में साल में ३० पन्ने मुफ़्त, फिर ₹४ प्रति पन्ना।",
+        "en": "Cheque book: 30 leaves free a year at metro and city branches, then ₹4 a leaf."
+      },
+      "source_url": "https://bankofbaroda.bank.in/interest-rate-and-service-charges/service-charges",
+      "as_of": "2026-11-30",
+      "confidence": "official_page",
+      "verified": false
+    },
+    {
+      "key": "documents",
+      "value": {
+        "pan_or_form_60": true,
+        "ovd": [
+          "Passport",
+          "Driving licence with photo",
+          "Proof of possession of Aadhaar",
+          "Voter ID",
+          "NREGA job card",
+          "NPR letter"
+        ]
+      },
+      "say": {
+        "gu": "સાથે લાવો: PAN કાર્ડ (ન હોય તો ફોર્મ 60), અને આધાર, પાસપોર્ટ, ચૂંટણી કાર્ડ કે ફોટાવાળું ડ્રાઇવિંગ લાઇસન્સમાંથી એક.",
+        "hi": "साथ लाएँ: PAN कार्ड (न हो तो फ़ॉर्म 60), और आधार, पासपोर्ट, वोटर कार्ड या फ़ोटो वाले ड्राइविंग लाइसेंस में से एक।",
+        "en": "Bring: your PAN card (or Form 60), and one of Aadhaar, passport, voter ID or a driving licence with photo."
+      },
+      "source_url": "https://bankofbaroda.bank.in/accounts/saving-accounts/bob-advantage-saving-account",
+      "as_of": "2026-11-30",
+      "confidence": "official_page",
+      "verified": false
+    },
+    {
+      "key": "other_accounts",
+      "value": {
+        "accounts": [
+          "bob LITE (zero balance)",
+          "bob BRO (students 16-25)",
+          "bob Senior Citizen Vishesh Samman (60+)",
+          "bob Mahila Shakti (women)",
+          "bob Champ (minors)"
+        ]
+      },
+      "say": {
+        "gu": "બીજાં ખાતાં પણ છે: bob LITE (ઝીરો બેલેન્સ), bob BRO (૧૬ થી ૨૫ વર્ષના વિદ્યાર્થી), વરિષ્ઠ નાગરિક (૬૦+), મહિલા શક્તિ, અને બાળકો માટે bob Champ. તે માટે શાખામાં પૂછો.",
+        "hi": "दूसरे खाते भी हैं: bob LITE (ज़ीरो बैलेंस), bob BRO (१६ से २५ साल के छात्र), वरिष्ठ नागरिक (६०+), महिला शक्ति, और बच्चों के लिए bob Champ। उनके लिए शाखा में पूछें।",
+        "en": "There are other accounts too: bob LITE (zero balance), bob BRO (students 16 to 25), Senior Citizen (60+), Mahila Shakti, and bob Champ for children. Ask the branch about them."
+      },
+      "source_url": "https://bankofbaroda.bank.in/personal-banking/accounts/saving-accounts",
+      "as_of": "2026-11-30",
+      "confidence": "official_page",
+      "verified": false
+    }
+  ],
+  "absent": [],
+  "alternatives": [],
+  "disclaimer": {
+    "gu": "આ માહિતી બેંક ઓફ બરોડાની વેબસાઇટ પરથી {as_of} ની છે અને બેંક બદલી શકે છે. શાખામાં ખાતરી કરી લેવી.",
+    "hi": "यह जानकारी बैंक ऑफ़ बड़ौदा की वेबसाइट से {as_of} की है और बैंक इसे बदल सकता है। शाखा में पुष्टि कर लें।",
+    "en": "This is from Bank of Baroda's website as of {as_of}, and the bank may change it. Confirm at the branch."
+  }
+}

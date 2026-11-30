@@ -261,7 +261,7 @@ def test_a_too_long_answer_is_never_cut_silently(bob_pack):
 
 def _bob_session(engine, address):
     sid = engine.create_session(None, None, None).session_id
-    for text in ["હા", "બરોડા", "બચત ખાતું, એક ધારક", "રમેશ", "હા", "પટેલ", "હા", "મહેશ", "હા", "પટેલ", "હા",
+    for text in ["હા", "બરોડા", "બચત ખાતું, એક ધારક", "મોટું શહેર", "હા", "રમેશ", "હા", "પટેલ", "હા", "મહેશ", "હા", "પટેલ", "હા",
                  "17 એપ્રિલ 1991", "હા", "પુરુષ", "હા", "પરિણીત", "હા", "9876543210", "હા"]:
         engine.run_turn(sid, text, None, "typed")
     return sid, engine.run_turn(sid, address, None, "typed")
@@ -291,7 +291,7 @@ def test_a_long_address_is_accepted_and_the_pdf_renders(tmp_path):
             if j["state"] == "RENDER_PDF":
                 break
             cur = j.get("current_field")
-            text = answers[cur] if (j["state"] == "FILLING" and not j["needs_confirm"] and cur in answers) else ("હા, ફોર્મ બનાવો" if j["state"] == "FINAL_CONFIRM" else "હા")
+            text = answers[cur] if (j["state"] == "FILLING" and not j["needs_confirm"] and cur in answers) else ("હા, ફોર્મ બનાવો" if j["state"] == "FINAL_CONFIRM" else "મોટું શહેર" if j["state"] == "EXPLAIN_PRODUCT" and "શાખા ક્યાં" in j["agent_text"] else "હા")
             j = c.post(f"/api/sessions/{sid}/turn", json={"text": text, "source": "typed"}).json()
         assert j["state"] == "RENDER_PDF"
         assert c.get(f"/api/sessions/{sid}/render/preflight").json()["ok"] is True
@@ -353,7 +353,8 @@ def test_the_service_answer_picks_the_form(two_banks, service, form_id, service_
         reply = two_banks.run_turn(sid, text, None, "typed")
     st = two_banks.get(sid)
     assert (st.form_id, st.service_id) == (form_id, service_id)
-    assert reply.state is AgentState.FILLING
+    # A savings account is explained first, from the bank's own pages; the others start filling.
+    assert reply.state is (AgentState.EXPLAIN_PRODUCT if service_id == "savings_regular" else AgentState.FILLING)
     assert two_banks.view(sid).bank_code == "BARB"
 
 
@@ -373,5 +374,8 @@ def test_a_bank_of_baroda_cover_sheet_never_shows_sbi_facts():
     from app.api.pdf import _product_lines
     from app.forms.models import Language
 
-    assert _product_lines("BARB", "savings_regular", Language.GU) == []  # SBI has this service id, BoB has no pack
+    bob = _product_lines("BARB", "savings_regular", Language.GU)
+    sbi = _product_lines("SBIN", "savings_regular", Language.GU)
+    assert bob and bob != sbi  # Bank of Baroda's own facts (bob Advantage), never SBI's
+    assert any("₹૨,૦૦૦" in line for line in bob)  # its metro minimum balance, from its own page
     assert _product_lines("SBIN", "savings_regular", Language.GU)  # SBI's own form still gets its facts

@@ -37,6 +37,8 @@ def next_step(session: SessionState, plan: Plan | None) -> Step:
         return Step(AgentState.BANK_PICK)
     if session.service_id is None or plan is None:
         return Step(AgentState.SERVICE_PICK)
+    if session.product_stage in ("area", "decide"):
+        return Step(AgentState.EXPLAIN_PRODUCT)
     if session.pending is not None:
         return Step(AgentState.FILLING, session.pending.field_id)
     field_id = plan.next_empty(session.values)

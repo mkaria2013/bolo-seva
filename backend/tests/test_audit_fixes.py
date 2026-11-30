@@ -44,7 +44,7 @@ def _talk(engine, texts):
     return sid, reply
 
 
-TO_ADDRESS = ["હા", "બરોડા", "બચત ખાતું, એક ધારક", "રમેશ", "હા", "પટેલ", "હા", "મહેશ", "હા", "પટેલ", "હા",
+TO_ADDRESS = ["હા", "બરોડા", "બચત ખાતું, એક ધારક", "મોટું શહેર", "હા", "રમેશ", "હા", "પટેલ", "હા", "મહેશ", "હા", "પટેલ", "હા",
               "17/04/1991", "હા", "સ્ત્રી", "હા", "પરિણીત", "હા", "9876543210", "હા"]
 
 
@@ -127,7 +127,7 @@ def test_no_with_the_right_value_uses_it():
 
 def test_a_child_on_the_regular_account_gets_the_minors_plan():
     e = _engine()
-    sid, r = _talk(e, TO_ADDRESS[:11] + ["17/04/2015", "હા"])
+    sid, r = _talk(e, TO_ADDRESS[:13] + ["17/04/2015", "હા"])
     assert r.current_field in {"mother_first_name", "gender"}
     st = e.get(sid)
     from app.agent.planner import plan
@@ -218,7 +218,7 @@ def test_gender_is_asked_and_ticked_on_both_bank_of_baroda_forms():
                 cur = j.get("current_field")
                 asked.add(cur)
                 text = answers[cur] if (j["state"] == "FILLING" and not j["needs_confirm"] and cur in answers) else (
-                    "હા, ફોર્મ બનાવો" if j["state"] == "FINAL_CONFIRM" else "હા")
+                    "હા, ફોર્મ બનાવો" if j["state"] == "FINAL_CONFIRM" else "મોટું શહેર" if j["state"] == "EXPLAIN_PRODUCT" and "શાખા ક્યાં" in j["agent_text"] else "હા")
                 j = c.post(f"/api/sessions/{sid}/turn", json={"text": text, "source": "typed"}).json()
             assert "gender" in asked and j["state"] == "RENDER_PDF"
             pdf = c.post(f"/api/sessions/{sid}/render", json={}).content
@@ -315,7 +315,7 @@ def test_occupation_income_and_mobile_print_in_their_cells():
                 break
             cur = j.get("current_field")
             text = answers[cur] if (j["state"] == "FILLING" and not j["needs_confirm"] and cur in answers) else (
-                "હા, ફોર્મ બનાવો" if j["state"] == "FINAL_CONFIRM" else "હા")
+                "હા, ફોર્મ બનાવો" if j["state"] == "FINAL_CONFIRM" else "મોટું શહેર" if j["state"] == "EXPLAIN_PRODUCT" and "શાખા ક્યાં" in j["agent_text"] else "હા")
             j = c.post(f"/api/sessions/{sid}/turn", json={"text": text, "source": "typed"}).json()
         pdf = c.post(f"/api/sessions/{sid}/render", json={}).content
     with pdfplumber.open(io.BytesIO(pdf)) as d:
@@ -531,7 +531,7 @@ def test_a_bank_name_box_takes_a_bank_name():
 
 # ---- a name heard wrong twice: spell it -------------------------------------------
 
-TO_NAME = ["હા", "બરોડા", "બચત ખાતું, એક ધારક"]
+TO_NAME = ["હા", "બરોડા", "બચત ખાતું, એક ધારક", "મોટું શહેર", "હા"]
 
 
 @pytest.mark.parametrize(
@@ -594,6 +594,9 @@ def _addr_session(extra):
     for _ in range(80):
         if r.state is AgentState.FINAL_CONFIRM:
             break
+        if r.state is AgentState.EXPLAIN_PRODUCT:
+            r = e.run_turn(sid, "મોટું શહેર" if "શાખા ક્યાં" in r.agent_text else "હા", None, "typed")
+            continue
         r = e.run_turn(sid, "હા" if r.needs_confirm else answers[r.current_field], None, "typed")
     return e, sid, r
 
@@ -637,3 +640,41 @@ def test_the_three_address_blocks_print_in_their_measured_cells():
     for (top, _), (lo, hi) in zip(pins, [(339.4, 358.3), (469.3, 488.4), (599.4, 618.4)]):
         assert lo <= top <= hi
     assert all(w["x0"] >= 227.6 for w in words if w["text"] in ("388001", "390001", "INDIA"))
+
+
+# ---- the account explained before filling (Bank of Baroda's own pages) -----------
+
+
+@pytest.mark.parametrize(("area", "amount"), [("મોટું શહેર", "₹૨,૦૦૦"), ("નાનું શહેર", "₹૧,૦૦૦"), ("ગામ", "₹૫૦૦")])
+def test_the_savings_account_is_explained_for_the_customers_area(area, amount):
+    e = _engine()
+    sid, r = _talk(e, ["હા", "બરોડા", "બચત ખાતું, એક ધારક"])
+    assert r.state is AgentState.EXPLAIN_PRODUCT and "શાખા ક્યાં" in r.agent_text
+    r = e.run_turn(sid, area, None, "typed")
+    assert amount in r.agent_text and "૧ જુલાઈ ૨૦૨૫" in r.agent_text  # the waiver of the charge
+    assert "૨.૫૦" in r.agent_text and "bob એડવાન્ટેજ" in r.agent_text
+    r = e.run_turn(sid, "હા", None, "typed")
+    assert r.state is AgentState.FILLING and r.current_field == "applicant_first_name"
+
+
+def test_the_minors_account_has_no_area_question_and_no_minimum_balance():
+    e = _engine()
+    sid, r = _talk(e, ["હા", "બરોડા", "સગીર માટે બચત ખાતું"])
+    assert r.state is AgentState.EXPLAIN_PRODUCT and "ચેમ્પ" in r.agent_text and "શાખા ક્યાં" not in r.agent_text
+
+
+def test_no_to_the_account_goes_back_to_the_services():
+    e = _engine()
+    sid, r = _talk(e, ["હા", "બરોડા", "બચત ખાતું, એક ધારક", "ગામ", "ના"])
+    assert r.state is AgentState.SERVICE_PICK
+    st = e.get(sid)
+    assert st.bank_code == "BARB" and st.form_id is None and not st.values
+
+
+def test_a_service_without_bank_facts_goes_straight_to_the_form():
+    e = _engine()
+    for service in ("NEFT", "CKYC"):
+        sid, r = _talk(e, ["હા", "બરોડા", service])
+        assert r.state is AgentState.FILLING
+    sid, r = _talk(e, ["હા", "ડેમો બેંક"])
+    assert r.state is AgentState.FILLING

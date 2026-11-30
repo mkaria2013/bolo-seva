@@ -267,7 +267,7 @@ export const en = {
     },
     status: { ok: "Filled", now: "Now", todo: "To do", skip: "Not needed", cond: "Only if under 18", sign: "Customer signs", confirm: "Needs customer's yes" },
     pageOf: "Page {n} of {total}",
-    liveFlow: ["Greeting", "Bank", "Service", "Filling", "Read back", "Final yes", "Done"],
+    liveFlow: ["Greeting", "Bank", "Service", "About the account", "Filling", "Read back", "Final yes", "Done"],
     flow: ["Greeting", "Service", "Fetch form", "What's needed", "Product facts", "Filling", "Final yes", "Done"],
     facts: {
       title: "Explain to the customer",

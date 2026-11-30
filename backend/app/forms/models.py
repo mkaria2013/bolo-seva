@@ -572,6 +572,7 @@ class SessionView(Contract):
     bank_code: str | None = None
     # Spelling mode (additive): the box being spelled, and the last spelling the
     # agent read back for it, so the screen can offer it for a one-letter fix.
+    product_stage: str | None = None  # "area" / "decide" while the account is explained (additive)
     spelling_field: str | None = None
     last_heard: str | None = None
     form_id: str | None

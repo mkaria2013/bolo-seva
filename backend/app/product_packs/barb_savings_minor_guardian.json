@@ -1,0 +1,112 @@
+{
+  "product_id": "barb_savings_minor_guardian",
+  "bank_code": "BARB",
+  "name": {
+    "gu": "bob ચેમ્પ ખાતું (બાળકો માટે)",
+    "hi": "bob चैंप खाता (बच्चों के लिए)",
+    "en": "bob Champ Account (for minors)"
+  },
+  "as_of": "2026-11-30",
+  "official_pages": [
+    "https://bankofbaroda.bank.in/accounts/saving-accounts/baroda-champ-account",
+    "https://bankofbaroda.bank.in/interest-rate-and-service-charges/deposits-interest-rates/savings-bank-deposits"
+  ],
+  "verified": false,
+  "facts": [
+    {
+      "key": "eligibility",
+      "value": {
+        "age_from": 0,
+        "age_to": 18,
+        "self_operated_from_age": 10,
+        "or_jointly_with": "a parent or guardian"
+      },
+      "say": {
+        "gu": "આ ૧૮ વર્ષથી નાના બાળક માટેનું ખાતું છે. ૧૦ વર્ષથી મોટું બાળક જાતે ચલાવી શકે, નહીં તો માતા-પિતા કે વાલી સાથે.",
+        "hi": "यह १८ साल से छोटे बच्चे का खाता है। १० साल से बड़ा बच्चा खुद चला सकता है, वरना माता-पिता या अभिभावक के साथ।",
+        "en": "This is an account for a child under 18. A child above 10 may run it alone; otherwise with a parent or guardian."
+      },
+      "source_url": "https://bankofbaroda.bank.in/accounts/saving-accounts/baroda-champ-account",
+      "as_of": "2026-11-30",
+      "confidence": "official_page",
+      "verified": false
+    },
+    {
+      "key": "interest_rate",
+      "value": {
+        "rate_pa": 2.5,
+        "effective_from": "2025-08-22",
+        "up_to_inr": 100000000,
+        "credited": "quarterly"
+      },
+      "say": {
+        "gu": "વ્યાજ વર્ષે ૨.૫૦ ટકા છે (૨૨ ઓગસ્ટ ૨૦૨૫ થી), દર ત્રણ મહિને ખાતામાં જમા થાય છે.",
+        "hi": "ब्याज साल का २.५० प्रतिशत है (२२ अगस्त २०२५ से), हर तीन महीने में खाते में जमा होता है।",
+        "en": "Interest is 2.50% a year (from 22 August 2025), credited every three months."
+      },
+      "source_url": "https://bankofbaroda.bank.in/interest-rate-and-service-charges/deposits-interest-rates/savings-bank-deposits",
+      "as_of": "2026-11-30",
+      "confidence": "official_page",
+      "verified": false
+    },
+    {
+      "key": "minimum_balance",
+      "value": {
+        "metro_urban": 0,
+        "semi_urban": 0,
+        "rural": 0,
+        "non_maintenance_charge": 0
+      },
+      "say": {
+        "gu": "કોઈ ઓછામાં ઓછું બેલેન્સ રાખવાની જરૂર નથી.",
+        "hi": "कोई न्यूनतम बैलेंस रखना ज़रूरी नहीं।",
+        "en": "There is no minimum balance."
+      },
+      "source_url": "https://bankofbaroda.bank.in/accounts/saving-accounts/baroda-champ-account",
+      "as_of": "2026-11-30",
+      "confidence": "official_page",
+      "verified": false
+    },
+    {
+      "key": "debit_card",
+      "value": {
+        "variant": "bob Champ RuPay or RuPay Classic",
+        "issuance": "free",
+        "min_age": 10
+      },
+      "say": {
+        "gu": "૧૦ વર્ષથી મોટા બાળકને RuPay ડેબિટ કાર્ડ મળે, કાર્ડ આપવાનો કોઈ ચાર્જ નથી.",
+        "hi": "१० साल से बड़े बच्चे को RuPay डेबिट कार्ड मिलता है, कार्ड जारी करने का कोई शुल्क नहीं।",
+        "en": "A child above 10 gets a RuPay debit card; issuing it is free."
+      },
+      "source_url": "https://bankofbaroda.bank.in/accounts/saving-accounts/baroda-champ-account",
+      "as_of": "2026-11-30",
+      "confidence": "official_page",
+      "verified": false
+    },
+    {
+      "key": "limits",
+      "value": {
+        "per_day_inr": 5000,
+        "atm_and_pos_per_day_inr": 3000,
+        "max_balance_inr_age_10_to_14": 100000
+      },
+      "say": {
+        "gu": "રોજ વધુમાં વધુ ₹૫,૦૦૦ (ATM અને દુકાને મળીને ₹૩,૦૦૦). ૧૦ થી ૧૪ વર્ષના બાળકના ખાતામાં વધુમાં વધુ ₹૧ લાખ.",
+        "hi": "रोज़ ज़्यादा से ज़्यादा ₹५,००० (ATM और दुकान मिलाकर ₹३,०००)। १० से १४ साल के बच्चे के खाते में ज़्यादा से ज़्यादा ₹१ लाख।",
+        "en": "At most ₹5,000 a day (₹3,000 from ATM and shops together). A child aged 10 to 14 can hold at most ₹1 lakh."
+      },
+      "source_url": "https://bankofbaroda.bank.in/accounts/saving-accounts/baroda-champ-account",
+      "as_of": "2026-11-30",
+      "confidence": "official_page",
+      "verified": false
+    }
+  ],
+  "absent": [],
+  "alternatives": [],
+  "disclaimer": {
+    "gu": "આ માહિતી બેંક ઓફ બરોડાની વેબસાઇટ પરથી {as_of} ની છે અને બેંક બદલી શકે છે. શાખામાં ખાતરી કરી લેવી.",
+    "hi": "यह जानकारी बैंक ऑफ़ बड़ौदा की वेबसाइट से {as_of} की है और बैंक इसे बदल सकता है। शाखा में पुष्टि कर लें।",
+    "en": "This is from Bank of Baroda's website as of {as_of}, and the bank may change it. Confirm at the branch."
+  }
+}

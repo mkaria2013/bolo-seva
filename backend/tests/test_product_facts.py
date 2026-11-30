@@ -57,7 +57,8 @@ def _all_say_texts(pack: ProductPack) -> list[tuple[str, str, str]]:
 
 def test_all_packs_load_without_error(registry: facts.ProductRegistry) -> None:
     assert registry.errors == []
-    assert set(registry.packs) == set(ALL_IDS)
+    # SBI's three, and Bank of Baroda's two (bob Advantage, bob Champ), added 30 Nov from its own pages.
+    assert set(registry.packs) == set(ALL_IDS) | {"barb_savings_regular", "barb_savings_minor_guardian"}
 
 
 @pytest.mark.parametrize("product_id", ALL_IDS)

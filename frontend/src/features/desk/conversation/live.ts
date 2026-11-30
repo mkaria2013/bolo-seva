@@ -103,8 +103,8 @@ export function liveReducer(s: ConversationState, a: LiveAction): ConversationSt
     case "liveForms":
       return { ...s, forms: a.forms };
     case "liveSession": {
-      const { form_id, service_id, bank_code, spelling_field, last_heard } = a.view;
-      const next = { ...s, bankCode: bank_code ?? null, formId: form_id, serviceId: service_id, spelling: spelling_field ?? null, lastHeard: last_heard ?? null };
+      const { form_id, service_id, bank_code, spelling_field, last_heard, product_stage } = a.view;
+      const next = { ...s, bankCode: bank_code ?? null, formId: form_id, serviceId: service_id, spelling: spelling_field ?? null, lastHeard: last_heard ?? null, productStage: product_stage ?? null };
       // Open the form pane as soon as the engine knows which form it is.
       return form_id && s.fetch !== 3 ? { ...next, fetch: 3 } : next;
     }
@@ -171,6 +171,13 @@ const FIELD_SAMPLES: Record<string, Sample[]> = {
 const short = (lang: LanguageCode | null): "gu" | "en" | "hi" => (lang === "en-IN" ? "en" : lang === "hi-IN" ? "hi" : "gu");
 
 /** One-tap answers for what the engine is asking now. The customer can always speak or type instead. */
+/** Branch areas, as the engine understands them (Bank of Baroda's minimum balance depends on it). */
+const AREA = {
+  city: { gu: "મોટું શહેર", en: "City or metro", hi: "बड़ा शहर" },
+  town: { gu: "નાનું શહેર", en: "Small town", hi: "छोटा शहर" },
+  village: { gu: "ગામ", en: "Village", hi: "गाँव" },
+} as const;
+
 export function liveSuggestions(s: ConversationState): string[] {
   const l = short(s.language);
   if (s.state === "GREETING" || s.state === "CONSENT" || s.state === "SECTION_READ_BACK") return [YES[l], NO[l]];
@@ -186,6 +193,11 @@ export function liveSuggestions(s: ConversationState): string[] {
     return forms.flatMap((f) => f.services.map((sv) => sv.label[l] ?? sv.label.en));
   }
   if (s.state === "FINAL_CONFIRM") return [MAKE_IT[l], NO[l]];
+  // The account, before the form: where the branch is, then "open this account?".
+  if (s.state === "EXPLAIN_PRODUCT") {
+    if (s.productStage === "area") return [AREA.city[l], AREA.town[l], AREA.village[l]];
+    return [YES[l], NO[l]];
+  }
   if (s.state === "FILLING") {
     if (s.heard) return [YES[l], NO[l]];
     if (s.spelling) return []; // spelling a name: sample answers would be wrong here
