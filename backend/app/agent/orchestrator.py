@@ -346,7 +346,9 @@ class ConversationEngine:
                 turn.say(t("not_understood", lang))
         elif state is AgentState.SERVICE_PICK:
             choices = self._service_choices(s)
-            picked = match_enum(text, {key: label for key, (_, _, label) in choices.items()})
+            labels = {key: label for key, (_, _, label) in choices.items()}
+            # The whole label, or one word only this service has: "NEFT", "CKYC", "સગીર".
+            picked = match_enum(text, labels) or _match_bank_words(text, labels)
             if picked:
                 s.form_id, s.service_id = choices[picked][0], choices[picked][1]
             else:

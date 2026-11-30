@@ -298,3 +298,31 @@ def test_a_bad_request_does_not_switch_a_provider_off_for_everyone():
     with pytest.raises(Exception):
         router.call("stt", "gu-IN", bad)
     assert router.is_healthy("stt", "sarvam")
+
+
+def test_occupation_income_and_mobile_print_in_their_cells():
+    """Measured on the bundled PDF: occupation is a tick under its column, income sits in
+    the value cell (x 229.6-576.4), and the mobile reads +91 then the number."""
+    answers = {"applicant_first_name": "રમેશ", "applicant_last_name": "પટેલ", "father_first_name": "મહેશ",
+               "father_last_name": "પટેલ", "dob": "17/04/1991", "gender": "પુરુષ", "mobile": "9876543210",
+               "address_line_1": "12 ગાંધી રોડ", "city_state": "આણંદ, ગુજરાત", "occupation": "ખેડૂત", "annual_income": "દોઢ લાખ"}
+    with TestClient(create_app(session_db=":memory:")) as c:
+        sid = c.post("/api/sessions", json={"language": "gu-IN"}).json()["session_id"]
+        for t in ["હા", "બરોડા", "બચત ખાતું, એક ધારક"]:
+            j = c.post(f"/api/sessions/{sid}/turn", json={"text": t, "source": "typed"}).json()
+        for _ in range(60):
+            if j["state"] == "RENDER_PDF":
+                break
+            cur = j.get("current_field")
+            text = answers[cur] if (j["state"] == "FILLING" and not j["needs_confirm"] and cur in answers) else (
+                "હા, ફોર્મ બનાવો" if j["state"] == "FINAL_CONFIRM" else "હા")
+            j = c.post(f"/api/sessions/{sid}/turn", json={"text": text, "source": "typed"}).json()
+        pdf = c.post(f"/api/sessions/{sid}/render", json={}).content
+    with pdfplumber.open(io.BytesIO(pdf)) as d:
+        p2, p3 = d.pages[2].extract_words(), d.pages[3].extract_words()
+    assert any(w["text"] == "X" and 229.6 <= w["x0"] and w["x1"] <= 292.9 and 155 <= w["top"] <= 175 for w in p3)  # Self Employed
+    assert not any(w["text"] == "KHEDUT" for w in p3)
+    income = next(w for w in p3 if w["text"] == "150000")
+    assert income["x0"] >= 229.6 and 510.7 <= income["top"] <= 536.0
+    row = sorted((w for w in p2 if 640 <= w["top"] <= 665 and len(w["text"]) == 1 and w["text"].isdigit()), key=lambda w: w["x0"])
+    assert "".join(w["text"] for w in row) == "919876543210"

@@ -295,6 +295,35 @@
       "verified": false
     },
     {
+      "id": "mobile_country_code",
+      "page": 2,
+      "type": "text",
+      "label": {
+        "en": "Country code",
+        "gu": "દેશનો કોડ",
+        "hi": "देश का कोड"
+      },
+      "placement": {
+        "type": "comb",
+        "anchor": {
+          "text": "Mobile No. (with country code)",
+          "occurrence": 1
+        },
+        "dx": 209.71,
+        "dy": -12.91,
+        "cells": 2,
+        "cell_width": 23.71,
+        "height": 25.32
+      },
+      "render": {
+        "font": "mono",
+        "size": 9.5,
+        "align": "left"
+      },
+      "verified": false,
+      "max_chars": 2
+    },
+    {
       "id": "mobile",
       "page": 2,
       "type": "mobile_in",
@@ -309,9 +338,9 @@
           "text": "Mobile No. (with country code)",
           "occurrence": 1
         },
-        "dx": 209.71,
+        "dx": 257.13,
         "dy": -12.91,
-        "cells": 13,
+        "cells": 11,
         "cell_width": 23.71,
         "height": 25.32
       },
@@ -473,31 +502,85 @@
     {
       "id": "occupation",
       "page": 3,
-      "type": "text",
+      "type": "enum",
       "label": {
         "en": "Occupation",
         "gu": "વ્યવસાય",
         "hi": "व्यवसाय"
       },
       "placement": {
-        "type": "line",
-        "anchor": {
-          "text": "Occupation",
-          "occurrence": 1
-        },
-        "dx": 64.62,
-        "dy": -2.0,
-        "width": 53.42,
-        "height": 14.0
+        "type": "checkbox_group",
+        "options": {
+          "salaried": {
+            "x": 179.3,
+            "y": 620.9,
+            "size": 12
+          },
+          "self_employed": {
+            "x": 255.2,
+            "y": 620.9,
+            "size": 12
+          },
+          "professional": {
+            "x": 326.1,
+            "y": 620.9,
+            "size": 12
+          },
+          "housewife": {
+            "x": 397.0,
+            "y": 620.9,
+            "size": 12
+          },
+          "student": {
+            "x": 453.6,
+            "y": 620.9,
+            "size": 12
+          },
+          "others": {
+            "x": 524.5,
+            "y": 620.9,
+            "size": 12
+          }
+        }
       },
       "render": {
-        "font": "mono",
-        "size": 10.0,
-        "align": "left",
-        "case": "upper"
+        "mark": "X",
+        "font": "sans",
+        "size": 10
       },
       "verified": false,
-      "max_chars": 24
+      "options": {
+        "salaried": {
+          "en": "Salaried",
+          "gu": "નોકરી (પગારદાર)",
+          "hi": "नौकरी (वेतनभोगी)"
+        },
+        "self_employed": {
+          "en": "Self Employed",
+          "gu": "પોતાનો ધંધો કે ખેતી",
+          "hi": "अपना काम या खेती"
+        },
+        "professional": {
+          "en": "Professional",
+          "gu": "વ્યાવસાયિક (ડૉક્ટર, વકીલ)",
+          "hi": "पेशेवर (डॉक्टर, वकील)"
+        },
+        "housewife": {
+          "en": "Housewife",
+          "gu": "ગૃહિણી",
+          "hi": "गृहिणी"
+        },
+        "student": {
+          "en": "Student",
+          "gu": "વિદ્યાર્થી",
+          "hi": "विद्यार्थी"
+        },
+        "others": {
+          "en": "Others",
+          "gu": "અન્ય",
+          "hi": "अन्य"
+        }
+      }
     },
     {
       "id": "annual_income",
@@ -510,14 +593,10 @@
       },
       "placement": {
         "type": "line",
-        "anchor": {
-          "text": "Income",
-          "occurrence": 1
-        },
-        "dx": 0.0,
-        "dy": -17.0,
-        "width": 200.0,
-        "height": 14.0
+        "x": 235.0,
+        "y": 256.0,
+        "width": 330.0,
+        "height": 25.3
       },
       "render": {
         "font": "mono",

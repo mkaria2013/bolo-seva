@@ -222,12 +222,12 @@
         },
         "dx": 0.0,
         "dy": -17.0,
-        "width": 200.0,
+        "width": 178.0,
         "height": 14.0
       },
       "render": {
         "font": "mono",
-        "size": 10.0,
+        "size": 7.5,
         "align": "left",
         "case": "upper"
       },
@@ -335,9 +335,9 @@
           "text": "Date",
           "occurrence": 1
         },
-        "dx": 133.86,
+        "dx": 25.0,
         "dy": -2.0,
-        "width": 114.19,
+        "width": 110.0,
         "height": 14.0
       },
       "render": {

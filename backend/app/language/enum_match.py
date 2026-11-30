@@ -36,6 +36,16 @@ COMMON_SYNONYMS: dict[str, list[str]] = {
 }
 
 FIELD_SYNONYMS: dict[str, dict[str, list[str]]] = {
+    # The Bank of Baroda account form ticks one of six columns. It has no "farmer"
+    # column: a farmer works for themself, so farming ticks Self Employed.
+    "occupation": {
+        "self_employed": COMMON_SYNONYMS["farmer"] + COMMON_SYNONYMS["self_employed"] + ["દુકાન", "दुकान", "shop"],
+        "salaried": COMMON_SYNONYMS["salaried"],
+        "professional": ["ડૉક્ટર", "ડોક્ટર", "વકીલ", "એન્જિનિયર", "डॉक्टर", "वकील", "इंजीनियर", "doctor", "lawyer", "engineer", "chartered accountant", "professional"],
+        "housewife": COMMON_SYNONYMS["housewife"],
+        "student": COMMON_SYNONYMS["student"],
+        "others": COMMON_SYNONYMS["retired"] + COMMON_SYNONYMS["labourer"] + ["બેરોજગાર", "बेरोजगार", "unemployed"],
+    },
     "gender": {
         "M": ["પુરુષ", "ભાઈ", "પુરૂષ", "पुरुष", "आदमी", "male", "man", "purush"],
         "F": ["સ્ત્રી", "મહિલા", "બહેન", "स्त्री", "महिला", "औरत", "female", "woman", "mahila"],
