@@ -39,6 +39,8 @@ export interface ConversationState {
   pending: { field: string; value: string } | null;
   corrected: boolean;
   explainOn: boolean;
+  /** Box labels of the form on screen, from the form pack. Live forms are not the demo's four boxes. */
+  labels: Record<string, { gu: string; en: string; hi?: string }>;
   fetch: FetchPhase;
   justFilled: string | null;
   log: LogEntry[];
@@ -62,6 +64,7 @@ export interface ConversationState {
 }
 
 export type Action =
+  | { type: "labels"; labels: ConversationState["labels"] }
   | { type: "start" }
   | { type: "next"; source: Source }
   | { type: "side"; key: SideKey }
@@ -83,6 +86,7 @@ export const initialState: ConversationState = {
   pending: null,
   corrected: false,
   explainOn: false,
+  labels: {},
   fetch: 0,
   justFilled: null,
   log: [],
@@ -106,6 +110,13 @@ export const LABELS: Record<string, { gu: string; en: string }> = {
   full_name: { gu: "પૂરું નામ", en: "Full Name" }, dob: { gu: "જન્મ તારીખ", en: "Date of Birth" },
   gender: { gu: "જાતિ", en: "Gender" }, mobile: { gu: "મોબાઇલ નંબર", en: "Mobile Number" },
 };
+
+/** A box's label: the form pack's, then the demo's, never the raw field id. */
+export const labelOf = (s: ConversationState, id: string): { gu: string; en: string; hi?: string } =>
+  s.labels[id] ?? LABELS[id] ?? { gu: id.replace(/_/g, " "), en: id.replace(/_/g, " ") };
+
+/** "This box: <label>" in each language. */
+const thisBox = (l: { gu: string; en: string; hi?: string }): LocalizedText => ({ gu: `આ ખાનું: ${l.gu}`, en: `This box: ${l.en}`, hi: `यह खाना: ${l.hi ?? l.en}` });
 
 /** Apply step `index` of the script: state, values, the agent message, and the box explanation if enabled. */
 function applyStep(s: ConversationState, index: number): ConversationState {
@@ -149,8 +160,8 @@ export function reducer(s: ConversationState, a: Action): ConversationState {
       let next = say(s, { who: "user", text: side.user, source: "voice", side: true });
       next = log(next, "customer", side.user);
       if (a.key === "explain" && s.current) {
-        const l = LABELS[s.current] ?? { gu: s.current, en: s.current };
-        next = say(next, { who: "agent", text: { gu: `આ ખાનું: ${l.gu}`, en: `This box: ${l.en}`, hi: `यह खाना: ${l.en}` }, card: "explain", field: s.current, side: true });
+        const l = labelOf(s, s.current);
+        next = say(next, { who: "agent", text: thisBox(l), card: "explain", field: s.current, side: true });
       } else if (side.agent) {
         next = say(next, { who: "agent", text: side.agent, card: side.card, side: true });
       }
@@ -164,22 +175,24 @@ export function reducer(s: ConversationState, a: Action): ConversationState {
       if (a.phase === 3) return applyStep(log(next, "agent", { gu: "સાથે રાખેલી નકલ વાપરી · SHA-256 બરાબર", en: "Used the bundled copy · SHA-256 matches", hi: "साथ रखी प्रति इस्तेमाल की · SHA-256 सही" }), s.step + 1);
       return next;
     }
+    case "labels":
+      return { ...s, labels: a.labels };
     case "explainOn": {
       let next = { ...s, explainOn: a.on };
       if (a.on && s.current && !s.pending) {
-        const l = LABELS[s.current] ?? { gu: s.current, en: s.current };
-        next = say(next, { who: "agent", text: { gu: `આ ખાનું: ${l.gu}`, en: `This box: ${l.en}`, hi: `यह खाना: ${l.en}` }, card: "explain", field: s.current, side: true });
+        const l = labelOf(s, s.current);
+        next = say(next, { who: "agent", text: thisBox(l), card: "explain", field: s.current, side: true });
       }
       return next;
     }
     case "showExplain": {
-      const l = LABELS[a.field] ?? { gu: a.field, en: a.field };
-      const next = say(s, { who: "agent", text: { gu: `આ ખાનું: ${l.gu}`, en: `This box: ${l.en}`, hi: `यह खाना: ${l.en}` }, card: "explain", field: a.field, side: true });
+      const l = labelOf(s, a.field);
+      const next = say(s, { who: "agent", text: thisBox(l), card: "explain", field: a.field, side: true });
       return log(next, a.by, { gu: "ગ્રાહકને ખાનાની સમજ બતાવી", en: "Showed the box explanation to the customer", hi: "ग्राहक को खाने की समझ दिखाई" });
     }
     case "helperFix": {
       if (s.values[a.field] === a.value) return s;
-      const l = LABELS[a.field] ?? { gu: a.field, en: a.field };
+      const l = labelOf(s, a.field);
       let next: ConversationState = { ...s, pending: { field: a.field, value: a.value } };
       next = say(next, { who: "agent", text: { gu: `તમારા મદદગારે ${l.gu} બદલ્યું. આ બદલાવ સાચો છે?`, en: `Your helper changed the ${l.en.toLowerCase()}. Is this change correct?`, hi: `आपके सहायक ने ${l.en} बदला। क्या यह बदलाव सही है?` }, card: "pending", field: a.field, value: a.value });
       return log(next, "helper", { gu: `${l.gu} સુધાર્યું, ગ્રાહકની હા માંગી`, en: `Fixed ${l.en}, asked the customer to confirm`, hi: `${l.en} सुधारा, ग्राहक से पुष्टि माँगी` });

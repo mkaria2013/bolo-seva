@@ -82,12 +82,12 @@ const ZONE: Record<BoxStatus, string> = {
   sign: "bg-[rgb(var(--c-ink)/.05)]",
 };
 
-function Rect({ box, page, className, children, onClick, label }: { box: PdfBox; page: PageSize; className?: string; children?: ReactNode; onClick?: () => void; label?: string }) {
+function Rect({ box, page, className, children, onClick, label, fieldId }: { box: PdfBox; page: PageSize; className?: string; children?: ReactNode; onClick?: () => void; label?: string; fieldId?: string }) {
   const r = toPercent(box, page);
   const style = { left: `${r.left}%`, top: `${r.top}%`, width: `${r.width}%`, height: `${r.height}%` };
   if (onClick) {
     return (
-      <button type="button" onClick={onClick} aria-label={label} title={label} style={style} className={cx("absolute rounded-[2px] transition-colors hover:bg-now/10", className)}>
+      <button type="button" data-field={fieldId} onClick={onClick} aria-label={label} title={label} style={style} className={cx("absolute rounded-[2px] transition-colors hover:bg-now/10", className)}>
         {children}
       </button>
     );
@@ -147,13 +147,13 @@ function FieldOverlay({
           </span>
         </Rect>
       )}
-      <Rect box={g.outline} page={page} onClick={() => onPick(field.id)} label={pick(field.label)} className={cx(ZONE[status], picked && "outline outline-[.45cqw] outline-now outline-offset-[.4cqw]")} />
+      <Rect box={g.outline} page={page} fieldId={field.id} onClick={() => onPick(field.id)} label={pick(field.label)} className={cx(ZONE[status], picked && "outline outline-[.45cqw] outline-now outline-offset-[.4cqw]")} />
     </>
   );
 }
 
 /** The bank's real PDF from the backend, with the conversation's values drawn on top. Every page with a field is shown. */
-export function FormViewer({ form, conv, zoom, picked, onPick }: { form: FormDetail; conv: ConversationState; zoom: number; picked: string | null; onPick: (id: string) => void }) {
+export function FormViewer({ form, conv, zoom, picked, onPick, active = true }: { form: FormDetail; conv: ConversationState; zoom: number; picked: string | null; onPick: (id: string) => void; active?: boolean }) {
   const { m, digits } = useI18n();
   const [failed, setFailed] = useState(false);
   const pages = [...new Set(form.fields.map((f) => f.page))].sort((x, y) => x - y);
@@ -163,19 +163,37 @@ export function FormViewer({ form, conv, zoom, picked, onPick }: { form: FormDet
   const parentOf = new Map(form.fields.flatMap((f) => (f.render.wrap_to ?? []).map((c) => [c, f.id] as const)));
   const statusOf = (id: string) => boxStatus(conv, parentOf.get(id) ?? id, form);
   const refs = useRef<Record<number, HTMLDivElement | null>>({});
+  const root = useRef<HTMLDivElement | null>(null);
 
   // Keep the box being filled (or the one the helper tapped) in view.
   const focus = picked ?? conv.current;
   const focusPage = form.fields.find((f) => f.id === focus)?.page;
   useEffect(() => {
-    if (focusPage == null || pages.length < 2) return;
-    refs.current[focusPage]?.scrollIntoView({ behavior: "smooth", block: "start" });
-    // Scroll only when the page of the focused box changes.
-  }, [focusPage]);
+    // A hidden pane (the chat is showing on a phone) cannot scroll: wait until it shows.
+    if (focus == null || !active) return;
+    // The box itself, centred, so it is in view when zoomed in on a phone too.
+    const box = root.current?.querySelector<HTMLElement>(`[data-field="${CSS.escape(focus)}"]`);
+    if (box) {
+      // Up and down: the box in the middle. Sideways: its start in view, a little room for
+      // its printed label, so a wide box zoomed in on a phone shows its first letters.
+      // One scroll for both directions: two smooth scrolls on one element cancel each other.
+      const scroller = root.current?.parentElement;
+      if (scroller) {
+        const b = box.getBoundingClientRect();
+        const v = scroller.getBoundingClientRect();
+        scroller.scrollTo({
+          top: scroller.scrollTop + b.top - v.top - (scroller.clientHeight - b.height) / 2,
+          left: scroller.scrollLeft + b.left - v.left - 24,
+          behavior: "smooth",
+        });
+      } else box.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+    else if (focusPage != null && pages.length > 1) refs.current[focusPage]?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [focus, focusPage, zoom, active]);
 
   if (pages.length === 0) return null;
   return (
-    <div className="mx-auto grid gap-5" style={{ width: `${zoom * 100}%`, minWidth: 280 }}>
+    <div ref={root} className="mx-auto grid gap-5" style={{ width: `${zoom * 100}%`, minWidth: 280 }}>
       {pages.map((n) => {
         const size = form.page_sizes.find((p) => p.page === n) ?? form.page_sizes[n - 1] ?? form.page_sizes[0];
         if (!size) return null;

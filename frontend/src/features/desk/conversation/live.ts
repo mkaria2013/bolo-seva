@@ -1,8 +1,7 @@
 import type { FormSummary, LanguageCode, LocalizedText, SessionCreated, SessionView, TurnResponse } from "@/lib/contracts";
 import {
-  LABELS, initialState, log, reducer as demoReducer, say, type Action, type ConversationState, type Source,
+  labelOf, initialState, log, reducer as demoReducer, say, type Action, type ConversationState, type Source,
 } from "@/features/desk/conversation/reducer";
-import { REQUIRED } from "@/features/desk/conversation/script";
 
 /**
  * The live conversation: Person B's engine (POST /api/sessions, /turn) drives
@@ -84,11 +83,11 @@ export function liveReducer(s: ConversationState, a: LiveAction): ConversationSt
       if (current !== before) {
         next = { ...next, current };
         if (current && next.explainOn) {
-          const n = REQUIRED.indexOf(current as (typeof REQUIRED)[number]) + 1;
-          const l = LABELS[current] ?? { gu: current, en: current };
+          // The label from the form pack, so every bank's form reads right (not "applicant_first_name").
+          const l = labelOf(next, current);
           next = say(next, {
             who: "agent",
-            text: { gu: `ખાનું ${n}: ${l.gu}`, en: `Box ${n}: ${l.en}`, hi: `खाना ${n}: ${l.en}` },
+            text: { gu: `ખાનું: ${l.gu}`, en: `Box: ${l.en}`, hi: `खाना: ${l.hi ?? l.en}` },
             card: "explain",
             field: current,
           });
@@ -161,7 +160,7 @@ const short = (lang: LanguageCode | null): "gu" | "en" | "hi" => (lang === "en-I
 /** One-tap answers for what the engine is asking now. The customer can always speak or type instead. */
 export function liveSuggestions(s: ConversationState): string[] {
   const l = short(s.language);
-  if (s.state === "GREETING" || s.state === "SECTION_READ_BACK") return [YES[l], NO[l]];
+  if (s.state === "GREETING" || s.state === "CONSENT" || s.state === "SECTION_READ_BACK") return [YES[l], NO[l]];
   // The engine matches the bank's full name from its pack, so offer exactly that.
   // One button per bank: a bank can have several forms (Bank of Baroda has three).
   if (s.state === "BANK_PICK") {

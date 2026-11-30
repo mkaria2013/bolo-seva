@@ -3,7 +3,7 @@ import type { DeepPartial, Messages } from "@/i18n/en";
 /** Hindi covers the app itself. Long marketing copy falls back to English until it is translated. */
 export const hi: DeepPartial<Messages> = {
   langName: "हिन्दी",
-  nav: { skip: "मुख्य भाग पर जाएँ", problem: "समस्या", how: "कैसे काम करता है", desk: "सहायक डेस्क", safety: "सुरक्षा", forms: "फ़ॉर्म", about: "हमारे बारे में", tryDemo: "डेमो आज़माएँ", home: "होम", language: "भाषा" },
+  nav: { skip: "मुख्य भाग पर जाएँ", problem: "समस्या", how: "कैसे काम करता है", desk: "सहायक डेस्क", safety: "सुरक्षा", forms: "फ़ॉर्म", about: "हमारे बारे में", tryDemo: "अभी फ़ॉर्म भरें", home: "होम", language: "भाषा" },
   common: {
     yes: "हाँ", no: "नहीं", close: "बंद करें", readAloud: "ज़ोर से पढ़ें", play: "सुनें", example: "उदाहरण", toVerify: "जाँचना है",
     spoken: "बोला", typed: "लिखा", typedByHelper: "सहायक ने लिखा", loading: "लोड हो रहा है…", retry: "फिर कोशिश करें",
@@ -12,7 +12,7 @@ export const hi: DeepPartial<Messages> = {
   hero: {
     eyebrow: "बैंक मित्रों और उनके ग्राहकों के लिए", title1: "आप", titleEm: "बोलिए।", title2: "फ़ॉर्म हम भरेंगे।",
     lede: "बोलो सेवा एक-एक करके सवाल पूछता है, हर जवाब जाँचता है, और बैंक का आधिकारिक फ़ॉर्म बड़े अंग्रेज़ी अक्षरों में भरता है। हस्ताक्षर आपका ही रहता है।",
-    primary: "डेमो आज़माएँ", secondary: "कैसे काम करता है", proof: ["ગુજરાતી, हिन्दी, English", "कोई लॉगिन या OTP नहीं", "API की के बिना चलता है"],
+    primary: "अभी फ़ॉर्म भरें", secondary: "कैसे काम करता है", proof: ["ગુજરાતી, हिन्दी, English", "कोई लॉगिन या OTP नहीं", "API की के बिना चलता है"],
     customer: "ग्राहक", question: "अपना पूरा नाम बताइए।", youSaid: "आपने कहा", helperForm: "सहायक · फ़ॉर्म",
     fullName: "पूरा नाम", dob: "जन्म तिथि", pan: "पैन", signature: "हस्ताक्षर", now: "अभी", notNeeded: "ज़रूरत नहीं", atBank: "बैंक में ख़ुद",
   },
@@ -50,7 +50,7 @@ export const hi: DeepPartial<Messages> = {
     fix: "सुधारें", askCustomer: "ग्राहक से पूछें", cancel: "रद्द", explain: "समझ", typeFor: "ग्राहक के लिए लिखें", type: "लिखें",
     typePlaceholder: "ग्राहक का जवाब (डेमो)", guardType: "सहायक लिख या सुधार सकता है; हर बदलाव ग्राहक की हाँ के बाद ही छपता है।",
     guardFinal: "अंतिम \"हाँ, फ़ॉर्म बनाओ\" सिर्फ़ ग्राहक कह सकता है।", mobileDigits: "मोबाइल नंबर में 10 अंक होते हैं।",
-    askedToConfirm: "ग्राहक की बातचीत में पुष्टि माँगी गई है।", changeBox: "बदलें", changeWord: "बदलो", changeAsked: "अब एजेंट ग्राहक से यह खाना फिर पूछेगा।", readyNext: "अगले ग्राहक के लिए तैयार", demoPath: "डेमो एक ही रास्ता चलता है। चमकता जवाब चुनें।",
+    askedToConfirm: "ग्राहक की बातचीत में पुष्टि माँगी गई है।", changeBox: "बदलें", leaveTitle: "फ़ॉर्म अभी पूरा नहीं है", leaveBody: "अभी बाहर जाएँगे तो अब तक के जवाब चले जाएँगे और ग्राहक को फिर से शुरू करना होगा।", leaveStay: "फ़ॉर्म भरना जारी रखें", leaveGo: "हाँ, बाहर जाएँ", answer: "जवाब दें", changeWord: "बदलो", changeAsked: "अब एजेंट ग्राहक से यह खाना फिर पूछेगा।", readyNext: "अगले ग्राहक के लिए तैयार", demoPath: "डेमो एक ही रास्ता चलता है। चमकता जवाब चुनें।",
     who: { customer: "ग्राहक", helper: "सहायक", agent: "बोलो सेवा" }, sections: { chat: "बातचीत", form: "फ़ॉर्म", guide: "समझ" },
   },
   modern: {

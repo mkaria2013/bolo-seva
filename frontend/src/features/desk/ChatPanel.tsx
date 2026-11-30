@@ -61,7 +61,7 @@ function ChatCard({ msg, conv, form }: { msg: Message; conv: ConversationState; 
   const small = "text-xs text-[#6b6f78]";
   switch (kind) {
     case "explain": {
-      const info = msg.field ? fieldInfo(msg.field, def(msg.field)) : undefined;
+      const info = msg.field ? fieldInfo(msg.field, def(msg.field), form?.form_id) : undefined;
       if (!info || !msg.field) return null;
       return (
         <div className="grid gap-1.5 rounded-2xl bg-[#FFF3EC] p-4 text-navy shadow-card">
@@ -228,6 +228,8 @@ function useServerMic(enabled: boolean, lang: LanguageCode, onFinal: (text: stri
   const rec = useRef<Recording | null>(null);
   const released = useRef(false);
   const tapped = useRef(false); // a quick tap: the silence detector ends the recording
+  const opening = useRef(false);
+  const gone = useRef(false);
   const downAt = useRef(0);
 
   const send = (r: Recording) => {
@@ -266,18 +268,23 @@ function useServerMic(enabled: boolean, lang: LanguageCode, onFinal: (text: stri
       send(rec.current); // a second tap while listening: done now
       return;
     }
+    if (opening.current) return; // the microphone is still opening (a permission prompt): one at a time
     stopSpeaking(); // barge-in
     setProblem(null);
     released.current = false;
     tapped.current = false;
     downAt.current = performance.now();
+    opening.current = true;
     setListening(true);
     startRecording({ onSilence })
       .then((r) => {
+        opening.current = false;
+        if (gone.current) return r.cancel(); // the desk closed while the mic opened: release it
         rec.current = r;
         if (released.current && !tapped.current) send(r); // released (held long) before the mic opened
       })
       .catch((err: RecordError) => {
+        opening.current = false;
         setListening(false);
         setProblem(err === "denied" ? "denied" : "nosupport");
       });
@@ -291,7 +298,10 @@ function useServerMic(enabled: boolean, lang: LanguageCode, onFinal: (text: stri
     }
     if (rec.current) send(rec.current);
   };
-  useEffect(() => () => rec.current?.cancel(), []);
+  useEffect(() => () => {
+    gone.current = true;
+    rec.current?.cancel();
+  }, []);
   return { can: enabled && !working, listening, working, partial: "", problem, start, stop };
 }
 
@@ -498,6 +508,7 @@ export function ChatPanel({
               <div className={cx("flex gap-2 rounded-2xl border-2 bg-surface p-1.5 transition-colors", conv.offerTyping ? "border-now" : "border-line focus-within:border-ink")}>
                 <input
                   ref={input}
+                  maxLength={500}
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
                   placeholder={d.typeAnswer}
@@ -521,6 +532,13 @@ export function ChatPanel({
               onPointerDown={mic.start}
               onPointerUp={mic.stop}
               onPointerCancel={mic.stop}
+              onKeyDown={(e) => {
+                if ((e.key === "Enter" || e.key === " ") && !e.repeat) {
+                  e.preventDefault();
+                  mic.start({ preventDefault: () => undefined } as unknown as PointerEvent);
+                  mic.stop();
+                }
+              }}
               aria-label={d.holdToSpeak}
               className={cx("relative grid h-16 w-16 touch-none place-items-center rounded-full sm:h-[84px] sm:w-[84px] shadow-[0_12px_30px_-12px_rgb(var(--c-coral))] transition-[colors,transform] active:scale-95", mic.listening ? "bg-danger text-white" : "bg-coral text-navy", !mic.can && "cursor-not-allowed bg-band-2 text-band-muted")}
             >

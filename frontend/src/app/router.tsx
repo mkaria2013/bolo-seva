@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState, type AnchorHTMLAttributes, type MouseEvent, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type AnchorHTMLAttributes, type MouseEvent, type ReactNode } from "react";
 
 /**
  * A minimal router for the app's few pages. nginx serves index.html for any
@@ -8,30 +8,61 @@ import { createContext, useCallback, useContext, useEffect, useState, type Ancho
 export type Route = "/" | "/desk" | "/admin";
 const ROUTES: readonly string[] = ["/", "/desk", "/admin"];
 
+/** Asked before leaving a page. Return true to hold the navigation; call `go` to leave after all. */
+export type LeaveGuard = (go: () => void) => boolean;
+
 interface Router {
   path: string;
   navigate: (to: Route) => void;
+  setGuard: (guard: LeaveGuard | null) => void;
 }
 
 const RouterContext = createContext<Router | null>(null);
 
 export function RouterProvider({ children }: { children: ReactNode }) {
   const [path, setPath] = useState(() => window.location.pathname);
+  const here = useRef(path);
+  here.current = path;
+  const guard = useRef<LeaveGuard | null>(null);
+  const setGuard = useCallback((g: LeaveGuard | null) => {
+    guard.current = g;
+  }, []);
 
   useEffect(() => {
-    const onPop = () => setPath(window.location.pathname);
+    const onPop = () => {
+      const target = window.location.pathname;
+      const g = guard.current;
+      if (g && target !== here.current) {
+        // The browser's Back button: put the page back, then ask.
+        window.history.pushState(null, "", here.current);
+        const go = () => {
+          guard.current = null;
+          window.history.pushState(null, "", target);
+          setPath(target);
+        };
+        if (g(go)) return;
+        go();
+        return;
+      }
+      setPath(target);
+    };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, []);
 
   const navigate = useCallback((to: Route) => {
     if (to === window.location.pathname) return;
-    window.history.pushState(null, "", to);
-    setPath(to);
-    window.scrollTo({ top: 0 });
+    const go = () => {
+      guard.current = null;
+      window.history.pushState(null, "", to);
+      setPath(to);
+      window.scrollTo({ top: 0 });
+    };
+    if (guard.current?.(go)) return;
+    go();
   }, []);
 
-  return <RouterContext.Provider value={{ path, navigate }}>{children}</RouterContext.Provider>;
+  return <RouterContext.Provider value={{ path, navigate, setGuard }}>{children}</RouterContext.Provider>;
 }
 
 export function useRouter(): Router {

@@ -1,7 +1,7 @@
 import { useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 import { rememberSession } from "@/lib/callLog";
 import type { LanguageCode } from "@/lib/contracts";
 import { initialState, reducer, type Action, type Source } from "@/features/desk/conversation/reducer";
@@ -123,10 +123,15 @@ export function useDeskConversation() {
       await syncSession(id, ctrl.signal);
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") return;
-      dispatchLive({
-        type: "liveFail",
-        text: { gu: "સર્વર સુધી પહોંચાયું નહીં. ફરી પ્રયત્ન કરો.", en: "Could not reach the server. Please try again.", hi: "सर्वर तक नहीं पहुँचे। फिर कोशिश करें।" },
-      });
+      // Say what actually went wrong: a retry helps only when the server was unreachable.
+      const status = err instanceof ApiError ? err.status : 0;
+      const text =
+        status === 404
+          ? { gu: "આ વાતચીત સર્વર પર મળી નહીં. 'નવો ગ્રાહક' દબાવીને ફરી શરૂ કરો.", en: "This conversation is no longer on the server. Press 'Next customer' to start again.", hi: "यह बातचीत सर्वर पर नहीं मिली। 'नया ग्राहक' दबाकर फिर शुरू करें।" }
+          : status === 422 || status === 413
+            ? { gu: "આ જવાબ ઘણો લાંબો છે. ટૂંકો જવાબ આપો.", en: "That answer is too long. Please give a shorter one.", hi: "यह जवाब बहुत लंबा है। छोटा जवाब दें।" }
+            : { gu: "સર્વર સુધી પહોંચાયું નહીં. ફરી પ્રયત્ન કરો.", en: "Could not reach the server. Please try again.", hi: "सर्वर तक नहीं पहुँचे। फिर कोशिश करें।" };
+      dispatchLive({ type: "liveFail", text });
     } finally {
       setLiveBusy(false);
     }

@@ -73,13 +73,17 @@ export function fieldGeometry(field: FieldDef): FieldGeometry | null {
   }
 }
 
-/** The characters printed into a comb, one per cell. ISO dates print as DDMMYYYY. */
+/**
+ * The characters printed into a box. An ISO date takes the box's layout
+ * (render.format, DDMMYYYY by default), the same rule as the server's
+ * filler._format_date, so the preview shows what the PDF prints ("17/04/1991").
+ */
 export function combText(field: FieldDef, value: unknown): string {
   if (value == null || value === "") return "";
   let text = String(value);
   if (field.type === "date" && /^\d{4}-\d{2}-\d{2}$/.test(text)) {
-    const [y, m, d] = text.split("-");
-    text = `${d}${m}${y}`;
+    const [y, m, d] = text.split("-") as [string, string, string];
+    text = (field.render.format ?? "DDMMYYYY").toUpperCase().replace("DD", d).replace("MM", m).replace("YYYY", y).replace("YY", y.slice(2));
   }
   if (field.render.case === "upper") text = text.toUpperCase();
   return text;

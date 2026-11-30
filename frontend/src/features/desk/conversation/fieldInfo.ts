@@ -38,8 +38,11 @@ function printOf(f: FieldDef): LocalizedText {
  * built from the form pack itself (its label and its placement) for any other
  * form. Nothing is invented: it says only what the pack says.
  */
-export function fieldInfo(id: string, field?: FieldDef | null): FieldInfo | undefined {
-  const known = FIELD_INFO[id];
+export function fieldInfo(id: string, field?: FieldDef | null, formId?: string | null): FieldInfo | undefined {
+  // The hand-written texts describe the demo form's boxes ("10 digits, one per box").
+  // Another form's "mobile" can differ (Bank of Baroda's comb has 13 cells), so it
+  // gets the text built from its own pack.
+  const known = !formId || formId === "mock_demo_form" ? FIELD_INFO[id] : undefined;
   if (known) return known;
   if (!field) return undefined;
   return { what: field.label, why: WHY, print: printOf(field) };

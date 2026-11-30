@@ -84,3 +84,11 @@ describe("continuation lines, the same rule as the server's filler", () => {
     expect(displayTexts(fields, { address_line_1: "12 gandhi road" })).toEqual({ address_line_1: "12 GANDHI ROAD" });
   });
 });
+
+describe("combText dates", () => {
+  const base = { id: "d", page: 1, type: "date", label: { en: "Date" }, placement: { type: "comb", x: 0, y: 0, cells: 10, cell_width: 10, height: 10 }, render: {} } as unknown as FieldDef;
+  it("uses the box's layout, like the server", () => {
+    expect(combText({ ...base, render: { format: "DD/MM/YYYY" } } as unknown as FieldDef, "1991-04-17")).toBe("17/04/1991");
+    expect(combText(base, "1991-04-17")).toBe("17041991");
+  });
+});

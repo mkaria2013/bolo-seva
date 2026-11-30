@@ -104,7 +104,7 @@ function GuideTabView({ conv, form, picked, onFollow, act, sessionRef }: { conv:
   }
   const id = conv.fetch === 3 ? picked ?? conv.current : null;
   const field = id ? form?.fields.find((f) => f.id === id) : undefined;
-  const info = id ? fieldInfo(id, field) : undefined;
+  const info = id ? fieldInfo(id, field, form?.form_id) : undefined;
   if (!id || !info || !field) {
     return (
       <>

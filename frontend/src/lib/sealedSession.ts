@@ -27,11 +27,21 @@ export function withSeal(path: string, init: RequestInit = {}): RequestInit {
   return { ...init, headers };
 }
 
-/** Keep the seal a response carries. Its session id is the token's second part. */
+/** The turn number in a seal ("v2.<sid>.<turn>.<issued>.<data>"), or -1. */
+const turnOf = (token: string | undefined): number => {
+  const n = Number(token?.split(".")[2]);
+  return Number.isFinite(n) ? n : -1;
+};
+
+/**
+ * Keep the seal a response carries, unless a newer turn's seal is already kept:
+ * two replies can arrive out of order, and the older one must not win.
+ */
 export function keepSeal(res: Response): void {
   const token = res.headers.get(SEAL_HEADER);
   const sid = token?.split(".")[1];
   if (!token || !sid) return;
+  if (turnOf(seals.get(sid)) > turnOf(token)) return;
   seals.delete(sid);
   seals.set(sid, token);
   while (seals.size > MAX_KEPT) seals.delete(seals.keys().next().value!);

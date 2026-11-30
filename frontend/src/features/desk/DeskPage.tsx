@@ -7,7 +7,7 @@ import { isStale } from "@/lib/freshness";
 import { spring } from "@/lib/motion";
 import { useAsync } from "@/lib/useAsync";
 import { useTheme } from "@/lib/theme";
-import { Link } from "@/app/router";
+import { Link, useRouter } from "@/app/router";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { LangSwitch } from "@/components/ui/LangSwitch";
@@ -53,7 +53,7 @@ function ConsentGate({ onAgree }: { onAgree: () => void }) {
         <span className="grid h-14 w-14 place-items-center rounded-2xl bg-ink text-bg"><Icon name="shield" size={28} /></span>
         <h2 id="consent-title" className="text-2xl font-bold">{m.desk.consentTitle}</h2>
         <label className="flex cursor-pointer gap-3 text-[1.1rem] leading-relaxed">
-          <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} className="mt-1 h-7 w-7 shrink-0 accent-navy" />
+          <input autoFocus type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} className="mt-1 h-7 w-7 shrink-0 accent-navy" />
           <span>{m.desk.consent}</span>
         </label>
         <Button variant="primary" size="lg" icon="mic" disabled={!checked} onClick={onAgree}>{m.desk.consentStart}</Button>
@@ -62,8 +62,35 @@ function ConsentGate({ onAgree }: { onAgree: () => void }) {
   );
 }
 
+/** Before leaving a form half filled: stay is the default, leaving is the second choice. */
+function ConfirmLeave({ onStay, onLeave }: { onStay: () => void; onLeave: () => void }) {
+  const { m } = useI18n();
+  return (
+    <div className="fixed inset-0 z-[80] grid place-items-center bg-navy/70 p-4 backdrop-blur-sm" role="alertdialog" aria-modal="true" aria-labelledby="leave-title" aria-describedby="leave-body" onKeyDown={(e) => e.key === "Escape" && onStay()}>
+      <div className="pop-in grid w-full max-w-md gap-4 rounded-3xl bg-surface p-6 text-ink shadow-lift sm:p-7">
+        <span className="grid h-12 w-12 place-items-center rounded-2xl bg-warn-soft text-warn"><Icon name="info" size={24} /></span>
+        <h2 id="leave-title" className="text-xl font-bold sm:text-2xl">{m.desk.leaveTitle}</h2>
+        <p id="leave-body" className="text-[1.05rem] leading-relaxed text-ink-2">{m.desk.leaveBody}</p>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <Button autoFocus variant="primary" size="lg" onClick={onStay}>{m.desk.leaveStay}</Button>
+          <Button size="lg" onClick={onLeave} className="!border-danger !text-danger">{m.desk.leaveGo}</Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /** Less-used controls (theme, full screen) live here, so the bar stays simple. */
-function MoreMenu({ onFullScreen, onScan }: { onFullScreen: () => void; onScan: () => void }) {
+interface PhoneControls {
+  explainOn: boolean;
+  onExplain: (on: boolean) => void;
+  big: boolean;
+  onBig: () => void;
+  onNextCustomer: () => void;
+  onPanel: () => void;
+}
+
+function MoreMenu({ onFullScreen, onScan, phone }: { onFullScreen: () => void; onScan: () => void; phone: PhoneControls }) {
   const { m } = useI18n();
   const { theme, toggle } = useTheme();
   const [open, setOpen] = useState(false);
@@ -76,7 +103,26 @@ function MoreMenu({ onFullScreen, onScan }: { onFullScreen: () => void; onScan: 
       {open && (
         <>
           <button type="button" aria-label={m.common.close} className="fixed inset-0 z-40 cursor-default" onClick={() => setOpen(false)} />
-          <div role="menu" className="pop-in absolute right-0 top-[calc(100%+8px)] z-50 grid w-60 gap-1 rounded-2xl border border-line bg-surface p-2 text-ink shadow-lift">
+          <div role="menu" className="pop-in absolute right-0 top-[calc(100%+8px)] z-50 grid w-64 gap-1 rounded-2xl border border-line bg-surface p-2 text-ink shadow-lift">
+            {/* Phones: the bar keeps only the essentials; these move here. */}
+            <div className="grid gap-1 border-b border-line pb-1 md:hidden">
+              <button role="menuitemcheckbox" aria-checked={phone.explainOn} type="button" onClick={() => { phone.onExplain(!phone.explainOn); setOpen(false); }} className="flex min-h-12 items-center gap-3 rounded-xl px-3 text-left hover:bg-surface-2">
+                <span aria-hidden="true" className={cx("grid h-5 w-5 place-items-center rounded border-2", phone.explainOn ? "border-ok bg-ok text-white" : "border-ink-3")}>{phone.explainOn ? "✓" : ""}</span>
+                {m.desk.explainEach}
+              </button>
+              <button role="menuitemcheckbox" aria-checked={phone.big} type="button" onClick={() => { phone.onBig(); setOpen(false); }} className="flex min-h-12 items-center gap-3 rounded-xl px-3 text-left hover:bg-surface-2">
+                <span aria-hidden="true" className="w-5 font-bold">A+</span>
+                {m.desk.largerText}
+              </button>
+              <button role="menuitem" type="button" onClick={() => { phone.onPanel(); setOpen(false); }} className="flex min-h-12 items-center gap-3 rounded-xl px-3 text-left hover:bg-surface-2">
+                <Icon name="info" size={18} />
+                {m.desk.panelOpen}
+              </button>
+              <button role="menuitem" type="button" onClick={() => { phone.onNextCustomer(); setOpen(false); }} className="flex min-h-12 items-center gap-3 rounded-xl px-3 text-left hover:bg-surface-2">
+                <Icon name="restart" size={18} />
+                {m.desk.nextCustomer}
+              </button>
+            </div>
             <button role="menuitem" type="button" onClick={() => { toggle(); setOpen(false); }} className="flex min-h-12 items-center gap-3 rounded-xl px-3 text-left hover:bg-surface-2">
               <span aria-hidden="true" className="text-lg">{theme === "dark" ? "☀" : "☾"}</span>
               {theme === "dark" ? m.theme.toLight : m.theme.toDark}
@@ -118,7 +164,9 @@ export default function DeskPage() {
   latest.current = { conv, busy };
   const [agreed, setAgreed] = useState(false);
   const [big, setBig] = useState(false);
-  const [zoom, setZoom] = useState(1);
+  // Phones: a page at full width is about 340 px and its letters about 5 px, so
+  // the form opens zoomed in and the box being filled is scrolled to the middle.
+  const [zoom, setZoom] = useState(() => (typeof window !== "undefined" && window.innerWidth < 640 ? 1.7 : 1));
   const [tab, setTab] = useState<GuideTab>("guide");
   const [picked, setPicked] = useState<string | null>(null);
   const [pane, setPane] = useState<Pane>("chat");
@@ -134,6 +182,14 @@ export default function DeskPage() {
   const formId = conv.mode === "live" ? conv.formId : DEMO_FORM_ID;
   const { state: formState, retry } = useAsync((signal) => (formReady && formId ? api.form(formId, signal) : Promise.resolve(null)), [formReady, formId]);
   const form = formState.status === "ok" ? formState.data : null;
+  // The explanations name boxes by this form's own labels (any bank's form).
+  useEffect(() => {
+    if (!form) return;
+    const labels = Object.fromEntries(form.fields.map((f) => [f.id, { gu: f.label.gu ?? f.label.en, en: f.label.en, hi: f.label.hi ?? undefined }]));
+    act({ type: "labels", labels });
+    // Only when the form changes: `act` is rebuilt with the conversation, and must not re-run this.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [form]);
 
   useEffect(() => {
     document.title = `${m.desk.title} · Bolo Seva`;
@@ -226,6 +282,14 @@ export default function DeskPage() {
     void start(false, code);
   };
   const nextCustomer = () => {
+    if (!agreed) return; // the consent dialog decides when a session starts
+    if (inProgress.current) {
+      setLeaving(() => () => {
+        inProgress.current = false;
+        nextCustomer();
+      });
+      return;
+    }
     void start(false, code);
     setPicked(null);
     setTab("guide");
@@ -250,6 +314,32 @@ export default function DeskPage() {
     setPanel(true);
   };
 
+  // The engine moved to another box: follow it again, even if the helper tapped one.
+  useEffect(() => setPicked(null), [conv.current]);
+  // A conversation with answers and no finished form: ask before anything throws it away.
+  const dirty = agreed && conv.messages.some((msg) => msg.who === "user") && !isDone(conv);
+  const inProgress = useRef(dirty);
+  inProgress.current = dirty;
+  const [leaving, setLeaving] = useState<(() => void) | null>(null);
+  const { setGuard } = useRouter();
+  useEffect(() => {
+    if (!dirty) return;
+    setGuard((go) => {
+      setLeaving(() => go);
+      return true;
+    });
+    // Refresh or closing the tab: the browser's own question (it allows no custom text).
+    const onUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onUnload);
+    return () => {
+      setGuard(null);
+      window.removeEventListener("beforeunload", onUnload);
+    };
+  }, [dirty, setGuard]);
+  const lastQuestion = pick([...conv.messages].reverse().find((msg) => msg.who === "agent")?.text);
   const filled = filledCount(conv);
   const total = requiredCount(conv);
   const subtitle = formReady ? `${pick(form?.source.title)} · ${m.desk.forService}` : conv.fetch > 0 ? m.desk.fetching : m.desk.newConversation;
@@ -258,7 +348,7 @@ export default function DeskPage() {
   return (
     <div className="fixed inset-0 z-40 grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] bg-bg text-ink" style={{ padding: "env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)" }}>
       {/* App bar: only what a helper needs, every button with words. */}
-      <header className="flex flex-wrap items-center gap-x-2.5 gap-y-2 border-b border-line bg-band px-4 py-2.5 text-band-fg">
+      <header inert={agreed ? undefined : ""} className="flex items-center gap-x-2 border-b border-line bg-band px-3 py-2 text-band-fg sm:gap-x-2.5 sm:px-4 sm:py-2.5 md:flex-wrap md:gap-y-2">
         <Link to="/" aria-label={m.nav.home} className="shrink-0"><Logo withWordmark={false} /></Link>
         <div className="mr-auto grid min-w-0 leading-tight">
           <b className="font-display text-lg">{m.desk.title}</b>
@@ -279,22 +369,36 @@ export default function DeskPage() {
             </div>
           </div>
         )}
-        <Switch checked={conv.explainOn} onChange={(on) => act({ type: "explainOn", on })} label={m.desk.explainEach} hideLabelOnSmall className="text-band-fg" />
-        <Button variant="onDark" size="sm" aria-pressed={big} onClick={() => setBig((b) => !b)} title={m.desk.largerText} className={cx(big && "!bg-band-fg !text-band")}>
-          <span className="font-bold">A+</span>
-          <span className="max-lg:sr-only">{m.desk.largerText}</span>
-        </Button>
-        <Button variant="onDark" size="sm" icon="info" aria-pressed={panel} onClick={() => (panel ? setPanel(false) : openPanel())} className={cx(panel && "!bg-band-fg !text-band", formOpen && "lg:hidden")}>
-          <span className="max-md:sr-only">{m.desk.panelOpen}</span>
-        </Button>
-        <Button variant="onDark" size="sm" icon="restart" onClick={nextCustomer}><span className="max-md:sr-only">{m.desk.nextCustomer}</span></Button>
+        <span className="contents max-md:hidden">
+          <Switch checked={conv.explainOn} onChange={(on) => act({ type: "explainOn", on })} label={m.desk.explainEach} hideLabelOnSmall className="text-band-fg" />
+          <Button variant="onDark" size="sm" aria-pressed={big} onClick={() => setBig((b) => !b)} title={m.desk.largerText} className={cx(big && "!bg-band-fg !text-band")}>
+            <span className="font-bold">A+</span>
+            <span className="max-lg:sr-only">{m.desk.largerText}</span>
+          </Button>
+          <Button variant="onDark" size="sm" icon="info" aria-pressed={panel} onClick={() => (panel ? setPanel(false) : openPanel())} className={cx(panel && "!bg-band-fg !text-band", formOpen && "lg:hidden")}>
+            <span className="max-md:sr-only">{m.desk.panelOpen}</span>
+          </Button>
+          <Button variant="onDark" size="sm" icon="restart" onClick={nextCustomer}><span className="max-md:sr-only">{m.desk.nextCustomer}</span></Button>
+        </span>
         <LangSwitch compact />
-        <MoreMenu onFullScreen={fullScreen} onScan={() => setScan(true)} />
+        <MoreMenu
+          onFullScreen={fullScreen}
+          onScan={() => setScan(true)}
+          phone={{ explainOn: conv.explainOn, onExplain: (on) => act({ type: "explainOn", on }), big, onBig: () => setBig((b) => !b), onNextCustomer: nextCustomer, onPanel: () => openPanel() }}
+        />
         <Link to="/" aria-label={m.desk.exit} title={m.desk.exit} className="grid h-9 w-9 place-items-center rounded-lg border border-band-fg/20 hover:bg-band-fg/10"><Icon name="x" size={18} /></Link>
       </header>
 
       {/* Stage 1: chat alone. Stage 2: chat + form. The side panel floats over both. */}
-      <div className={cx("relative grid min-h-0 grid-cols-[minmax(0,1fr)]", formOpen && "lg:grid-cols-[minmax(300px,380px)_minmax(0,1fr)_minmax(290px,370px)]")}>
+      <div inert={agreed ? undefined : ""} className={cx("relative grid min-h-0 grid-cols-[minmax(0,1fr)]", formReady && "max-md:grid-rows-[auto_minmax(0,1fr)]", formOpen && "lg:grid-cols-[minmax(300px,380px)_minmax(0,1fr)_minmax(290px,370px)]")}>
+        {formReady && (
+          <div className="flex items-center gap-2 border-b border-line bg-surface px-3 py-1.5 text-xs font-semibold md:hidden" aria-live="polite">
+            <span className="shrink-0">{fmt(m.desk.filledOf, { n: digits(filled), total: digits(total) })}</span>
+            <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-ink/10">
+              <motion.div animate={{ width: `${total ? (filled / total) * 100 : 0}%` }} transition={spring} className="h-full rounded-full bg-ok" />
+            </div>
+          </div>
+        )}
         <div className={cx("min-h-0 flex-col", formOpen ? cx("lg:flex", pane === "chat" ? "flex" : "hidden") : "flex")}>
           <ChatPanel conv={conv} busy={busy} act={act} send={send} big={big} centered={!formOpen} form={form} sttProvider={speech.stt} onSttFallback={speech.dropStt} />
         </div>
@@ -303,20 +407,30 @@ export default function DeskPage() {
           <section aria-label={m.desk.sections.form} className={cx("slide-in-right min-h-0 flex-col border-l border-line bg-surface-2 lg:flex", pane === "form" ? "flex" : "hidden")}>
             {formReady ? (
               <>
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-surface px-4 py-2.5">
-                  <span className="mr-auto inline-flex items-center gap-2 text-[1.05rem]">
-                    {conv.current && <i className="h-3 w-3 animate-blink rounded-full bg-now" />}
-                    {conv.current && `${m.desk.fillingNow}: `}<b>{curLabel}</b>
+                <div className="flex items-center gap-x-3 gap-y-2 border-b border-line bg-surface px-3 py-2 sm:flex-wrap sm:px-4 sm:py-2.5">
+                  <span className="mr-auto inline-flex min-w-0 items-center gap-2 text-[1.05rem]">
+                    {conv.current && <i className="h-3 w-3 shrink-0 animate-blink rounded-full bg-now" />}
+                    <span className="truncate">
+                      <span className="max-sm:hidden">{conv.current && `${m.desk.fillingNow}: `}</span>
+                      <b>{curLabel}</b>
+                    </span>
                   </span>
-                  {form && <SourceChip source={form.form_source} downloadedAt={form.source.downloaded_at} />}
+                  {form && <span className="max-sm:hidden"><SourceChip source={form.form_source} downloadedAt={form.source.downloaded_at} /></span>}
                   <span className="inline-flex items-center gap-1">
                     <Button size="sm" icon="minus" aria-label={m.desk.zoomOut} onClick={() => setZoom((z) => Math.max(0.6, +(z - 0.2).toFixed(1)))} />
                     <Button size="sm" icon="plus" aria-label={m.desk.zoomIn} onClick={() => setZoom((z) => Math.min(2, +(z + 0.2).toFixed(1)))} />
                     <Button size="sm" onClick={() => setZoom(1)}>{m.desk.fit}</Button>
                   </span>
                 </div>
-                <div className="min-h-0 flex-1 overflow-auto p-4 md:p-6">
-                  {formState.status === "ok" && form && <FormViewer form={form} conv={conv} zoom={zoom} picked={picked} onPick={onPick} />}
+                {/* Phones: the customer answers in the chat; show the question here and a way back. */}
+                {lastQuestion && !isDone(conv) && (
+                  <div className="flex items-center gap-2 border-b border-line bg-band px-3 py-2 text-band-fg lg:hidden">
+                    <p className="line-clamp-2 min-w-0 flex-1 text-sm font-semibold">{lastQuestion}</p>
+                    <Button size="sm" variant="primary" icon="mic" onClick={() => setPane("chat")}>{m.desk.answer}</Button>
+                  </div>
+                )}
+                <div className="min-h-0 flex-1 overflow-auto p-2 sm:p-4 md:p-6">
+                  {formState.status === "ok" && form && <FormViewer form={form} conv={conv} zoom={zoom} picked={picked} onPick={onPick} active={wide || pane === "form"} />}
                   {formState.status === "loading" && <p className="p-6 text-center text-ink-3">{m.common.loading}</p>}
                   {formState.status === "error" && (
                     <div className="grid justify-items-center gap-3 p-6 text-center">
@@ -325,7 +439,7 @@ export default function DeskPage() {
                     </div>
                   )}
                 </div>
-                <div className="flex flex-wrap gap-x-5 gap-y-1.5 border-t border-line bg-surface px-4 py-2.5 text-sm text-ink-2">
+                <div className="flex gap-x-5 gap-y-1.5 overflow-x-auto whitespace-nowrap border-t border-line bg-surface px-3 py-2 text-sm text-ink-2 sm:flex-wrap sm:whitespace-normal sm:px-4 sm:py-2.5">
                   <span className="inline-flex items-center gap-1.5"><i className="h-3.5 w-3.5 rounded-sm shadow-[inset_0_0_0_2px_rgb(var(--c-ok)/.6)]" />{m.desk.legend.toFill}</span>
                   <span className="inline-flex items-center gap-1.5"><i className="h-3.5 w-3.5 rounded-sm bg-now/80" />{m.desk.legend.now}</span>
                   <span className="inline-flex items-center gap-1.5"><i className="h-3.5 w-3.5 rounded-sm bg-[repeating-linear-gradient(-45deg,#9a9da6_0_2px,transparent_2px_4px)]" />{m.desk.legend.notNeeded}</span>
@@ -385,6 +499,7 @@ export default function DeskPage() {
       )}
 
       {scan && <DocCapture onClose={() => setScan(false)} />}
+      {leaving && <ConfirmLeave onStay={() => setLeaving(null)} onLeave={() => { const go = leaving; setLeaving(null); go(); }} />}
       {!agreed && <ConsentGate onAgree={begin} />}
     </div>
   );
