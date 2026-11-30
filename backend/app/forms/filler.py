@@ -147,7 +147,43 @@ def format_value(
     text = text.strip()
     if field.render.case == "upper":
         text = text.upper()
+    if field.render.format and field.render.format.startswith("segments:"):
+        return _segmented(field, text)
     return text, None
+
+
+def parse_segments(layout: str) -> list[tuple[int, int]]:
+    """ "segments:4+10,15+8,24+6" -> [(4, 10), (15, 8), (24, 6)]: first, middle, last."""
+    out = []
+    for part in layout.split(":", 1)[1].split(","):
+        start, _, size = part.partition("+")
+        out.append((int(start), int(size)))
+    return out
+
+
+def _segmented(field: FieldDef, text: str) -> tuple[str | None, FillIssue | None]:
+    """A name in its sections: the first word, the middle words, the last word.
+
+    One character per comb cell, spaces elsewhere, so the prefix and the grey
+    separator cells stay empty. A part longer than its section is an overflow,
+    never cut.
+    """
+    sections = parse_segments(field.render.format or "")
+    words = text.split()
+    if not words:
+        return None, None
+    if len(sections) == 2:  # first and last only
+        parts = [words[0], " ".join(words[1:])]
+    else:
+        parts = [words[0], " ".join(words[1:-1]), words[-1] if len(words) > 1 else ""]
+    width = max(start + size for start, size in sections)
+    cells = [" "] * width
+    for (start, size), part in zip(sections, parts):
+        if len(part) > size:
+            return None, FillIssue(field.id, "overflow", f"{part!r} has {len(part)} letters; its section holds {size}")
+        for i, ch in enumerate(part):
+            cells[start + i] = ch
+    return "".join(cells).rstrip(), None
 
 
 # ---------------------------------------------------------------------------

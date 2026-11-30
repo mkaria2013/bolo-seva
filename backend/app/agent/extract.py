@@ -73,6 +73,13 @@ def clean_name_text(text: str) -> str:
     return s.strip()
 
 
+# Words that are never part of a person's name: a request or a form word.
+_NOT_NAME_WORDS = {
+    w for p in ["જોઈએ", "જોઇએ", "બેંક", "બેન્ક", "ખાતું", "ખાતુ", "ફોર્મ", "चाहिए", "बैंक", "खाता", "फॉर्म",
+                "want", "need", "bank", "account", "form"] for w in tokens(p)
+}
+
+
 def _only_yes_no(text: str) -> bool:
     """ "હા", "ના", "ok": a reply to a question, never a name or an address."""
     toks = tokens(text)
@@ -84,6 +91,9 @@ def _name(field: FieldDef, text: str) -> Extraction:
     if not original:
         return _bad("empty")
     if _only_yes_no(original):
+        return _bad("name_invalid")
+    if len(original.split()) > 5 or _NOT_NAME_WORDS & set(tokens(original)):
+        # "મારે બેંક ઓફ બરોડા જોઈએ છે" is a request, not a name.
         return _bad("name_invalid")
     latin = to_latin_caps(original)  # accents become plain letters: JOSE, not JOS
     latin = re.sub(r"[^A-Z ]", "", latin)
@@ -100,11 +110,40 @@ def _is_dob(field: FieldDef) -> bool:
     return "dob" in field.id or "birth" in field.label.en.lower()
 
 
+_TODAY_WORDS = {"આજે", "આજ", "आज", "today"}
+
+
+def _date_in_sentence(text: str, today: dt.date) -> dt.date | None:
+    """ "મારી જન્મ તારીખ 17/04/1991 છે": the one date among the words, or None if
+    no window of 1-4 words is a date, or two different dates are said."""
+    words = text.split()
+    found: set[dt.date] = set()
+    for size in (4, 3, 2, 1):
+        for i in range(len(words) - size + 1):
+            day, _ = parse_date(" ".join(words[i : i + size]), today)
+            if day is not None:
+                found.add(day)
+        if found:
+            break
+    return next(iter(found)) if len(found) == 1 else None
+
+
 def _date(field: FieldDef, text: str, today: dt.date) -> Extraction:
+    dob = _is_dob(field)
     day, error = parse_date(text, today)
+    if day is None and not dob and _TODAY_WORDS & set(tokens(text)):
+        day, error = today, None  # a slip's date: "આજે"
+    if day is None:
+        day = _date_in_sentence(text, today)
     if day is None:
         return _bad(error or "date_format")
-    result = validate_date(day, today=today, is_dob=_is_dob(field))
+    if not dob:
+        # A slip or declaration date is about today: a month ahead at most, a year back at most.
+        if day > today + dt.timedelta(days=31):
+            return _bad("date_future")
+        if day < today - dt.timedelta(days=366):
+            return _bad("date_too_old")
+    result = validate_date(day, today=today, is_dob=dob, allow_future=not dob)
     return Extraction(ok=True, value=result.value) if result.ok else _bad(result.error or "date_invalid")
 
 

@@ -30,6 +30,7 @@ class IntentKind(StrEnum):
     LANGUAGE_CHANGE = "language_change"
     STOP = "stop"
     CORRECTION = "correction"
+    CHANGE_FORM = "change_form"
     REPEAT = "repeat"
     HELP = "help"
 
@@ -83,6 +84,10 @@ _SPEECH_VERBS = {
 _WEAK_CHANGE = {t[0] for t in _phrases(["ના", "नहीं", "no", "na"])}
 # While answering, a command is a short sentence; an address is not a command.
 _ANSWER_COMMAND_MAX = 5
+
+# "બેંક બદલો", "બીજું ફોર્મ", "change form": back to the bank question.
+_FORM_WORDS = {t[0] for t in _phrases(["બેંક", "બેન્ક", "ફોર્મ", "સેવા", "बैंक", "फॉर्म", "फ़ॉर्म", "सेवा", "bank", "form", "service"])}
+_OTHER_WORDS = {t[0] for t in _phrases(["બીજી", "બીજું", "બીજો", "દૂસરા", "दूसरा", "दूसरी", "another", "other", "different"])}
 
 _STOP = _phrases(["બંધ કરો", "બંધ", "અટકો", "થોભો", "रुको", "बंद करो", "बंद", "ठहरो", "stop", "pause", "wait"])
 _REPEAT = _phrases([
@@ -172,6 +177,11 @@ def detect_intent(text: str, fields: Sequence[FieldDef] = (), *, answering: bool
 
     if _any_phrase(_STOP, toks) and len(toks) <= 3:
         return Intent(IntentKind.STOP)
+
+    # A short request naming the bank or the form with a change word: "બેંક બદલો".
+    strong_change = _CHANGE - _WEAK_CHANGE
+    if len(toks) <= 4 and (_FORM_WORDS & set(toks)) and ((strong_change | _OTHER_WORDS) & set(toks)):
+        return Intent(IntentKind.CHANGE_FORM)
 
     change = _CHANGE & set(toks)
     if answering:

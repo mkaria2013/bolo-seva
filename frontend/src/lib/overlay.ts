@@ -86,7 +86,25 @@ export function combText(field: FieldDef, value: unknown): string {
     text = (field.render.format ?? "DDMMYYYY").toUpperCase().replace("DD", d).replace("MM", m).replace("YYYY", y).replace("YY", y.slice(2));
   }
   if (field.render.case === "upper") text = text.toUpperCase();
+  if (field.render.format?.startsWith("segments:")) text = segmented(field.render.format, text);
   return text;
+}
+
+/**
+ * A name in its sections ("segments:4+10,15+8,24+6": first, middle, last), the
+ * same rule as the server's filler._segmented: the prefix and the grey separator
+ * cells stay empty. A part longer than its section is cut here only for the
+ * preview; the server refuses it.
+ */
+export function segmented(layout: string, text: string): string {
+  const sections = layout.slice(layout.indexOf(":") + 1).split(",").map((p) => p.split("+").map(Number) as [number, number]);
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return "";
+  const parts = sections.length === 2 ? [words[0]!, words.slice(1).join(" ")] : [words[0]!, words.slice(1, -1).join(" "), words.length > 1 ? words[words.length - 1]! : ""];
+  const width = Math.max(...sections.map(([s, n]) => s + n));
+  const cells = Array<string>(width).fill(" ");
+  sections.forEach(([start, size], i) => [...(parts[i] ?? "").slice(0, size)].forEach((ch, j) => (cells[start + j] = ch)));
+  return cells.join("").trimEnd();
 }
 
 /*

@@ -326,3 +326,77 @@ def test_occupation_income_and_mobile_print_in_their_cells():
     assert income["x0"] >= 229.6 and 510.7 <= income["top"] <= 536.0
     row = sorted((w for w in p2 if 640 <= w["top"] <= 665 and len(w["text"]) == 1 and w["text"].isdigit()), key=lambda w: w["x0"])
     assert "".join(w["text"] for w in row) == "919876543210"
+
+
+# ---- pending list, 30 Nov afternoon ------------------------------------------------
+
+
+@pytest.mark.parametrize(("answer", "bank"), [("BOB", "BARB"), ("બડૌદા", "BARB"), ("તમે શું બોલો છો", None), ("ડેમો કે બરોડા", None)])
+def test_bank_synonyms_and_the_apps_own_name(answer, bank):
+    e = _engine()
+    sid, _ = _talk(e, ["હા", answer])
+    st = e.get(sid)
+    assert (st.bank_code or st.form_id) == bank
+
+
+def test_the_answer_after_a_pause_is_kept():
+    e = _engine()
+    sid, _ = _talk(e, ["હા", "ડેમો બેંક", "બંધ કરો", "રમેશભાઈ પટેલ"])
+    assert e.get(sid).pending.value == "RAMESHBHAI PATEL"
+
+
+def test_a_date_inside_a_sentence():
+    e = _engine()
+    sid, _ = _talk(e, ["હા", "ડેમો બેંક", "રમેશભાઈ પટેલ", "હા", "મારી જન્મ તારીખ 17/04/1991 છે"])
+    assert e.get(sid).pending.value == "1991-04-17"
+
+
+def test_change_bank_starts_the_choice_again_and_forgets_the_answers():
+    e = _engine()
+    sid, r = _talk(e, ["હા", "ડેમો બેંક", "રમેશભાઈ પટેલ", "હા", "બેંક બદલો"])
+    st = e.get(sid)
+    assert r.state is AgentState.BANK_PICK and not st.values and st.form_id is None
+
+
+def test_a_request_is_not_a_name():
+    f = PACKS.packs["mock_demo_form"].fieldmap.get("full_name")
+    assert not extract(f, "મારે બેંક ઓફ બરોડા જોઈએ છે").ok
+    assert extract(f, "Ramesh Kumar Patel").value == "RAMESH KUMAR PATEL"
+
+
+def test_yes_after_no_at_the_final_check_leaves_the_box_question():
+    e = _engine()
+    sid, r = _talk(e, ["હા", "ડેમો બેંક", "રમેશભાઈ પટેલ", "હા", "17/04/1991", "હા", "પુરુષ", "હા", "9876543210", "હા", "હા", "ના"])
+    assert r.state is AgentState.FINAL_CONFIRM and not r.needs_confirm  # "which box?" is not a yes/no question
+    r = e.run_turn(sid, "બધું બરાબર છે", None, "typed")
+    assert str(e.get(sid).awaiting) == "nothing" and r.needs_confirm
+
+
+@pytest.mark.parametrize(("said", "want"), [("આજે", "2026-11-30"), ("today", "2026-11-30"), ("01/12/2026", "2026-12-01"), ("15/01/1950", None)])
+def test_a_slip_date_is_near_today(said, want):
+    f = PACKS.packs["bob_neft_rtgs_slip"].fieldmap.get("date")
+    r = extract(f, said, today=TODAY)
+    assert (r.value if r.ok else None) == want
+
+
+def test_ckyc_names_go_in_their_sections_and_never_on_grey_cells():
+    pk = PACKS.packs["bob_ckyc_declaration"]
+    text, issue = filler.format_value(pk.fieldmap.get("full_name_as_per_id"), "RAMESH KUMAR PATEL")
+    assert issue is None
+    assert text[4:10] == "RAMESH" and text[15:20] == "KUMAR" and text[24:29] == "PATEL"
+    assert text[:4].strip() == "" and text[14] == " " and text[23] == " "  # prefix and grey cells empty
+    _, issue = filler.format_value(pk.fieldmap.get("mother_name"), "HANSA CHAUDHARY")
+    assert issue is not None and issue.kind == "overflow"  # a 9-letter surname in 6 cells: refused, not cut
+
+
+def test_place_of_birth_has_the_forms_twelve_cells():
+    pk = PACKS.packs["bob_ckyc_declaration"]
+    f = pk.fieldmap.get("place_of_birth")
+    assert f.placement.cells == 12 and not filler.chain_overflows(pk, f, "GANDHINAGAR")
+
+
+@pytest.mark.parametrize(("gu", "latin"), [("અમદાવાદ, ગુજરાત", "AHMEDABAD, GUJARAT"), ("ગાંધીનગર", "GANDHINAGAR"), ("12 ગાંધી રોડ", "12 GANDHI ROAD")])
+def test_places_print_with_their_usual_spelling(gu, latin):
+    from app.language.translit import to_latin_caps
+
+    assert to_latin_caps(gu) == latin

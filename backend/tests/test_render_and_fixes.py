@@ -82,12 +82,12 @@ def address_field():
 def test_gujarati_free_text_is_stored_in_latin_capitals(address_field):
     r = extract(address_field, "12 ગાંધી રોડ")
     assert r.ok
-    assert r.value == "12 GANDHI ROD"
+    assert r.value == "12 GANDHI ROAD"  # the spelling people use (translit EXCEPTIONS)
     assert r.original == "12 ગાંધી રોડ"  # kept for the read-back
 
 
 def test_gujarati_digits_become_ascii_digits(address_field):
-    assert extract(address_field, "ફ્લેટ ૫, શાંતિ નગર").value == "FLET 5, SHANTI NAGAR"
+    assert extract(address_field, "ફ્લેટ ૫, શાંતિ નગર").value == "FLAT 5, SHANTI NAGAR"
 
 
 def test_hindi_free_text_is_stored_in_latin_capitals(address_field):

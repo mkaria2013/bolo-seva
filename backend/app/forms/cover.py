@@ -267,7 +267,8 @@ def collect(
         label = getattr(fld.label, language.value.split("-")[0], None) or fld.label.en
         if not fonts.can_draw(label):
             label = fld.label.en
-        rows.append((label, text))
+        # A name in sections is padded with spaces for its cells; the summary reads it plainly.
+        rows.append((label, " ".join(text.split())))
 
     signature_places = []
     for fld in pack.fieldmap.fields:

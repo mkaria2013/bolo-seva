@@ -68,7 +68,24 @@ EXCEPTIONS: dict[str, str] = {
     "ચૌધરી": "CHAUDHARI",
     "सिंह": "SINGH",
     "जी": "JI",
+    # Places and address words: the spelling on maps, IDs and bank records, not the
+    # letter-by-letter one ("GUJRAT", "AMDAVAD", "GANDHINGAR" would print otherwise).
+    "ગુજરાત": "GUJARAT", "गुजरात": "GUJARAT", "મહારાષ્ટ્ર": "MAHARASHTRA", "महाराष्ट्र": "MAHARASHTRA",
+    "રાજસ્થાન": "RAJASTHAN", "राजस्थान": "RAJASTHAN", "ભારત": "INDIA", "भारत": "INDIA",
+    "અમદાવાદ": "AHMEDABAD", "अहमदाबाद": "AHMEDABAD", "ગાંધીનગર": "GANDHINAGAR", "गांधीनगर": "GANDHINAGAR",
+    "વડોદરા": "VADODARA", "बड़ौदा": "VADODARA", "વડોદરા": "VADODARA", "બરોડા": "BARODA",
+    "સુરત": "SURAT", "सूरत": "SURAT", "રાજકોટ": "RAJKOT", "राजकोट": "RAJKOT",
+    "આણંદ": "ANAND", "ભાવનગર": "BHAVNAGAR", "જામનગર": "JAMNAGAR", "જૂનાગઢ": "JUNAGADH",
+    "મહેસાણા": "MEHSANA", "નડિયાદ": "NADIAD", "ભરૂચ": "BHARUCH", "વલસાડ": "VALSAD",
+    "નવસારી": "NAVSARI", "પાટણ": "PATAN", "પોરબંદર": "PORBANDAR", "મોરબી": "MORBI",
+    "કચ્છ": "KUTCH", "ભુજ": "BHUJ", "ગોધરા": "GODHRA", "પાલનપુર": "PALANPUR", "અમરેલી": "AMRELI",
+    "મુંબઈ": "MUMBAI", "मुंबई": "MUMBAI", "દિલ્હી": "DELHI", "दिल्ली": "DELHI",
+    "રોડ": "ROAD", "रोड": "ROAD", "સોસાયટી": "SOCIETY", "सोसाइटी": "SOCIETY",
+    "ફ્લેટ": "FLAT", "फ्लैट": "FLAT", "એપાર્ટમેન્ટ": "APARTMENT", "स्टेशन": "STATION", "સ્ટેશન": "STATION",
+    "મંદિર": "MANDIR", "मंदिर": "MANDIR",
 }
+# Punctuation after a word ("અમદાવાદ,") does not hide it from the table.
+_TRAILING_PUNCT = ",.;:!?)"
 
 
 @dataclass
@@ -95,6 +112,9 @@ def _offset(ch: str) -> tuple[int, bool] | None:
 def _word(word: str) -> str:
     if word in EXCEPTIONS:
         return EXCEPTIONS[word]
+    bare = word.rstrip(_TRAILING_PUNCT)
+    if bare != word and bare in EXCEPTIONS:
+        return EXCEPTIONS[bare] + word[len(bare):]
     units: list[_Unit] = []
     latin_tail: list[str] = []  # non-Indic characters inside the word
 

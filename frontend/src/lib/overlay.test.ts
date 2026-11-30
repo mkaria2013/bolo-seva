@@ -92,3 +92,14 @@ describe("combText dates", () => {
     expect(combText(base, "1991-04-17")).toBe("17041991");
   });
 });
+
+describe("name sections", () => {
+  it("puts first, middle and last in their sections, like the server", async () => {
+    const { segmented } = await import("@/lib/overlay");
+    const t = segmented("segments:4+10,15+8,24+6", "RAMESH KUMAR PATEL");
+    expect(t.slice(4, 10)).toBe("RAMESH");
+    expect(t.slice(15, 20)).toBe("KUMAR");
+    expect(t.slice(24, 29)).toBe("PATEL");
+    expect(t[14]).toBe(" ");
+  });
+});

@@ -69,21 +69,30 @@ from app.forms.models import (
 )
 from app.forms.pack import FormPack, PackRegistry
 from app.language.enum_match import match_enum
-from app.language.normalize import tokens
+from app.language.normalize import phrase_in, tokens
 from app.language.session_language import decide_language
 
 YES_NO_STATES = {AgentState.CONSENT, AgentState.SECTION_READ_BACK, AgentState.FINAL_CONFIRM}
 OFFER_TYPING_AFTER = 2  # failed answers for one field (B4.1 polishes this)
 
 
-def _match_bank_words(text: str, names: Mapping[str, LocalizedText]) -> str | None:
-    """A bank by the words of its name: "ડેમો બેંક", "મારે બરોડા બેંકમાં ખાતું ખોલવું છે".
+# Words that only resume after "બંધ કરો"; anything else said then is an answer too.
+_RESUME_WORDS = {w for p in ["ચાલુ", "ચાલુ કરો", "આગળ", "આગળ વધો", "continue", "resume", "go on", "जारी", "चालू", "शुरू", "आगे"] for w in tokens(p)}
+# How people name a bank besides the name on its forms.
+BANK_SYNONYMS: dict[str, list[str]] = {
+    "BARB": ["BOB", "B O B", "bank of baroda", "baroda", "baroda bank", "બરોડા", "બડૌદા", "બરોડા બેંક", "बड़ौदा", "बड़ोदा", "बैंक ऑफ बड़ौदा"],
+}
+# The app's own name is in the demo bank's name ("બોલો સેવા ડેમો બેંક"): its words name no bank.
+_BANK_STOP_WORDS = {w for p in ["બોલો", "સેવા", "bolo", "seva", "बोलो", "सेवा"] for w in tokens(p)}
+
+
+def _bank_hits(text: str, names: Mapping[str, LocalizedText]) -> set[str]:
+    """Every bank named in the answer: by a word only its name has, or by a synonym.
 
     ``names`` maps each bank code to its name. A word counts only if it is in
-    one bank's name and in no other bank's name, so "બેંક" (in every name) picks
-    nothing. If the answer has words of two banks, the result is None and the
-    agent asks again. It never guesses. Words in brackets, such as
-    "(કાલ્પનિક)", and words of 2 letters or less are skipped.
+    one bank's name and in no other bank's name, so "બેંક" (in every name) names
+    nothing. Words in brackets, such as "(કાલ્પનિક)", words of 2 letters or less,
+    and the app's own name are skipped.
     """
     words_of: dict[str, set[str]] = {}
     for code, name in names.items():
@@ -91,16 +100,28 @@ def _match_bank_words(text: str, names: Mapping[str, LocalizedText]) -> str | No
         for label in (name.en, name.gu, name.hi):
             if label:
                 words.update(w for w in tokens(re.sub(r"\([^)]*\)", " ", label)) if len(w) > 2)
-        words_of[code] = words
-    answer = set(tokens(text))
+        words_of[code] = words - _BANK_STOP_WORDS
+    answer = tokens(text)
     hits = set()
     for code, words in words_of.items():
         others: set[str] = set()
         for other, w in words_of.items():
             if other != code:
                 others |= w
-        if answer & (words - others):
+        if set(answer) & (words - others):
             hits.add(code)
+        elif any(phrase_in(tokens(syn), answer) for syn in BANK_SYNONYMS.get(code, []) if tokens(syn)):
+            hits.add(code)
+    return hits
+
+
+def _match_bank_words(text: str, names: Mapping[str, LocalizedText]) -> str | None:
+    """The one bank the answer names ("મારે બરોડા બેંકમાં ખાતું ખોલવું છે"), or None.
+
+    If the answer names two banks, the result is None and the agent asks again.
+    It never guesses.
+    """
+    hits = _bank_hits(text, names)
     return next(iter(hits)) if len(hits) == 1 else None
 
 
@@ -267,7 +288,10 @@ class ConversationEngine:
         if s.paused:
             s.paused = False
             turn.say(t("resumed", s.language))
-            return self._finish(s, turn)
+            # "ચાલુ કરો" or "હા" only resumes. Anything else is also the answer: keep it.
+            words = tokens(text)
+            if not words or all(w in _RESUME_WORDS or is_yes_or_no_word(w) for w in words):
+                return self._finish(s, turn)
 
         answering = step.state is AgentState.FILLING and s.pending is None and current is not None
         intent = detect_intent(text, self._correctable(s, pack, p), answering=answering)
@@ -284,7 +308,9 @@ class ConversationEngine:
             field_type=current.type if current else None,
             expecting_yes_no=self._needs_confirm(s, step),
         )
-        if intent.kind is IntentKind.STOP:
+        if intent.kind is IntentKind.CHANGE_FORM and s.consent:
+            self._restart_choice(s, turn)
+        elif intent.kind is IntentKind.STOP:
             s.paused = True
             turn.say(t("stopped", s.language))
             turn.ask = False
@@ -312,6 +338,10 @@ class ConversationEngine:
     ) -> None:
         lang = s.language
         if s.awaiting is Awaiting.FIELD_CHOICE and pack is not None:
+            if read_yes_no(text) is YesNo.YES:
+                # "બધું બરાબર છે": nothing to change after all. Ask the open question again.
+                s.awaiting = Awaiting.NOTHING
+                return
             field_id, _ = match_field_by_label(tokens(text), self._correctable(s, pack, p))
             if field_id is None:
                 turn.say(t("correction_which", lang))
@@ -335,8 +365,10 @@ class ConversationEngine:
         elif state is AgentState.BANK_PICK:
             banks = self._banks()
             names = {code: pks[0].source.bank.name for code, pks in banks.items()}
-            synonyms = {code: [code, name.en] for code, name in names.items()}
+            synonyms = {code: [code, name.en, *BANK_SYNONYMS.get(code, [])] for code, name in names.items()}
             chosen = match_enum(text, names, synonyms) or _match_bank_words(text, names)
+            if chosen and (_bank_hits(text, names) - {chosen}):
+                chosen = None  # "ડેમો કે બરોડા": two banks named. Ask again; never guess.
             if chosen:
                 if len(banks[chosen]) == 1:
                     s.form_id = banks[chosen][0].form_id
@@ -466,6 +498,19 @@ class ConversationEngine:
         s.retries.pop(pending.field_id, None)
         s.pending = None
         self._audit(s, "value_committed", detail={"field_id": pending.field_id})
+
+    def _restart_choice(self, s: SessionState, turn: _Turn) -> None:
+        """ "બેંક બદલો", "change form": back to the bank question. The answers were for
+        the other form, so they go too; nothing of them can reach the new form."""
+        s.bank_code = s.form_id = s.service_id = None
+        s.values.clear()
+        s.originals.clear()
+        s.retries.clear()
+        s.pending = None
+        s.awaiting = Awaiting.NOTHING
+        s.explained = s.read_back_ok = s.confirmed = False
+        self._audit(s, "form_restarted")
+        turn.say(t("form_restarted", s.language))
 
     def _correct(self, s: SessionState, pack: FormPack, field_id: str | None, turn: _Turn) -> None:
         if field_id is None:
@@ -600,6 +645,8 @@ class ConversationEngine:
         if not isinstance(f.placement, (LinePlacement, CombPlacement)):
             return False
         text, issue = filler.format_value(f, value, lang)
+        if issue is not None and issue.kind == "overflow":
+            return True  # a name part longer than its section on the form
         return bool(text) and issue is None and filler.chain_overflows(pack, f, text)
 
     def _error_text(self, f: FieldDef, error: str, lang: Language) -> str:
@@ -672,6 +719,8 @@ class ConversationEngine:
 
     @staticmethod
     def _needs_confirm(s: SessionState, step: Step) -> bool:
+        if s.awaiting is Awaiting.FIELD_CHOICE:
+            return False  # the agent asks "which box?": a box name is the answer, not yes or no
         return s.pending is not None or step.state in YES_NO_STATES or step.state is AgentState.GREETING
 
     def _audit(
