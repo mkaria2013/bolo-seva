@@ -40,6 +40,32 @@ function useWide() {
   return wide;
 }
 
+/**
+ * The height that is really visible. On phones the keyboard covers part of a
+ * `fixed inset-0` page (iOS does not resize it), which hid the answer box; the
+ * desk follows the visual viewport instead, so the box stays above the keyboard.
+ */
+function useVisibleHeight() {
+  const [h, setH] = useState<number | null>(null);
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const on = () => {
+      setH(Math.round(vv.height));
+      // iOS scrolls the page up when the keyboard opens; keep the desk pinned to the top.
+      if (window.scrollY) window.scrollTo(0, 0);
+    };
+    on();
+    vv.addEventListener("resize", on);
+    vv.addEventListener("scroll", on);
+    return () => {
+      vv.removeEventListener("resize", on);
+      vv.removeEventListener("scroll", on);
+    };
+  }, []);
+  return h;
+}
+
 /** On phones only one pane shows at a time. */
 type Pane = "chat" | "form";
 
@@ -181,6 +207,7 @@ export default function DeskPage() {
   const [formDot, setFormDot] = useState(false);
   const [scan, setScan] = useState(false);
   const wide = useWide();
+  const visibleHeight = useVisibleHeight();
 
   // The form pane appears as soon as the customer asks for a form.
   const formOpen = conv.fetch > 0;
@@ -232,6 +259,22 @@ export default function DeskPage() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [panel]);
+
+  // Phones and tablets: when the customer names a form (by voice or by tapping), open the
+  // Form tab by itself, so they watch it arrive and fill. The question stays on top of the
+  // form with an Answer button; this happens once per form, never against the helper's choice.
+  const autoOpened = useRef(false);
+  useEffect(() => {
+    if (conv.fetch === 0) {
+      autoOpened.current = false;
+      return;
+    }
+    // Chosen beforehand on the search page: the customer did not ask for it in the chat, so stay there.
+    if (autoOpened.current || wide || (preset && conv.formId === preset.form_id)) return;
+    autoOpened.current = true;
+    setPane("form");
+    setFormDot(false);
+  }, [conv.fetch, conv.formId, wide, preset]);
 
   // On a phone, mark the Form tab when a value lands while the chat is showing.
   useEffect(() => {
@@ -353,16 +396,16 @@ export default function DeskPage() {
   const curLabel = conv.current ? pick(form?.fields.find((f) => f.id === conv.current)?.label) : isDone(conv) ? m.desk.formReady : conv.state === "FINAL_CONFIRM" ? m.desk.finalCheck : m.desk.notFillingYet;
 
   return (
-    <div className="fixed inset-0 z-40 grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] bg-bg text-ink" style={{ padding: "env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)" }}>
+    <div className="fixed inset-x-0 top-0 z-40 grid h-[100dvh] grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden bg-bg text-ink" style={{ height: visibleHeight ?? undefined, padding: "env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)" }}>
       {/* App bar: only what a helper needs, every button with words. */}
-      <header inert={agreed ? undefined : ""} className="flex items-center gap-x-2 border-b border-line bg-band px-3 py-2 text-band-fg sm:gap-x-2.5 sm:px-4 sm:py-2.5 md:flex-wrap md:gap-y-2">
+      <header inert={agreed ? undefined : ""} className="flex items-center gap-x-1.5 border-b border-line bg-band px-3 py-1.5 text-band-fg min-[380px]:gap-x-2 sm:gap-x-2.5 sm:px-4 sm:py-2.5 md:flex-wrap md:gap-y-2">
         <Link to="/" aria-label={m.nav.home} className="shrink-0"><Logo withWordmark={false} /></Link>
         <div className="mr-auto grid min-w-0 leading-tight">
-          <b className="font-display text-lg">{m.desk.title}</b>
-          <span className="flex min-w-0 items-center gap-2 text-xs text-band-muted">
-            <span className="truncate">{subtitle}</span>
+          <b className="truncate font-display text-base sm:text-lg">{m.desk.title}</b>
+          <span className="flex min-w-0 items-center gap-1.5 text-xs text-band-muted sm:gap-2">
+            <span className="truncate max-[359px]:hidden">{subtitle}</span>
             {agreed && (
-              <span className={cx("shrink-0 rounded-full px-2 py-0.5 font-semibold", mode === "live" ? "bg-ok-soft text-ok" : "bg-surface-2 text-ink-2")}>
+              <span className={cx("shrink-0 rounded-full px-2 py-0.5 text-[.6875rem] font-semibold sm:text-xs", mode === "live" ? "bg-ok-soft text-ok" : "bg-surface-2 text-ink-2")}>
                 {mode === "live" ? m.desk.liveBadge : m.desk.demoBadge}
               </span>
             )}
@@ -393,7 +436,7 @@ export default function DeskPage() {
           onScan={() => setScan(true)}
           phone={{ explainOn: conv.explainOn, onExplain: (on) => act({ type: "explainOn", on }), big, onBig: () => setBig((b) => !b), onNextCustomer: nextCustomer, onPanel: () => openPanel() }}
         />
-        <Link to="/" aria-label={m.desk.exit} title={m.desk.exit} className="grid h-9 w-9 place-items-center rounded-lg border border-band-fg/20 hover:bg-band-fg/10"><Icon name="x" size={18} /></Link>
+        <Link to="/" aria-label={m.desk.exit} title={m.desk.exit} className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-band-fg/20 hover:bg-band-fg/10"><Icon name="x" size={18} /></Link>
       </header>
 
       {/* Stage 1: chat alone. Stage 2: chat + form. The side panel floats over both. */}
@@ -424,16 +467,16 @@ export default function DeskPage() {
                   </span>
                   {form && <span className="max-sm:hidden"><SourceChip source={form.form_source} downloadedAt={form.source.downloaded_at} /></span>}
                   <span className="inline-flex items-center gap-1">
-                    <Button size="sm" icon="minus" aria-label={m.desk.zoomOut} onClick={() => setZoom((z) => Math.max(0.6, +(z - 0.2).toFixed(1)))} />
-                    <Button size="sm" icon="plus" aria-label={m.desk.zoomIn} onClick={() => setZoom((z) => Math.min(2, +(z + 0.2).toFixed(1)))} />
-                    <Button size="sm" onClick={() => setZoom(1)}>{m.desk.fit}</Button>
+                    <Button size="sm" icon="minus" className="max-sm:!min-h-11 max-sm:!min-w-11" aria-label={m.desk.zoomOut} onClick={() => setZoom((z) => Math.max(0.6, +(z - 0.2).toFixed(1)))} />
+                    <Button size="sm" icon="plus" className="max-sm:!min-h-11 max-sm:!min-w-11" aria-label={m.desk.zoomIn} onClick={() => setZoom((z) => Math.min(2, +(z + 0.2).toFixed(1)))} />
+                    <Button size="sm" className="max-sm:!min-h-11" onClick={() => setZoom(1)}>{m.desk.fit}</Button>
                   </span>
                 </div>
                 {/* Phones: the customer answers in the chat; show the question here and a way back. */}
                 {lastQuestion && !isDone(conv) && (
                   <div className="flex items-center gap-2 border-b border-line bg-band px-3 py-2 text-band-fg lg:hidden">
-                    <p className="line-clamp-2 min-w-0 flex-1 text-sm font-semibold">{lastQuestion}</p>
-                    <Button size="sm" variant="primary" icon="mic" onClick={() => setPane("chat")}>{m.desk.answer}</Button>
+                    <p className="line-clamp-3 min-w-0 flex-1 text-[.9375rem] font-semibold leading-snug">{lastQuestion}</p>
+                    <Button size="sm" variant="primary" icon="mic" className="shrink-0 max-sm:!min-h-11" onClick={() => setPane("chat")}>{m.desk.answer}</Button>
                   </div>
                 )}
                 <div className="min-h-0 flex-1 overflow-auto p-2 sm:p-4 md:p-6">
@@ -484,21 +527,21 @@ export default function DeskPage() {
 
       {/* Phones and small tablets: switch between chat and form; the panel opens from here too. */}
       {formOpen && (
-        <nav aria-label={m.desk.title} className="grid grid-cols-3 border-t border-line bg-surface lg:hidden">
+        <nav aria-label={m.desk.title} className="grid grid-cols-3 border-t border-line bg-surface pb-[env(safe-area-inset-bottom,0px)] lg:hidden">
           {(["chat", "form"] as const).map((p) => (
             <button
               key={p}
               type="button"
               aria-pressed={pane === p}
               onClick={() => { setPane(p); if (p === "form") setFormDot(false); }}
-              className={cx("relative grid min-h-16 justify-items-center gap-0.5 py-2 text-sm", pane === p ? "font-bold text-ink" : "text-ink-3")}
+              className={cx("relative grid min-h-14 content-center justify-items-center gap-0.5 py-1.5 text-[.8125rem] sm:min-h-16 sm:py-2 sm:text-sm", pane === p ? "font-bold text-ink" : "text-ink-3")}
             >
               <Icon name={p === "chat" ? "mic" : "doc"} />
               {m.desk.sections[p]}
               {p === "form" && formDot && <i className="absolute left-[calc(50%+12px)] top-2 h-2.5 w-2.5 rounded-full bg-now" />}
             </button>
           ))}
-          <button type="button" aria-pressed={panel} onClick={() => (panel ? setPanel(false) : openPanel())} className={cx("grid min-h-16 justify-items-center gap-0.5 py-2 text-sm", panel ? "font-bold text-ink" : "text-ink-3")}>
+          <button type="button" aria-pressed={panel} onClick={() => (panel ? setPanel(false) : openPanel())} className={cx("grid min-h-14 content-center justify-items-center gap-0.5 py-1.5 text-[.8125rem] sm:min-h-16 sm:py-2 sm:text-sm", panel ? "font-bold text-ink" : "text-ink-3")}>
             <Icon name="info" />
             {m.desk.sections.guide}
           </button>

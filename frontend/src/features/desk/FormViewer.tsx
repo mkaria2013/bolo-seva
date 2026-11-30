@@ -176,29 +176,49 @@ export function FormViewer({ form, conv, zoom, picked, onPick, active = true }: 
   useEffect(() => {
     // A hidden pane (the chat is showing on a phone) cannot scroll: wait until it shows.
     if (focus == null || !active) return;
-    // The box itself, centred, so it is in view when zoomed in on a phone too.
-    const box = root.current?.querySelector<HTMLElement>(`[data-field="${CSS.escape(focus)}"]`);
-    if (box) {
-      // Up and down: the box in the middle. Sideways: its start in view, a little room for
-      // its printed label, so a wide box zoomed in on a phone shows its first letters.
-      // One scroll for both directions: two smooth scrolls on one element cancel each other.
-      const scroller = root.current?.parentElement;
-      if (scroller) {
-        const b = box.getBoundingClientRect();
-        const v = scroller.getBoundingClientRect();
-        scroller.scrollTo({
-          top: scroller.scrollTop + b.top - v.top - (scroller.clientHeight - b.height) / 2,
-          left: scroller.scrollLeft + b.left - v.left - 24,
-          behavior: "smooth",
-        });
-      } else box.scrollIntoView({ behavior: "smooth", block: "center" });
-    }
-    else if (focusPage != null && pages.length > 1) refs.current[focusPage]?.scrollIntoView({ behavior: "smooth", block: "start" });
+    const centre = (behavior: ScrollBehavior) => {
+      // The box itself, centred, so it is in view when zoomed in on a phone too.
+      const box = root.current?.querySelector<HTMLElement>(`[data-field="${CSS.escape(focus)}"]`);
+      if (box) {
+        // Up and down: the box in the middle (its top in view if it is taller than the pane).
+        // Sideways: its start in view, a little room for its printed label, so a wide box
+        // zoomed in on a phone shows its first letters.
+        // One scroll for both directions: two smooth scrolls on one element cancel each other.
+        const scroller = root.current?.parentElement;
+        if (scroller) {
+          const b = box.getBoundingClientRect();
+          const v = scroller.getBoundingClientRect();
+          scroller.scrollTo({
+            top: scroller.scrollTop + b.top - v.top - Math.max(12, (scroller.clientHeight - b.height) / 2),
+            left: scroller.scrollLeft + b.left - v.left - 24,
+            behavior,
+          });
+        } else box.scrollIntoView({ behavior, block: "center" });
+      } else if (focusPage != null && pages.length > 1) refs.current[focusPage]?.scrollIntoView({ behavior, block: "start" });
+    };
+    centre("smooth");
+    // The phone turned, or the pane changed size (the keyboard, a bar): bring the box back.
+    const scroller = root.current?.parentElement;
+    if (!scroller) return;
+    let last = `${scroller.clientWidth}x${scroller.clientHeight}`;
+    let timer = 0;
+    const ro = new ResizeObserver(() => {
+      const now = `${scroller.clientWidth}x${scroller.clientHeight}`;
+      if (now === last) return;
+      last = now;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => centre("auto"), 150);
+    });
+    ro.observe(scroller);
+    return () => {
+      ro.disconnect();
+      window.clearTimeout(timer);
+    };
   }, [focus, focusPage, zoom, active]);
 
   if (pages.length === 0) return null;
   return (
-    <div ref={root} className="mx-auto grid gap-5" style={{ width: `${zoom * 100}%`, minWidth: 280 }}>
+    <div ref={root} className="mx-auto grid gap-4 sm:gap-5" style={{ width: `${zoom * 100}%`, minWidth: "min(280px, 100%)" }}>
       {pages.map((n) => {
         const size = form.page_sizes.find((p) => p.page === n) ?? form.page_sizes[n - 1] ?? form.page_sizes[0];
         if (!size) return null;

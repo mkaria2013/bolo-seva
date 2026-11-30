@@ -29,7 +29,9 @@ export default function FormSearchPage() {
 
   useEffect(() => {
     const ctrl = new AbortController();
-    api.forms(ctrl.signal).then(setForms).catch(() => setFailed(true));
+    api.forms(ctrl.signal).then(setForms).catch(() => {
+      if (!ctrl.signal.aborted) setFailed(true);
+    });
     return () => ctrl.abort();
   }, []);
 
@@ -48,20 +50,22 @@ export default function FormSearchPage() {
 
   return (
     <div className="min-h-dvh bg-bg text-ink">
-      <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-line bg-band px-4 py-2.5 text-band-fg">
-        <Link to="/" aria-label={m.nav.home} className="shrink-0"><Logo withWordmark={false} /></Link>
-        <b className="mr-auto font-display text-lg">{f.title}</b>
-        <LangSwitch compact />
+      <header className="sticky top-0 z-10 border-b border-line bg-band pt-[env(safe-area-inset-top,0px)] text-band-fg">
+        <div className="page-x flex min-h-14 max-w-3xl items-center gap-3 py-2">
+          <Link to="/" aria-label={m.nav.home} className="shrink-0"><Logo withWordmark={false} /></Link>
+          <b className="mr-auto min-w-0 font-display text-lg leading-tight">{f.title}</b>
+          <LangSwitch compact />
+        </div>
       </header>
 
-      <main className="mx-auto grid w-full max-w-3xl gap-6 px-4 py-6 sm:py-10">
+      <main className="page-x grid max-w-3xl grid-cols-1 gap-6 pb-[max(1.5rem,env(safe-area-inset-bottom,0px))] pt-6 sm:py-10">
         <div className="grid gap-2">
-          <h1 className="font-display text-2xl font-bold sm:text-3xl">{f.heading}</h1>
+          <h1 className="font-display text-[clamp(1.5rem,6vw,1.875rem)] font-bold leading-tight">{f.heading}</h1>
           <p className="text-ink-2">{f.lede}</p>
         </div>
 
         <form role="search" onSubmit={(e) => e.preventDefault()} className="flex items-center gap-2 rounded-2xl border-2 border-line bg-surface p-1.5 focus-within:border-ink">
-          <Icon name="search" size={22} className="ml-2 shrink-0 text-ink-3" />
+          <Icon name="search" size={22} className="ml-1.5 shrink-0 text-ink-3 sm:ml-2" />
           <input
             type="search"
             value={query}
@@ -134,7 +138,7 @@ export default function FormSearchPage() {
             <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {soon.map((b) => (
                 <li key={b.bankCode} aria-disabled="true" className="flex items-center justify-between gap-2 rounded-2xl border border-dashed border-line px-4 py-3 text-ink-3">
-                  <span className="flex items-center gap-2 font-semibold"><Icon name="bank" size={18} />{pick(b.bank)}</span>
+                  <span className="flex min-w-0 items-center gap-2 font-semibold"><Icon name="bank" size={18} className="shrink-0" />{pick(b.bank)}</span>
                   <span className="shrink-0 rounded-full bg-surface-2 px-2.5 py-0.5 text-xs font-semibold">{f.soonBadge}</span>
                 </li>
               ))}

@@ -92,15 +92,23 @@ export function DocCapture({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <div className="fixed inset-0 z-[80] grid place-items-center bg-navy/80 p-3 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="capture-title">
-      <div className="pop-in grid max-h-full w-full max-w-xl gap-4 overflow-auto rounded-3xl bg-surface p-5 text-ink shadow-lift">
-        <div className="flex items-center justify-between gap-3">
-          <h2 id="capture-title" className="text-xl font-bold">{c.title}</h2>
-          <Button size="sm" icon="x" onClick={onClose}>{m.common.close}</Button>
+    // Padding clears the notch and the home bar; the card scrolls inside it on a short screen.
+    <div
+      className="fixed inset-0 z-[80] grid place-items-center bg-navy/80 backdrop-blur-sm"
+      style={{ padding: "max(.5rem, env(safe-area-inset-top)) max(.5rem, env(safe-area-inset-right)) max(.5rem, env(safe-area-inset-bottom)) max(.5rem, env(safe-area-inset-left))" }}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="capture-title"
+    >
+      <div className="pop-in grid max-h-full w-full max-w-xl gap-3 overflow-y-auto overscroll-contain rounded-2xl bg-surface p-4 text-ink shadow-lift sm:gap-4 sm:rounded-3xl sm:p-5">
+        <div className="flex items-center justify-between gap-2">
+          <h2 id="capture-title" className="min-w-0 text-lg font-bold leading-tight sm:text-xl">{c.title}</h2>
+          <Button size="sm" icon="x" onClick={onClose} className="!min-h-11 shrink-0">{m.common.close}</Button>
         </div>
-        <p className="text-ink-2">{c.lede}</p>
+        <p className="text-[.95rem] leading-snug text-ink-2 sm:text-base">{c.lede}</p>
 
-        <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-[#0b0f1f]">
+        {/* 4:3, but never taller than half a short screen, so the buttons stay in reach. */}
+        <div className="relative mx-auto aspect-[4/3] max-h-[45dvh] w-full max-w-[calc(45dvh*4/3)] overflow-hidden rounded-2xl bg-[#0b0f1f]">
           {photo ? (
             <img src={photo} alt={c.preview} className="h-full w-full object-contain" />
           ) : (
@@ -109,9 +117,9 @@ export function DocCapture({ onClose }: { onClose: () => void }) {
               {/* Card outline: an ID card is about 85.6 × 54 mm. */}
               {live && <span aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 aspect-[85.6/54] w-[78%] -translate-x-1/2 -translate-y-1/2 rounded-xl border-[3px] border-dashed border-white/80 shadow-[0_0_0_999px_rgb(0_0_0/.35)]" />}
               {!live && (
-                <div className="absolute inset-0 grid place-items-center p-6 text-center text-[#e9e6dd]">
-                  <div className="grid justify-items-center gap-3">
-                    <Icon name="doc" size={40} />
+                <div className="absolute inset-0 grid place-items-center overflow-y-auto p-4 text-center text-sm text-[#e9e6dd] sm:p-6 sm:text-base">
+                  <div className="grid justify-items-center gap-2 sm:gap-3">
+                    <Icon name="doc" size={32} />
                     <p>{problem === "insecure" ? c.insecure : problem === "denied" ? c.denied : problem === "none" ? c.noCamera : m.common.loading}</p>
                   </div>
                 </div>
@@ -124,7 +132,7 @@ export function DocCapture({ onClose }: { onClose: () => void }) {
           {live && <Button variant="primary" size="lg" icon="check" onClick={snap} className="flex-1">{c.take}</Button>}
           {photo && <Button size="lg" icon="restart" onClick={() => void start()} className="flex-1">{c.again}</Button>}
           {!live && (
-            <label className="inline-flex min-h-14 flex-1 cursor-pointer items-center justify-center gap-2.5 rounded-2xl border border-line bg-surface px-6 text-lg font-semibold hover:bg-surface-2">
+            <label className="inline-flex min-h-14 flex-1 basis-full cursor-pointer items-center justify-center gap-2.5 rounded-2xl border border-line bg-surface px-4 py-2 text-center text-base font-semibold leading-tight hover:bg-surface-2 focus-within:ring-2 focus-within:ring-now sm:basis-0 sm:px-6 sm:text-lg">
               <Icon name="doc" />
               {c.useCameraApp}
               <input type="file" accept="image/*" capture="environment" onChange={fromFile} className="sr-only" />
@@ -134,7 +142,7 @@ export function DocCapture({ onClose }: { onClose: () => void }) {
 
         <p className="flex gap-2 rounded-xl bg-warn-soft p-3 text-sm text-warn">
           <Icon name="shield" size={18} />
-          {c.privacy}
+          <span className="min-w-0">{c.privacy}</span>
         </p>
       </div>
     </div>

@@ -32,8 +32,8 @@ export default function AdminPage() {
 
   return (
     <div className="min-h-screen bg-bg text-ink">
-      <header className="border-b border-line bg-surface">
-        <div className="page-x flex h-16 items-center gap-3">
+      <header className="border-b border-line bg-surface pt-[env(safe-area-inset-top,0px)]">
+        <div className="page-x flex h-16 items-center gap-2 sm:gap-3">
           <Link to="/" aria-label={m.nav.home} className="mr-auto flex items-center gap-3">
             <Logo withWordmark={false} className="sm:hidden" />
             <Logo className="max-sm:hidden" />
@@ -41,13 +41,13 @@ export default function AdminPage() {
           </Link>
           <ThemeToggle />
           <LangSwitch compact />
-          <Link to="/desk" className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-coral px-4 font-semibold text-navy">
+          <Link to="/desk" className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl bg-coral px-3 font-semibold text-navy sm:px-4">
             <Icon name="mic" size={18} />
             <span className="max-sm:sr-only">{m.desk.title}</span>
           </Link>
         </div>
       </header>
-      <main className="page-x grid gap-10 py-10">
+      <main className="page-x grid grid-cols-1 gap-10 pb-[max(2.5rem,env(safe-area-inset-bottom,0px))] pt-8 sm:pt-10">
         <div className="grid gap-2">
           <h1 className="text-[clamp(2rem,4vw,3rem)] font-bold leading-tight">{a.title}</h1>
           <p className="max-w-[60ch] text-ink-2">{a.lede}</p>
@@ -65,7 +65,7 @@ function Panel({ title, note, action, children }: { title: string; note?: string
     <section className="grid gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3 border-b-[1.5px] border-ink pb-2">
         <div>
-          <h2 className="text-2xl font-bold">{title}</h2>
+          <h2 className="text-[clamp(1.375rem,5vw,1.5rem)] font-bold leading-tight">{title}</h2>
           {note && <p className="text-sm text-ink-3">{note}</p>}
         </div>
         {action}
@@ -163,7 +163,7 @@ function Calls() {
           </table>
         </div>
       )}
-      <p className="flex gap-2 rounded-xl bg-surface-2 p-3 text-sm text-ink-2">
+      <p className="flex gap-2 rounded-xl bg-surface-2 p-3 text-sm text-ink-2 [&>svg]:mt-0.5 [&>svg]:shrink-0">
         <Icon name="info" size={18} />
         {a.stageNote}
       </p>

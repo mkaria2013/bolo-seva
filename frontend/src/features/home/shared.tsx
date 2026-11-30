@@ -20,7 +20,7 @@ export function CoralLink({ children, big = false }: { children: ReactNode; big?
         to="/forms"
         className={cx(
           "inline-flex items-center gap-2.5 rounded-2xl bg-coral font-semibold text-navy shadow-[0_16px_40px_-14px_rgb(var(--c-coral))] transition hover:brightness-105",
-          big ? "min-h-[60px] px-8 text-xl" : "min-h-[52px] px-6 text-lg",
+          big ? "min-h-[56px] px-6 text-lg sm:min-h-[60px] sm:px-8 sm:text-xl" : "min-h-[52px] px-5 text-lg sm:px-6",
         )}
       >
         <Icon name="mic" />
