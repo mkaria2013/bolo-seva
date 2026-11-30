@@ -144,7 +144,7 @@ def render(session_id: str, request: Request) -> Response:
     plan = planner.plan(pack, state.service_id, values)
     language = state.language
     # A long value continues on its wrap_to lines (the address on three lines, like the paper form).
-    values = filler.apply_wrap(pack, values, language)
+    values = filler.apply_wrap(pack, filler.apply_derived(pack, values), language)
 
     report = preflight.run(
         pack,
@@ -236,7 +236,7 @@ def check(session_id: str, request: Request) -> dict[str, object]:
 
     values = engine.session_values(session_id)
     plan = planner.plan(pack, state.service_id, values)
-    values = filler.apply_wrap(pack, values, state.language)
+    values = filler.apply_wrap(pack, filler.apply_derived(pack, values), state.language)
     report = preflight.run(
         pack,
         values,

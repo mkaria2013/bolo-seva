@@ -103,3 +103,16 @@ describe("name sections", () => {
     expect(t[14]).toBe(" ");
   });
 });
+
+describe("amounts in words, the same as the server", () => {
+  it("matches filler.rupees_in_words", async () => {
+    const { rupeesInWords } = await import("@/lib/overlay");
+    // Taken from the server's output for the same amounts.
+    expect(rupeesInWords(25000)).toBe("RUPEES TWENTY FIVE THOUSAND ONLY");
+    expect(rupeesInWords(150000)).toBe("RUPEES ONE LAKH FIFTY THOUSAND ONLY");
+    expect(rupeesInWords(105)).toBe("RUPEES ONE HUNDRED FIVE ONLY");
+    expect(rupeesInWords(1234567)).toBe("RUPEES TWELVE LAKH THIRTY FOUR THOUSAND FIVE HUNDRED SIXTY SEVEN ONLY");
+    expect(rupeesInWords(99999999)).toBe("RUPEES NINE CRORE NINETY NINE LAKH NINETY NINE THOUSAND NINE HUNDRED NINETY NINE ONLY");
+    expect(rupeesInWords(120000000)).toBe("RUPEES TWELVE CRORE ONLY");
+  });
+});

@@ -206,6 +206,55 @@
       "max_chars": 18
     },
     {
+      "id": "amount",
+      "page": 2,
+      "type": "inr_amount",
+      "label": {
+        "en": "Amount to send (₹)",
+        "gu": "મોકલવાની રકમ (₹)",
+        "hi": "भेजने की राशि (₹)"
+      },
+      "placement": {
+        "type": "line",
+        "x": 106.0,
+        "y": 255.0,
+        "width": 105.0,
+        "height": 13.0
+      },
+      "render": {
+        "font": "mono",
+        "size": 10.0,
+        "align": "left"
+      },
+      "verified": false,
+      "max_chars": 12
+    },
+    {
+      "id": "amount_bank_copy",
+      "page": 2,
+      "type": "text",
+      "label": {
+        "en": "Amount (bank copy)",
+        "gu": "રકમ (બેંક નકલ)",
+        "hi": "राशि (बैंक प्रति)"
+      },
+      "placement": {
+        "type": "line",
+        "x": 292.0,
+        "y": 255.0,
+        "width": 200.0,
+        "height": 13.0
+      },
+      "render": {
+        "font": "mono",
+        "size": 10.0,
+        "align": "left",
+        "format": "copy_of:amount"
+      },
+      "verified": false,
+      "max_chars": 12
+    },
+    {
       "id": "amount_in_words",
       "page": 2,
       "type": "text",
@@ -216,23 +265,74 @@
       },
       "placement": {
         "type": "line",
-        "anchor": {
-          "text": "Total amount in words",
-          "occurrence": 1
-        },
-        "dx": 0.0,
-        "dy": -17.0,
-        "width": 178.0,
-        "height": 14.0
+        "x": 36.0,
+        "y": 223.0,
+        "width": 176.0,
+        "height": 10.0
       },
       "render": {
         "font": "mono",
-        "size": 7.5,
+        "size": 7.0,
+        "align": "left",
+        "case": "upper",
+        "format": "words_of:amount",
+        "wrap_to": [
+          "amount_in_words_line2",
+          "amount_in_words_line3"
+        ]
+      },
+      "verified": false,
+      "max_chars": 120
+    },
+    {
+      "id": "amount_in_words_line2",
+      "page": 2,
+      "type": "text",
+      "label": {
+        "en": "Amount in words (line 2)",
+        "gu": "રકમ શબ્દોમાં (લીટી ૨)",
+        "hi": "राशि शब्दों में (पंक्ति २)"
+      },
+      "placement": {
+        "type": "line",
+        "x": 36.0,
+        "y": 213.0,
+        "width": 176.0,
+        "height": 10.0
+      },
+      "render": {
+        "font": "mono",
+        "size": 7.0,
         "align": "left",
         "case": "upper"
       },
       "verified": false,
-      "max_chars": 36
+      "max_chars": 48
+    },
+    {
+      "id": "amount_in_words_line3",
+      "page": 2,
+      "type": "text",
+      "label": {
+        "en": "Amount in words (line 3)",
+        "gu": "રકમ શબ્દોમાં (લીટી ૩)",
+        "hi": "राशि शब्दों में (पंक्ति ३)"
+      },
+      "placement": {
+        "type": "line",
+        "x": 36.0,
+        "y": 203.0,
+        "width": 176.0,
+        "height": 10.0
+      },
+      "render": {
+        "font": "mono",
+        "size": 7.0,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false,
+      "max_chars": 48
     },
     {
       "id": "amount_in_words_bank_copy",
@@ -251,17 +351,18 @@
         },
         "dx": 125.0,
         "dy": 0.0,
-        "width": 200.0,
+        "width": 375.0,
         "height": 14.0
       },
       "render": {
         "font": "mono",
-        "size": 10.0,
+        "size": 7.0,
         "align": "left",
-        "case": "upper"
+        "case": "upper",
+        "format": "words_of:amount"
       },
       "verified": false,
-      "max_chars": 36
+      "max_chars": 96
     },
     {
       "id": "mobile",

@@ -400,3 +400,25 @@ def test_places_print_with_their_usual_spelling(gu, latin):
     from app.language.translit import to_latin_caps
 
     assert to_latin_caps(gu) == latin
+
+
+def test_neft_amount_is_asked_once_and_printed_four_times_in_its_cells():
+    from app.agent.planner import plan
+    from app.forms import preflight
+
+    pk = PACKS.packs["bob_neft_rtgs_slip"]
+    p = plan(pk, "neft_transfer", {})
+    assert "amount" in p.required
+    assert not {"amount_in_words", "amount_in_words_bank_copy", "amount_bank_copy"} & (set(p.required) | set(p.skipped))
+    for amount in (150000, 99999999):
+        values = filler.apply_wrap(pk, filler.apply_derived(pk, {"amount": amount}))
+        assert preflight.run(pk, values, required_ids=["amount"], confirmed=True).ok
+        result = filler.fill(pk, values)
+        assert not result.issues
+        with pdfplumber.open(io.BytesIO(result.pdf)) as d:
+            words = d.pages[1].extract_words()
+        figures = [w for w in words if w["text"] == str(amount)]
+        assert len(figures) == 2  # counter foil and bank copy
+        foil = [w for w in words if 377.6 <= w["top"] <= 410.8 and w["x1"] <= 215.8]
+        assert foil and foil[0]["text"] == "RUPEES"  # the words sit in the counter foil's own row and column
+    assert filler.rupees_in_words(150000) == "RUPEES ONE LAKH FIFTY THOUSAND ONLY"

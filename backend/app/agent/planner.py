@@ -92,7 +92,9 @@ def _plan_once(
     # A continuation line (another field's wrap_to) holds the rest of that answer.
     # It is never asked on its own and never counted as "not for you".
     continuation = {ref for f in pack.fieldmap.fields for ref in f.render.wrap_to}
-    fillable = [f.id for f in pack.fieldmap.fields if not f.render.leave_blank and f.id not in continuation]
+    # Boxes that repeat another answer (copy_of, words_of) are printed, never asked or skipped.
+    derived = {f.id for f in pack.fieldmap.fields if (f.render.format or "").startswith(("copy_of:", "words_of:"))}
+    fillable = [f.id for f in pack.fieldmap.fields if not f.render.leave_blank and f.id not in continuation and f.id not in derived]
     order = {f.id: (f.page, i) for i, f in enumerate(pack.fieldmap.fields)}
 
     wanted: set[str] = set()

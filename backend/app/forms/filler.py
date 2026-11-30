@@ -690,6 +690,48 @@ def chain_capacity(pack: FormPack, field: FieldDef) -> int:
     return total
 
 
+_ONES = ["", "ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT", "NINE", "TEN", "ELEVEN", "TWELVE",
+         "THIRTEEN", "FOURTEEN", "FIFTEEN", "SIXTEEN", "SEVENTEEN", "EIGHTEEN", "NINETEEN"]
+_TENS = ["", "", "TWENTY", "THIRTY", "FORTY", "FIFTY", "SIXTY", "SEVENTY", "EIGHTY", "NINETY"]
+
+
+def _below_hundred(n: int) -> str:
+    return _ONES[n] if n < 20 else (_TENS[n // 10] + (" " + _ONES[n % 10] if n % 10 else ""))
+
+
+def rupees_in_words(amount: int) -> str:
+    """150000 -> 'RUPEES ONE LAKH FIFTY THOUSAND ONLY': the Indian system (lakh, crore),
+    as banks write it on cheques and slips."""
+    if amount <= 0:
+        return "RUPEES ZERO ONLY"
+    parts = []
+    for size, name in ((10**7, "CRORE"), (10**5, "LAKH"), (10**3, "THOUSAND"), (100, "HUNDRED")):
+        count, amount = divmod(amount, size)
+        if count:
+            parts.append(f"{rupees_in_words(count)[7:-5] if count >= 100 else _below_hundred(count)} {name}")
+    if amount:
+        parts.append(_below_hundred(amount))
+    return "RUPEES " + " ".join(parts) + " ONLY"
+
+
+def apply_derived(pack: FormPack, values: Mapping[str, FieldValue]) -> dict[str, FieldValue]:
+    """Boxes that repeat another answer: render.format "copy_of:<field>" prints it again,
+    "words_of:<field>" prints an amount in words. Asked once, printed everywhere, always
+    the same: the two copies of a slip can never disagree."""
+    out = dict(values)
+    for fld in pack.fieldmap.fields:
+        layout = fld.render.format or ""
+        kind, _, source = layout.partition(":")
+        if kind not in ("copy_of", "words_of") or out.get(source) in (None, ""):
+            continue
+        raw = out[source]
+        if kind == "copy_of":
+            out[fld.id] = raw
+        elif isinstance(raw, int) and not isinstance(raw, bool):
+            out[fld.id] = rupees_in_words(raw)
+    return out
+
+
 def apply_wrap(pack: FormPack, values: Mapping[str, FieldValue], language: Language = Language.EN) -> dict[str, FieldValue]:
     """Share each long value across its field and ``wrap_to`` fields, for preflight and fill.
 

@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api } from "@/lib/api";
 import type { FieldDef, FormDetail, PageSize } from "@/lib/contracts";
 import { cx } from "@/lib/cx";
-import { displayTexts, fieldGeometry, toPercent, type PdfBox } from "@/lib/overlay";
+import { displayTexts, fieldGeometry, toPercent, type PdfBox, derivedSource } from "@/lib/overlay";
 import { boxStatus, type BoxStatus, type ConversationState } from "@/features/desk/conversation/reducer";
 import { useI18n } from "@/i18n";
 
@@ -160,7 +160,11 @@ export function FormViewer({ form, conv, zoom, picked, onPick, active = true }: 
   // A value waiting for its "yes" in the helper's fix (demo) is not drawn yet.
   const shown = conv.pending ? { ...conv.values, [conv.pending.field]: undefined } : conv.values;
   const texts = displayTexts(form.fields, shown);
-  const parentOf = new Map(form.fields.flatMap((f) => (f.render.wrap_to ?? []).map((c) => [c, f.id] as const)));
+  // Continuation lines and derived boxes (the slip's amount in words) take their source's status.
+  const parentOf = new Map([
+    ...form.fields.flatMap((f) => (f.render.wrap_to ?? []).map((c) => [c, f.id] as const)),
+    ...form.fields.flatMap((f) => (derivedSource(f) ? [[f.id, derivedSource(f)!] as const] : [])),
+  ]);
   const statusOf = (id: string) => boxStatus(conv, parentOf.get(id) ?? id, form);
   const refs = useRef<Record<number, HTMLDivElement | null>>({});
   const root = useRef<HTMLDivElement | null>(null);

@@ -150,8 +150,52 @@ export function splitForBoxes(text: string, chain: FieldDef[]): string[] {
  * only when all of it fits. Otherwise it stays whole on its own box, as the
  * server keeps it whole (and its preflight then asks for a shorter answer).
  */
-export function displayTexts(fields: FieldDef[], values: Record<string, unknown>): Record<string, string> {
+const ONES = ["", "ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT", "NINE", "TEN", "ELEVEN", "TWELVE", "THIRTEEN", "FOURTEEN", "FIFTEEN", "SIXTEEN", "SEVENTEEN", "EIGHTEEN", "NINETEEN"];
+const TENS = ["", "", "TWENTY", "THIRTY", "FORTY", "FIFTY", "SIXTY", "SEVENTY", "EIGHTY", "NINETY"];
+const belowHundred = (n: number): string => (n < 20 ? ONES[n]! : TENS[Math.floor(n / 10)]! + (n % 10 ? ` ${ONES[n % 10]}` : ""));
+const wordsOf = (n: number): string => {
+  const parts: string[] = [];
+  let rest = n;
+  for (const [size, name] of [[1e7, "CRORE"], [1e5, "LAKH"], [1e3, "THOUSAND"], [100, "HUNDRED"]] as const) {
+    const count = Math.floor(rest / size);
+    rest %= size;
+    if (count) parts.push(`${count >= 100 ? wordsOf(count) : belowHundred(count)} ${name}`);
+  }
+  if (rest) parts.push(belowHundred(rest));
+  return parts.join(" ");
+};
+
+/** 150000 -> "RUPEES ONE LAKH FIFTY THOUSAND ONLY", the same words as the server's filler.rupees_in_words. */
+export function rupeesInWords(amount: number): string {
+  return amount <= 0 ? "RUPEES ZERO ONLY" : `RUPEES ${wordsOf(amount)} ONLY`;
+}
+
+/**
+ * Boxes that repeat another answer (render.format "copy_of:<id>" or "words_of:<id>"),
+ * as the server's filler.apply_derived: the preview shows what the PDF prints.
+ */
+export function withDerived(fields: FieldDef[], values: Record<string, unknown>): Record<string, unknown> {
+  const out = { ...values };
+  for (const f of fields) {
+    const [kind, source] = (f.render.format ?? "").split(":");
+    if ((kind !== "copy_of" && kind !== "words_of") || !source) continue;
+    const raw = out[source];
+    if (raw == null || raw === "") continue;
+    if (kind === "copy_of") out[f.id] = raw;
+    else if (/^\d+$/.test(String(raw))) out[f.id] = rupeesInWords(Number(raw));
+  }
+  return out;
+}
+
+/** Where the format names another box: a derived box follows that box's status. */
+export const derivedSource = (f: FieldDef): string | null => {
+  const [kind, source] = (f.render.format ?? "").split(":");
+  return (kind === "copy_of" || kind === "words_of") && source ? source : null;
+};
+
+export function displayTexts(fields: FieldDef[], given: Record<string, unknown>): Record<string, string> {
   const byId = new Map(fields.map((f) => [f.id, f]));
+  const values = withDerived(fields, given);
   const out: Record<string, string> = {};
   for (const f of fields) {
     const text = combText(f, values[f.id]);

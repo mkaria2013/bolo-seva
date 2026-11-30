@@ -144,6 +144,8 @@ const FIELD_SAMPLES: Record<string, Sample[]> = {
   dob: [{ gu: "17 એપ્રિલ 1991", en: "17 April 1991", hi: "17 अप्रैल 1991" }],
   gender: [{ gu: "પુરુષ", en: "Male", hi: "पुरुष" }, { gu: "સ્ત્રી", en: "Female", hi: "स्त्री" }],
   mobile: [all("9876543210")],
+  // The NEFT slip asks the amount once; the words are printed from it.
+  amount: [{ gu: "પચીસ હજાર", en: "25000", hi: "पच्चीस हज़ार" }],
   // Bank of Baroda account opening form
   applicant_first_name: [{ gu: "રમેશ", en: "Ramesh", hi: "रमेश" }],
   applicant_last_name: [{ gu: "પટેલ", en: "Patel", hi: "पटेल" }],

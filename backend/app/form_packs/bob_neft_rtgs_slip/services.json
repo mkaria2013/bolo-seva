@@ -13,8 +13,7 @@
       "beneficiary_branch",
       "beneficiary_ifsc",
       "beneficiary_account_no",
-      "amount_in_words",
-      "amount_in_words_bank_copy",
+      "amount",
       "mobile",
       "date"
     ],
