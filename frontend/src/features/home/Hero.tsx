@@ -168,7 +168,7 @@ export function Hero() {
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
             <Magnetic>
               <Link
-                to="/desk"
+                to="/forms"
                 className="inline-flex min-h-[58px] items-center gap-2.5 rounded-2xl bg-coral px-7 text-lg font-semibold text-navy shadow-[0_16px_40px_-14px_rgb(var(--c-coral))] transition hover:brightness-105"
               >
                 <Icon name="mic" />

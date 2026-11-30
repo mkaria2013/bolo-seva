@@ -17,7 +17,7 @@ export function CoralLink({ children, big = false }: { children: ReactNode; big?
   return (
     <Magnetic>
       <Link
-        to="/desk"
+        to="/forms"
         className={cx(
           "inline-flex items-center gap-2.5 rounded-2xl bg-coral font-semibold text-navy shadow-[0_16px_40px_-14px_rgb(var(--c-coral))] transition hover:brightness-105",
           big ? "min-h-[60px] px-8 text-xl" : "min-h-[52px] px-6 text-lg",

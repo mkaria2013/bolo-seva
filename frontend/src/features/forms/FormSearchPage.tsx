@@ -1,0 +1,225 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+
+import { Link, useRouter } from "@/app/router";
+import { Icon } from "@/components/ui/Icon";
+import { LangSwitch } from "@/components/ui/LangSwitch";
+import { Logo } from "@/components/ui/Logo";
+import { entriesFrom, search, UPCOMING_BANKS, type FormEntry } from "@/features/forms/search";
+import { useI18n } from "@/i18n";
+import { api } from "@/lib/api";
+import type { FormSummary } from "@/lib/contracts";
+import { canRecord, startRecording, type Recording } from "@/lib/recorder";
+import { useServerSpeech } from "@/lib/serverSpeech";
+import { canListen, listen, type Listener } from "@/lib/speech";
+import { cx } from "@/lib/cx";
+
+/**
+ * "Which form?" before the desk: search by typing or by voice, in Gujarati,
+ * Hindi or English. Forms we have open the desk with the bank and the service
+ * already chosen; banks we have no form for yet show as "coming soon".
+ */
+export default function FormSearchPage() {
+  const { m, pick, code } = useI18n();
+  const f = m.finder;
+  const { navigate } = useRouter();
+  const [forms, setForms] = useState<FormSummary[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [query, setQuery] = useState("");
+  const voice = useVoiceSearch(code, setQuery);
+
+  useEffect(() => {
+    const ctrl = new AbortController();
+    api.forms(ctrl.signal).then(setForms).catch(() => setFailed(true));
+    return () => ctrl.abort();
+  }, []);
+
+  const entries = useMemo(() => (forms ? entriesFrom(forms) : []), [forms]);
+  const found = search(query, entries);
+  const soon = search(query, UPCOMING_BANKS);
+  const open = (e: FormEntry) => navigate(`/desk?form=${encodeURIComponent(e.formId)}&service=${encodeURIComponent(e.serviceId)}`);
+
+  // Group the available forms by bank, in server order.
+  const banks = found.reduce<{ code: string; entries: FormEntry[] }[]>((acc, e) => {
+    const group = acc.find((g) => g.code === e.bankCode);
+    if (group) group.entries.push(e);
+    else acc.push({ code: e.bankCode, entries: [e] });
+    return acc;
+  }, []);
+
+  return (
+    <div className="min-h-dvh bg-bg text-ink">
+      <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-line bg-band px-4 py-2.5 text-band-fg">
+        <Link to="/" aria-label={m.nav.home} className="shrink-0"><Logo withWordmark={false} /></Link>
+        <b className="mr-auto font-display text-lg">{f.title}</b>
+        <LangSwitch compact />
+      </header>
+
+      <main className="mx-auto grid w-full max-w-3xl gap-6 px-4 py-6 sm:py-10">
+        <div className="grid gap-2">
+          <h1 className="font-display text-2xl font-bold sm:text-3xl">{f.heading}</h1>
+          <p className="text-ink-2">{f.lede}</p>
+        </div>
+
+        <form role="search" onSubmit={(e) => e.preventDefault()} className="flex items-center gap-2 rounded-2xl border-2 border-line bg-surface p-1.5 focus-within:border-ink">
+          <Icon name="search" size={22} className="ml-2 shrink-0 text-ink-3" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={f.placeholder}
+            aria-label={f.placeholder}
+            autoFocus
+            enterKeyHint="search"
+            className="min-w-0 flex-1 bg-transparent px-1 py-2 text-lg outline-none placeholder:text-ink-3"
+          />
+          {voice.can && (
+            <button
+              type="button"
+              onClick={voice.toggle}
+              aria-pressed={voice.listening}
+              aria-label={voice.listening ? f.stopListening : f.speak}
+              className={cx("grid h-12 w-12 shrink-0 place-items-center rounded-xl transition", voice.listening ? "bg-danger text-white" : voice.working ? "bg-band-2 text-band-fg" : "bg-coral text-navy")}
+            >
+              <Icon name="mic" size={24} />
+            </button>
+          )}
+        </form>
+        <p className="-mt-3 min-h-[1.25rem] text-sm font-semibold text-now" aria-live="polite">
+          {voice.listening ? f.listening : voice.working ? f.understanding : voice.problem ? f.notHeard : voice.can ? f.voiceHint : ""}
+        </p>
+
+        {forms === null && !failed && <p className="text-ink-3">{m.common.loading}</p>}
+        {failed && (
+          <div className="grid gap-3 rounded-2xl border border-line bg-surface p-5">
+            <p>{f.noServer}</p>
+            <Link to="/desk" className="inline-flex min-h-12 w-fit items-center gap-2 rounded-xl bg-coral px-5 font-semibold text-navy">{f.openDemo}</Link>
+          </div>
+        )}
+
+        {forms !== null && (
+          <section aria-label={f.available} className="grid gap-4">
+            <h2 className="label-caps">{f.available}</h2>
+            {banks.length === 0 && <p className="rounded-2xl border border-dashed border-line p-5 text-ink-2">{f.noMatch}</p>}
+            {banks.map((g) => (
+              <div key={g.code} className="grid gap-2">
+                <div className="flex items-center gap-2 font-semibold">
+                  <Icon name="bank" size={20} />
+                  {pick(g.entries[0]!.bank)}
+                </div>
+                <ul className="grid gap-2 sm:grid-cols-2">
+                  {g.entries.map((e) => (
+                    <li key={`${e.formId}/${e.serviceId}`}>
+                      <button
+                        type="button"
+                        onClick={() => open(e)}
+                        className="group grid h-full w-full gap-1 rounded-2xl border border-line bg-surface p-4 text-left shadow-card transition hover:border-ink focus-visible:border-ink"
+                      >
+                        <span className="flex items-start justify-between gap-2 text-lg font-bold leading-snug">
+                          {pick(e.service)}
+                          <Icon name="arrowRight" size={20} className="mt-1 shrink-0 text-ink-3 transition group-hover:translate-x-0.5 group-hover:text-ink" />
+                        </span>
+                        <span className="text-sm text-ink-2">{pick(e.title)}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </section>
+        )}
+
+        {soon.length > 0 && (
+          <section aria-label={f.upcoming} className="grid gap-3">
+            <h2 className="label-caps">{f.upcoming}</h2>
+            <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {soon.map((b) => (
+                <li key={b.bankCode} aria-disabled="true" className="flex items-center justify-between gap-2 rounded-2xl border border-dashed border-line px-4 py-3 text-ink-3">
+                  <span className="flex items-center gap-2 font-semibold"><Icon name="bank" size={18} />{pick(b.bank)}</span>
+                  <span className="shrink-0 rounded-full bg-surface-2 px-2.5 py-0.5 text-xs font-semibold">{f.soonBadge}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </main>
+    </div>
+  );
+}
+
+/**
+ * Tap the mic and say what you need. With a server speech provider (Sarvam) the
+ * recording stops by itself when you stop speaking; otherwise the browser listens.
+ * The words go into the search box, so the customer sees what was heard.
+ */
+function useVoiceSearch(lang: "gu-IN" | "hi-IN" | "en-IN", onText: (text: string) => void) {
+  const server = useServerSpeech();
+  const [listening, setListening] = useState(false);
+  const [working, setWorking] = useState(false);
+  const [problem, setProblem] = useState(false);
+  const rec = useRef<Recording | null>(null);
+  const browser = useRef<Listener | null>(null);
+  const useServer = Boolean(server.stt) && canRecord();
+  const can = useServer || canListen();
+
+  const finish = (text: string) => {
+    setListening(false);
+    if (text.trim()) onText(text.trim());
+    else setProblem(true);
+  };
+
+  const sendRecording = (r: Recording) => {
+    rec.current = null;
+    setListening(false);
+    setWorking(true);
+    r.stop()
+      .then(({ wav }) => api.speechToText(wav, lang))
+      .then((res) => (res.useBrowser ? setProblem(true) : finish(res.text ?? "")))
+      .catch(() => setProblem(true))
+      .finally(() => setWorking(false));
+  };
+
+  const toggle = () => {
+    if (working) return;
+    setProblem(false);
+    if (listening) {
+      if (rec.current) sendRecording(rec.current);
+      browser.current?.stop();
+      return;
+    }
+    setListening(true);
+    if (useServer) {
+      startRecording({ onSilence: (spoke) => (spoke && rec.current ? sendRecording(rec.current) : (rec.current?.cancel(), (rec.current = null), setListening(false), setProblem(true))) })
+        .then((r) => {
+          rec.current = r;
+        })
+        .catch(() => {
+          setListening(false);
+          setProblem(true);
+        });
+    } else {
+      let partial = "";
+      browser.current = listen(lang, {
+        onPartial: (t) => {
+          partial = t;
+          onText(t);
+        },
+        onFinal: (t) => finish(t || partial),
+        onError: () => {
+          setListening(false);
+          setProblem(true);
+        },
+      });
+      if (!browser.current) {
+        setListening(false);
+        setProblem(true);
+      }
+    }
+  };
+
+  useEffect(() => () => {
+    rec.current?.cancel();
+    browser.current?.abort();
+  }, []);
+
+  return { can, listening, working, problem, toggle };
+}

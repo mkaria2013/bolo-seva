@@ -79,7 +79,7 @@ export function useDeskConversation() {
     }
   }, []);
 
-  const startLive = useCallback(async (forceDemo = false, language?: LanguageCode): Promise<void> => {
+  const startLive = useCallback(async (forceDemo = false, language?: LanguageCode, preset?: { form_id: string; service_id: string } | null): Promise<void> => {
     inflight.current?.abort();
     session.current = null;
     if (!forceDemo) {
@@ -87,7 +87,7 @@ export function useDeskConversation() {
       inflight.current = ctrl;
       setLiveBusy(true);
       try {
-        const res = await api.createSession(language ? { language } : {}, ctrl.signal);
+        const res = await api.createSession({ ...(language ? { language } : {}), ...(preset ?? {}) }, ctrl.signal);
         session.current = res.session_id;
         rememberSession(res.session_id);
         dispatchLive({ type: "liveOpen", res });

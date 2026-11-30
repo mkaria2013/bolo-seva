@@ -5,15 +5,18 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
  * unknown path (try_files), so deep links like /desk work on reload.
  */
 
-export type Route = "/" | "/desk" | "/admin";
-const ROUTES: readonly string[] = ["/", "/desk", "/admin"];
+export type Route = "/" | "/desk" | "/admin" | "/forms";
+/** A route, optionally with a query: "/desk?form=bob_aof_individual&service=savings_regular". */
+export type Target = Route | `${Route}?${string}`;
+const ROUTES: readonly string[] = ["/", "/desk", "/admin", "/forms"];
+const pathOf = (to: string): string => to.split("?")[0]!;
 
 /** Asked before leaving a page. Return true to hold the navigation; call `go` to leave after all. */
 export type LeaveGuard = (go: () => void) => boolean;
 
 interface Router {
   path: string;
-  navigate: (to: Route) => void;
+  navigate: (to: Target) => void;
   setGuard: (guard: LeaveGuard | null) => void;
 }
 
@@ -50,12 +53,12 @@ export function RouterProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("popstate", onPop);
   }, []);
 
-  const navigate = useCallback((to: Route) => {
-    if (to === window.location.pathname) return;
+  const navigate = useCallback((to: Target) => {
+    if (to === window.location.pathname + window.location.search) return;
     const go = () => {
       guard.current = null;
       window.history.pushState(null, "", to);
-      setPath(to);
+      setPath(pathOf(to));
       window.scrollTo({ top: 0 });
     };
     if (guard.current?.(go)) return;
@@ -74,7 +77,7 @@ export function useRouter(): Router {
 export const isKnownRoute = (path: string): path is Route => ROUTES.includes(path);
 
 /** An <a> that navigates inside the app and still works with ctrl-click and middle-click. */
-export function Link({ to, onClick, ...rest }: AnchorHTMLAttributes<HTMLAnchorElement> & { to: Route }) {
+export function Link({ to, onClick, ...rest }: AnchorHTMLAttributes<HTMLAnchorElement> & { to: Target }) {
   const { navigate } = useRouter();
   const handle = (e: MouseEvent<HTMLAnchorElement>) => {
     onClick?.(e);

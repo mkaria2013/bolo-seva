@@ -1,5 +1,5 @@
 import { motion } from "motion/react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { api } from "@/lib/api";
 import { cx } from "@/lib/cx";
@@ -163,6 +163,13 @@ export default function DeskPage() {
   const latest = useRef({ conv, busy });
   latest.current = { conv, busy };
   const [agreed, setAgreed] = useState(false);
+  // Chosen on the search page (/forms): the desk opens on that bank's form and service.
+  const preset = useMemo(() => {
+    const q = new URLSearchParams(window.location.search);
+    const form = q.get("form");
+    const service = q.get("service");
+    return form && service ? { form_id: form, service_id: service } : null;
+  }, []);
   const [big, setBig] = useState(false);
   // Phones: a page at full width is about 340 px and its letters about 5 px, so
   // the form opens zoomed in and the box being filled is scrolled to the middle.
@@ -245,7 +252,7 @@ export default function DeskPage() {
     if (params.has("micauto")) {
       const hold = Number(params.get("micauto")) || 3000;
       setAgreed(true);
-      void start(false, code);
+      void start(false, code, preset);
       ids.push(window.setTimeout(() => {
         const mic = document.querySelector<HTMLButtonElement>(`button[aria-label="${m.desk.holdToSpeak}"]`);
         mic?.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
@@ -262,7 +269,7 @@ export default function DeskPage() {
     } else if (params.has("livedemo")) {
       let left = Number(params.get("livedemo")) || 0;
       setAgreed(true);
-      void start(false, code);
+      void start(false, code, preset);
       const tick = window.setInterval(() => {
         const { conv: c, busy: b } = latest.current;
         if (left <= 0) return window.clearInterval(tick);
@@ -279,7 +286,7 @@ export default function DeskPage() {
 
   const begin = () => {
     setAgreed(true);
-    void start(false, code);
+    void start(false, code, preset);
   };
   const nextCustomer = () => {
     if (!agreed) return; // the consent dialog decides when a session starts
@@ -290,7 +297,7 @@ export default function DeskPage() {
       });
       return;
     }
-    void start(false, code);
+    void start(false, code, preset);
     setPicked(null);
     setTab("guide");
     setPanel(false);

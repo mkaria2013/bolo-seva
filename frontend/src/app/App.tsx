@@ -12,6 +12,7 @@ import { NotFoundPage } from "@/app/NotFoundPage";
 // so the home page stays light on slow connections.
 const DeskPage = lazy(() => import("@/features/desk/DeskPage"));
 const AdminPage = lazy(() => import("@/features/admin/AdminPage"));
+const FormSearchPage = lazy(() => import("@/features/forms/FormSearchPage"));
 
 function Routes() {
   const { path } = useRouter();
@@ -27,6 +28,13 @@ function Routes() {
     return (
       <Suspense fallback={<div className="grid min-h-screen place-items-center bg-bg text-ink-3">…</div>}>
         <AdminPage />
+      </Suspense>
+    );
+  }
+  if (path === "/forms") {
+    return (
+      <Suspense fallback={<div className="grid min-h-screen place-items-center bg-bg text-ink-3">…</div>}>
+        <FormSearchPage />
       </Suspense>
     );
   }

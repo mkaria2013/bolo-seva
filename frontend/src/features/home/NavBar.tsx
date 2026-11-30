@@ -78,7 +78,7 @@ export function NavBar() {
           </nav>
           <ThemeToggle />
           <LangSwitch compact />
-          <Link to="/desk" className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-coral px-4 font-semibold text-navy transition hover:brightness-105">
+          <Link to="/forms" className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-coral px-4 font-semibold text-navy transition hover:brightness-105">
             <Icon name="mic" size={18} />
             <span className="max-sm:sr-only">{m.nav.tryDemo}</span>
           </Link>
