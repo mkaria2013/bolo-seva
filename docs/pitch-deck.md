@@ -150,7 +150,32 @@ run, so the unit economics start positive.
 
 ---
 
-## 11 · Where we are
+## 11 · What comes next
+
+**Fill it over a phone call.** No smartphone. No app. No internet. The user
+dials a number and talks, and the same agent answers. This is the version that
+reaches the person who cannot use an app at all.
+
+_Already in the repo: the engine does not care what carries the audio. A
+WebSocket carries it today; a telephony line is one more transport in front of
+the same state machine._
+
+**Upload any form. We map it.** Point it at a form we have never seen — another
+bank, an insurer, a school. The scanner reads the labels and the character cells
+and proposes the field map for review.
+
+_Already in the repo: scripts/ingest_form.py did exactly this on a 20-page bank
+PDF — 610 positions proposed, curated into a working map. Today we run it.
+Tomorrow the user does._
+
+**And then:** more banks, one reviewed field map at a time. More languages,
+because the parsers are per language and the state machine is not. Status
+updates by voice. And back to civic forms, the day those portals publish
+documents instead of logged-in web flows.
+
+---
+
+## 12 · Where we are
 
 **Bolo Seva removes the trip, the English, and most of the mistakes. The
 signature is still yours.**

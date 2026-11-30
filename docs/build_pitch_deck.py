@@ -764,6 +764,74 @@ def s_launch(c: canvas.Canvas, n: int) -> None:
     c.showPage()
 
 
+def s_future(c: canvas.Canvas, n: int) -> None:
+    y = header(
+        c,
+        "11 \u00b7 what comes next",
+        "The form you cannot read, on the phone you already have.",
+    )
+
+    cards = (
+        (
+            "Fill it over a phone call",
+            "No smartphone. No app. No internet. The user dials a number and talks, "
+            "and the same agent answers. This is the version that reaches the "
+            "person who cannot use an app at all.",
+            "ALREADY IN THE REPO",
+            "The engine does not care what carries the audio. A WebSocket carries it "
+            "today; a telephony line is one more transport in front of the same "
+            "state machine.",
+        ),
+        (
+            "Upload any form. We map it.",
+            "Point it at a form we have never seen \u2014 another bank, an insurer, a "
+            "school. The scanner reads the labels and the character cells and "
+            "proposes the field map for review.",
+            "ALREADY IN THE REPO",
+            "scripts/ingest_form.py did exactly this on a 20-page bank PDF: 610 "
+            "positions proposed, curated into a working map. Today we run it. "
+            "Tomorrow the user does.",
+        ),
+    )
+
+    cw = (W - 2 * M - 26) / 2
+    top = y - 214
+    for i, (title, body, chip_text, proof) in enumerate(cards):
+        x = M + i * (cw + 26)
+        c.setFillColor(PAPER)
+        c.setStrokeColor(LINE)
+        c.setLineWidth(1)
+        c.roundRect(x, top, cw, 206, 10, stroke=1, fill=1)
+        c.setFillColor(ACCENT)
+        c.circle(x + 26, top + 176, 13, stroke=0, fill=1)
+        c.setFillColor(white)
+        c.setFont(BOLD, 12)
+        c.drawCentredString(x + 26, top + 172, str(i + 1))
+
+        ty = para(c, title, x + 50, top + 180, 15.4, INK, cw - 68, bold=True, leading=19)
+        ty = para(c, body, x + 50, ty - 6, 11.2, MUTED, cw - 68, leading=15.2)
+
+        cy = top + 20
+        c.setFillColor(TEAL_SOFT)
+        c.roundRect(x + 16, cy, cw - 32, 70, 8, stroke=0, fill=1)
+        c.setFillColor(TEAL)
+        c.setFont(BOLD, 8.6)
+        c.drawString(x + 28, cy + 54, chip_text)
+        para(c, proof, x + 28, cy + 41, 9.6, INK_SOFT, cw - 56, leading=12.6)
+
+    band(
+        c,
+        top - 104,
+        92,
+        "AND THEN",
+        "More banks, one reviewed field map at a time. More languages, because the parsers are per "
+        "language and the state machine is not. Status updates by voice. And back to civic forms, the "
+        "day those portals publish documents instead of logged-in web flows.",
+    )
+    footer(c, n)
+    c.showPage()
+
+
 def s_close(c: canvas.Canvas, n: int) -> None:
     c.setFillColor(INK)
     c.rect(0, 0, W, H, stroke=0, fill=1)
@@ -985,7 +1053,32 @@ run, so the unit economics start positive.
 
 ---
 
-## 11 · Where we are
+## 11 · What comes next
+
+**Fill it over a phone call.** No smartphone. No app. No internet. The user
+dials a number and talks, and the same agent answers. This is the version that
+reaches the person who cannot use an app at all.
+
+_Already in the repo: the engine does not care what carries the audio. A
+WebSocket carries it today; a telephony line is one more transport in front of
+the same state machine._
+
+**Upload any form. We map it.** Point it at a form we have never seen — another
+bank, an insurer, a school. The scanner reads the labels and the character cells
+and proposes the field map for review.
+
+_Already in the repo: scripts/ingest_form.py did exactly this on a 20-page bank
+PDF — 610 positions proposed, curated into a working map. Today we run it.
+Tomorrow the user does._
+
+**And then:** more banks, one reviewed field map at a time. More languages,
+because the parsers are per language and the state machine is not. Status
+updates by voice. And back to civic forms, the day those portals publish
+documents instead of logged-in web flows.
+
+---
+
+## 12 · Where we are
 
 **Bolo Seva removes the trip, the English, and most of the mistakes. The
 signature is still yours.**
@@ -1016,6 +1109,7 @@ def build() -> None:
         s_depends,
         s_risks,
         s_launch,
+        s_future,
         s_close,
     )
     for i, fn in enumerate(slides, start=1):
