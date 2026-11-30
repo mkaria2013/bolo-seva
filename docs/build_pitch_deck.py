@@ -729,7 +729,7 @@ def s_launch(c: canvas.Canvas, n: int) -> None:
     steps = (
         ("FIRST 100", "Bank mitras and CSP operators", "They fill these forms all day and are paid per account. We make them faster, so they are distribution, not competition."),
         ("THEN", "The camps", "Jan Dhan drives, scholarship season, and the re-KYC camps the RBI has asked banks to run."),
-        ("THEN", "WhatsApp", "A filled PDF is a shareable object. Whoever receives one asks where it came from."),
+        ("THEN", "Email", "The filled PDF lands in an inbox. The operator sends it to the branch, and the applicant keeps a copy they can print anywhere."),
         ("THEN", "Breadth", "One reviewed field map per new form. More banks, more languages, then back to civic forms."),
     )
     cw = (W - 2 * M - 3 * 16) / 4
@@ -975,7 +975,7 @@ so rule-based parsing is genuinely enough. Keys buy better speech, not the produ
 
 1. **First 100 — bank mitras and CSP operators.** They fill these forms all day and are paid per account. We make them faster, so they are distribution, not competition.
 2. **Then the camps.** Jan Dhan drives, scholarship season, and the re-KYC camps the RBI has asked banks to run.
-3. **Then WhatsApp.** A filled PDF is a shareable object. Whoever receives one asks where it came from.
+3. **Then email.** The filled PDF lands in an inbox. The operator sends it to the branch, and the applicant keeps a copy they can print anywhere.
 4. **Then breadth.** One reviewed field map per new form, more banks, more languages, then back to civic forms.
 
 **How it pays for itself:** a per-form fee from the operator who already charges
