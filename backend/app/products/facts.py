@@ -12,6 +12,8 @@ Settings come from the environment:
 from __future__ import annotations
 
 import datetime as dt
+
+from app.clock import today as india_today
 import json
 import logging
 import os
@@ -330,7 +332,7 @@ def staleness(pack: ProductPack, today: dt.date | None = None) -> Staleness:
     """
     max_age = _int_env("PRODUCT_FACTS_MAX_AGE_DAYS", DEFAULT_MAX_AGE_DAYS)
     hard_age = max(_int_env("PRODUCT_FACTS_HARD_AGE_DAYS", DEFAULT_HARD_AGE_DAYS), max_age)
-    age = ((today or dt.date.today()) - pack.as_of).days
+    age = ((today or india_today()) - pack.as_of).days
     if age > hard_age:
         return "expired"
     if age > max_age:

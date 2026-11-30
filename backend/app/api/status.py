@@ -91,7 +91,10 @@ def _notify(cap: CapabilityName, provider: str, ready: bool) -> CapabilityStatus
     )
 
 
-def build_status(settings: Settings, registry: PackRegistry) -> StatusResponse:
+def build_status(settings: Settings, registry: PackRegistry, router=None) -> StatusResponse:  # noqa: ANN001
+    """``router``: the live ProviderRouter, if any. A keyed provider it has put in its
+    cooldown after failures is reported as not ready, so the desk uses the browser
+    meanwhile instead of being told the provider is fine."""
     caps: list[CapabilityStatus] = []
 
     # The live fetch (task A4.1, forms/source.py) does not exist yet. Until it
@@ -113,7 +116,15 @@ def build_status(settings: Settings, registry: PackRegistry) -> StatusResponse:
         CapabilityName.OCR: settings.ocr_chain,
     }
     for cap, chain in chains.items():
-        caps.append(_from_chain([_provider(settings, cap, n) for n in chain], cap))
+        states = [_provider(settings, cap, n) for n in chain]
+        if router is not None:
+            states = [
+                ProviderState(provider=st.provider, ready=False, reason=ProviderReason.DISABLED)
+                if st.ready and st.reason is ProviderReason.KEY_SET and not router.is_healthy(cap.value, st.provider)
+                else st
+                for st in states
+            ]
+        caps.append(_from_chain(states, cap))
 
     wa = settings.whatsapp_provider
     caps.append(
@@ -149,4 +160,4 @@ def health() -> HealthResponse:
 
 @router.get("/status", response_model=StatusResponse)
 def status(request: Request) -> StatusResponse:
-    return build_status(request.app.state.settings, request.app.state.packs)
+    return build_status(request.app.state.settings, request.app.state.packs, getattr(request.app.state, "providers", None))

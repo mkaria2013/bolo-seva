@@ -23,6 +23,8 @@ Effect verbs:
 from __future__ import annotations
 
 import datetime as dt
+
+from app.clock import today as india_today
 import logging
 from collections.abc import Mapping
 
@@ -72,7 +74,7 @@ def plan(
     values: Mapping[str, FieldValue],
     today: dt.date | None = None,
 ) -> Plan:
-    today = today or dt.date.today()
+    today = today or india_today()
     if service_id not in pack.services:
         raise KeyError(f"{pack.form_id} has no service {service_id!r}")
 

@@ -8,6 +8,8 @@ may come later, but it fills the same ``Extraction`` and never picks the field.
 from __future__ import annotations
 
 import datetime as dt
+
+from app.clock import today as india_today
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -163,7 +165,7 @@ def extract(
     today: dt.date | None = None,
 ) -> Extraction:
     values = values or {}
-    today = today or dt.date.today()
+    today = today or india_today()
     if not text or not text.strip():
         return _bad("empty")
     t = field.type

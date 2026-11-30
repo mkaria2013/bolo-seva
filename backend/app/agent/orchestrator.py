@@ -27,6 +27,8 @@ Functions for Person A:
 from __future__ import annotations
 
 import datetime as dt
+
+from app.clock import today as india_today
 import re
 import threading
 import uuid
@@ -146,7 +148,7 @@ class ConversationEngine:
         self,
         store: SessionStore,
         packs: PackRegistry,
-        today: Callable[[], dt.date] = dt.date.today,
+        today: Callable[[], dt.date] = india_today,
         now: Callable[[], dt.datetime] = lambda: dt.datetime.now(dt.timezone.utc),
         assist: Assist | None = None,
     ):

@@ -18,6 +18,8 @@ needs them. This module never writes a value to a log.
 from __future__ import annotations
 
 import datetime as dt
+
+from app.clock import today as india_today
 import io
 import logging
 
@@ -193,7 +195,7 @@ def render(session_id: str, request: Request) -> Response:
         product_facts=_product_lines(pack.source.bank.code, state.service_id, language),
         form_origin=origin,
     )
-    day = dt.date.today()
+    day = india_today()
     merged = _merge([cover.build(data, today=day), result.pdf])
 
     log.info(

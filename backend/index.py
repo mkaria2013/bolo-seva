@@ -19,9 +19,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 os.environ.setdefault("SESSION_DB_PATH", "/tmp/bolo-seva-sessions.db")
 
-from app.main import create_app  # noqa: E402
-
-app = create_app()
+# app.main builds the app when it is imported; use that one, so startup runs once.
+from app.main import app  # noqa: E402
 
 # Enter the lifespan once, now. If the platform also runs it, startup simply
 # repeats with the same session file, so nothing is lost.

@@ -96,6 +96,7 @@ def create_app(
         registry = load_all(packs_dir or PACKS_DIR)
         app.state.packs = registry
         store = SessionStore(db_path)
+        store.purge_idle()  # sessions left from an earlier run: a customer's details, not kept
         # Both of these read configuration only. Neither calls a provider nor
         # the network, so the app still starts with no keys and no network.
         try:

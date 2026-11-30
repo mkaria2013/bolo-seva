@@ -13,6 +13,8 @@ else in the last century.
 from __future__ import annotations
 
 import datetime as dt
+
+from app.clock import today as india_today
 import re
 
 from app.language.digits import localize_digits
@@ -66,7 +68,7 @@ def parse_date(text: str, today: dt.date | None = None) -> tuple[dt.date | None,
     The error is ``date_invalid`` for an impossible date such as 30/02/1990, and
     ``date_format`` when the text is not a date.
     """
-    today = today or dt.date.today()
+    today = today or india_today()
     s = fold(text)
     s = re.sub(r"\s+", " ", s).strip()
 

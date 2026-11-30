@@ -17,6 +17,8 @@ The bank's own pages are never changed. We only add a page in front.
 from __future__ import annotations
 
 import datetime as dt
+
+from app.clock import today as india_today
 import io
 import logging
 from dataclasses import dataclass, field as dataclass_field
@@ -145,7 +147,7 @@ class _Sheet:
 def build(data: CoverData, *, today: dt.date | None = None) -> bytes:
     """Draw the cover sheet and return a one-page PDF."""
     support = fonts.ensure_fonts()
-    day = today or dt.date.today()
+    day = today or india_today()
     width, height = A4
     buffer = io.BytesIO()
     c = canvas.Canvas(buffer, pagesize=A4)

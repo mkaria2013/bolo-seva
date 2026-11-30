@@ -38,7 +38,8 @@ log = logging.getLogger(__name__)
 FIXTURES_DIR = Path(__file__).resolve().parent / "fixtures"
 FIXTURE_FILES: dict[str, str] = {"aadhaar": "sample_aadhaar.json", "pan": "sample_pan.json"}
 
-MAX_IMAGE_BYTES = 5 * 1024 * 1024
+# 4 MB: under the 4.5 MB request limit of serverless hosts (Vercel), the same everywhere.
+MAX_IMAGE_BYTES = 4 * 1024 * 1024
 ALLOWED_MIME = ("image/jpeg", "image/png", "image/webp")
 
 # TODO: confirm against the provider docs. Use a vision-capable model.

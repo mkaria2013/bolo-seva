@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import datetime as dt
 
+from app.clock import today as india_today
+
 from app.validators.age import MAX_AGE, age_on
 from app.validators.result import ValidationResult
 
@@ -19,7 +21,7 @@ def validate_date(
     is_dob: bool = False,
     allow_future: bool = False,
 ) -> ValidationResult:
-    today = today or dt.date.today()
+    today = today or india_today()
     if isinstance(value, dt.date):
         day = value
     else:

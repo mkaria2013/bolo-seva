@@ -21,6 +21,8 @@ raises ``ConditionError``, because that is a bug in the pack.
 from __future__ import annotations
 
 import datetime as dt
+
+from app.clock import today as india_today
 import re
 from collections.abc import Mapping
 from typing import Any
@@ -161,7 +163,7 @@ def _compare(left: Any, op: str, right: Any) -> bool:
 
 
 def evaluate(text: str, values: Mapping[str, FieldValue], today: dt.date | None = None) -> bool:
-    return _Parser(text, values, today or dt.date.today()).parse()
+    return _Parser(text, values, today or india_today()).parse()
 
 
 def check_syntax(text: str) -> None:

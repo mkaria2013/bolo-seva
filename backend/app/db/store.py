@@ -10,6 +10,7 @@ a session holds an Aadhaar number, and PLAN.md section 9 says to purge it.
 
 from __future__ import annotations
 
+import datetime as dt
 import logging
 import sqlite3
 import threading
@@ -19,6 +20,9 @@ from app.db import seal
 from app.db.models import SessionState
 
 log = logging.getLogger(__name__)
+
+# Idle sessions older than this are deleted (at startup, and every 100 saves).
+PURGE_AFTER_HOURS = 12.0
 
 DEFAULT_DB_PATH = Path(__file__).resolve().parent.parent.parent / "data" / "sessions.db"
 
@@ -42,6 +46,7 @@ class SessionStore:
                 log.warning("Cannot create %s (%s). Sessions stay in memory.", self.path, exc)
                 self.path = ":memory:"
         self._lock = threading.Lock()
+        self._saves = 0
         self._db = sqlite3.connect(self.path, check_same_thread=False)
         self._db.execute(_SCHEMA)
         self._db.commit()
@@ -55,6 +60,9 @@ class SessionStore:
                 (session.session_id, session.model_dump_json(), session.updated_at.isoformat()),
             )
             self._db.commit()
+        self._saves += 1
+        if self._saves % 100 == 0:
+            self.purge_idle()
         saved = seal.saved_in_request.get()
         if saved is not None:  # sealed sessions are on: the response carries this one
             saved.append(session)
@@ -65,6 +73,17 @@ class SessionStore:
                 "SELECT state_json FROM sessions WHERE id = ?", (session_id,)
             ).fetchone()
         return SessionState.model_validate_json(row[0]) if row else None
+
+    def purge_idle(self, hours: float = PURGE_AFTER_HOURS) -> int:
+        """Delete sessions untouched for ``hours``: they hold a customer's details,
+        and a branch conversation takes minutes. Returns how many were deleted."""
+        cutoff = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=hours)).isoformat()
+        with self._lock:
+            n = self._db.execute("DELETE FROM sessions WHERE updated_at < ?", (cutoff,)).rowcount
+            self._db.commit()
+        if n:
+            log.info("Purged %d idle session(s).", n)
+        return n
 
     def delete(self, session_id: str) -> None:
         with self._lock:

@@ -11,6 +11,8 @@ decides. We never silently print a form that we know is wrong.
 from __future__ import annotations
 
 import datetime as dt
+
+from app.clock import today as india_today
 import logging
 from dataclasses import dataclass, field as dataclass_field
 from typing import Literal, Mapping, Sequence
@@ -288,4 +290,4 @@ def merge_render_issues(report: Report, issues: Sequence[filler.FillIssue]) -> R
 
 def today() -> dt.date:
     """One place for the date, so a test can replace it."""
-    return dt.date.today()
+    return india_today()

@@ -31,7 +31,7 @@ _ENVELOPE_SLACK = 64 * 1024
 
 RESPONSES = {
     404: {"model": ErrorResponse, "description": "No session has this id."},
-    413: {"model": ErrorResponse, "description": "The image is larger than 5 MB."},
+    413: {"model": ErrorResponse, "description": "The image is larger than 4 MB."},
     415: {"model": ErrorResponse, "description": "The file is not a JPEG, PNG or WebP image."},
 }
 
@@ -42,7 +42,7 @@ def _error(status: int, code: str, message: str) -> JSONResponse:
 
 
 def _too_large() -> JSONResponse:
-    return _error(413, "payload_too_large", "The image is larger than 5 MB. Send a smaller photo.")
+    return _error(413, "payload_too_large", "The image is larger than 4 MB. Send a smaller photo.")
 
 
 def _not_image(message: str = "The file is not a JPEG, PNG or WebP image.") -> JSONResponse:
@@ -57,7 +57,7 @@ def _engine(request: Request) -> ConversationEngine:
 async def upload_document(
     request: Request,
     session_id: str,
-    file: Annotated[UploadFile, File(description="A JPEG, PNG or WebP photo, up to 5 MB.")],
+    file: Annotated[UploadFile, File(description="A JPEG, PNG or WebP photo, up to 4 MB.")],
     doc_type_hint: Annotated[str, Form()] = "aadhaar",
 ) -> DocumentResponse | JSONResponse:
     try:

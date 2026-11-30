@@ -467,3 +467,35 @@ def test_gujarati_on_the_summary_page_is_shaped_when_a_font_exists():
         assert cover._shaped(c, "RAMESH") == "RAMESH"
     finally:
         fonts._GUJARATI_CANDIDATES, fonts._support = keep, saved
+
+
+def test_status_reports_a_paused_provider_as_not_ready():
+    from app.api.status import build_status
+    from app.config import Settings
+    from app.providers.router import ProviderRouter
+
+    settings = Settings.from_env({"SARVAM_API_KEY": "x"})
+    router = ProviderRouter({"SARVAM_API_KEY": "x"})
+    stt = lambda st: next(c for c in st.capabilities if c.capability.value == "stt")  # noqa: E731
+    assert stt(build_status(settings, PACKS, router)).active_provider == "sarvam"
+    router.mark_unhealthy("stt", "sarvam")
+    assert stt(build_status(settings, PACKS, router)).active_provider == "browser"  # the desk listens in the browser meanwhile
+
+
+def test_dates_follow_india_not_the_servers_utc():
+    from app import clock
+
+    assert clock.IST.utcoffset(None) == dt.timedelta(hours=5, minutes=30)
+    assert clock.today() == dt.datetime.now(clock.IST).date()
+
+
+def test_idle_sessions_are_purged():
+    store = SessionStore(":memory:")
+    e = ConversationEngine(store, PACKS, today=lambda: TODAY)
+    old = e.create_session(None, None, None)
+    st = e.get(old.session_id)
+    st.updated_at = dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=13)
+    store.save(st)
+    fresh = e.create_session(None, None, None).session_id
+    assert store.purge_idle() == 1
+    assert store.get(old.session_id) is None and store.get(fresh) is not None
