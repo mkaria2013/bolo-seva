@@ -261,7 +261,7 @@ def test_a_too_long_answer_is_never_cut_silently(bob_pack):
 def _bob_session(engine, address):
     sid = engine.create_session(None, None, None).session_id
     for text in ["હા", "બરોડા", "બચત ખાતું, એક ધારક", "રમેશ", "હા", "પટેલ", "હા", "મહેશ", "હા", "પટેલ", "હા",
-                 "17 એપ્રિલ 1991", "હા", "પુરુષ", "હા", "9876543210", "હા"]:
+                 "17 એપ્રિલ 1991", "હા", "પુરુષ", "હા", "પરિણીત", "હા", "9876543210", "હા"]:
         engine.run_turn(sid, text, None, "typed")
     return sid, engine.run_turn(sid, address, None, "typed")
 
@@ -281,7 +281,7 @@ def test_a_long_address_is_accepted_and_the_pdf_renders(tmp_path):
     with TestClient(create_app(settings=Settings.from_env({}), packs_dir=PACKS_DIR)) as c:
         sid = c.post("/api/sessions", json={"language": "gu-IN"}).json()["session_id"]
         answers = {"applicant_first_name": "રમેશ", "applicant_last_name": "પટેલ", "father_first_name": "મહેશ", "father_last_name": "પટેલ",
-                   "dob": "17 એપ્રિલ 1991", "gender": "પુરુષ", "mobile": "9876543210", "address_line_1": LONG_ADDRESS, "city_state": "Anand, Gujarat",
+                   "dob": "17 એપ્રિલ 1991", "gender": "પુરુષ", "marital_status": "પરિણીત", "mobile": "9876543210", "address_line_1": LONG_ADDRESS, "city_state": "Anand, Gujarat",
                    "occupation": "Farmer", "annual_income": "દોઢ લાખ"}
         j = {}
         for text in ["હા", "બરોડા", "બચત ખાતું, એક ધારક"]:
@@ -304,7 +304,7 @@ def test_continuation_lines_are_never_asked_or_counted_as_skipped(bob_pack):
     p = planner.plan(bob_pack, "savings_regular", {})
     assert "address_line_2" not in p.required and "address_line_3" not in p.required
     assert "address_line_2" not in p.skipped and "address_line_3" not in p.skipped
-    assert len(p.required) == 11 and len(p.skipped) == 4  # 10 boxes, plus gender (mapped 30 Nov)
+    assert len(p.required) == 12 and len(p.skipped) == 4  # 10 boxes, plus gender and marital status (mapped 30 Nov)
 
 
 def test_an_address_in_english_does_not_switch_the_language():

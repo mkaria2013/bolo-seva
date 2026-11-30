@@ -295,6 +295,49 @@
       "verified": false
     },
     {
+      "id": "marital_status",
+      "page": 2,
+      "type": "enum",
+      "label": {
+        "en": "Marital status",
+        "gu": "વૈવાહિક સ્થિતિ",
+        "hi": "वैवाहिक स्थिति"
+      },
+      "options": {
+        "single": {
+          "en": "Single",
+          "gu": "અપરિણીત",
+          "hi": "अविवाहित"
+        },
+        "married": {
+          "en": "Married",
+          "gu": "પરિણીત",
+          "hi": "विवाहित"
+        }
+      },
+      "placement": {
+        "type": "checkbox_group",
+        "options": {
+          "single": {
+            "x": 372.7,
+            "y": 671.3,
+            "size": 12
+          },
+          "married": {
+            "x": 441.0,
+            "y": 671.3,
+            "size": 12
+          }
+        }
+      },
+      "render": {
+        "mark": "X",
+        "font": "sans",
+        "size": 10
+      },
+      "verified": false
+    },
+    {
       "id": "mobile_country_code",
       "page": 2,
       "type": "text",

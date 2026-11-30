@@ -86,6 +86,59 @@
       "verified": false
     },
     {
+      "id": "marital_status",
+      "page": 5,
+      "type": "enum",
+      "label": {
+        "en": "Marital status",
+        "gu": "વૈવાહિક સ્થિતિ",
+        "hi": "वैवाहिक स्थिति"
+      },
+      "options": {
+        "married": {
+          "en": "Married",
+          "gu": "પરિણીત",
+          "hi": "विवाहित"
+        },
+        "unmarried": {
+          "en": "Unmarried",
+          "gu": "અપરિણીત",
+          "hi": "अविवाहित"
+        },
+        "others": {
+          "en": "Others (widowed, divorced)",
+          "gu": "અન્ય (વિધવા, છૂટાછેડા)",
+          "hi": "अन्य (विधवा, तलाकशुदा)"
+        }
+      },
+      "placement": {
+        "type": "checkbox_group",
+        "options": {
+          "married": {
+            "x": 172.8,
+            "y": 593.1,
+            "size": 10
+          },
+          "unmarried": {
+            "x": 289.8,
+            "y": 591.9,
+            "size": 10
+          },
+          "others": {
+            "x": 409.8,
+            "y": 591.9,
+            "size": 10
+          }
+        }
+      },
+      "render": {
+        "mark": "X",
+        "font": "sans",
+        "size": 10
+      },
+      "verified": false
+    },
+    {
       "id": "mother_name",
       "page": 5,
       "type": "name",

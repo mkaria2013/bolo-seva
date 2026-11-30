@@ -12,6 +12,7 @@
       "father_last_name",
       "dob",
       "gender",
+      "marital_status",
       "mobile",
       "address_line_1",
       "city_state",
@@ -53,7 +54,8 @@
       "email"
     ],
     "force": {
-      "mobile_country_code": "91"
+      "mobile_country_code": "91",
+      "marital_status": "single"
     }
   }
 }

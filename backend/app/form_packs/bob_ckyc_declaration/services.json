@@ -8,6 +8,7 @@
     "require": [
       "full_name_as_per_id",
       "gender",
+      "marital_status",
       "mother_name",
       "place_of_birth"
     ],

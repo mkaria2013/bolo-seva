@@ -45,7 +45,7 @@ def _talk(engine, texts):
 
 
 TO_ADDRESS = ["હા", "બરોડા", "બચત ખાતું, એક ધારક", "રમેશ", "હા", "પટેલ", "હા", "મહેશ", "હા", "પટેલ", "હા",
-              "17/04/1991", "હા", "સ્ત્રી", "હા", "9876543210", "હા"]
+              "17/04/1991", "હા", "સ્ત્રી", "હા", "પરિણીત", "હા", "9876543210", "હા"]
 
 
 # ---- yes / no --------------------------------------------------------------------
@@ -202,10 +202,10 @@ def test_gender_is_asked_and_ticked_on_both_bank_of_baroda_forms():
     with TestClient(create_app(session_db=":memory:")) as c:
         for service, answers, page, box in [
             ("બચત ખાતું, એક ધારક", {"applicant_first_name": "રમેશ", "applicant_last_name": "પટેલ", "father_first_name": "મહેશ",
-              "father_last_name": "પટેલ", "dob": "17/04/1991", "gender": "સ્ત્રી", "mobile": "9876543210",
+              "father_last_name": "પટેલ", "dob": "17/04/1991", "gender": "સ્ત્રી", "marital_status": "પરિણીત", "mobile": "9876543210",
               "address_line_1": "12 ગાંધી રોડ", "city_state": "આણંદ, ગુજરાત", "occupation": "ખેડૂત", "annual_income": "દોઢ લાખ"},
              2, (239.3, 257.3)),
-            ("નવા ખાતા માટે CKYC ઘોષણા", {"full_name_as_per_id": "રમેશ પટેલ", "gender": "પુરુષ", "mother_name": "હંસા પટેલ",
+            ("નવા ખાતા માટે CKYC ઘોષણા", {"full_name_as_per_id": "રમેશ પટેલ", "gender": "પુરુષ", "marital_status": "પરિણીત", "mother_name": "હંસા પટેલ",
               "place_of_birth": "આણંદ"}, 5, (171.8, 183.8)),
         ]:
             sid = c.post("/api/sessions", json={"language": "gu-IN"}).json()["session_id"]
@@ -304,7 +304,7 @@ def test_occupation_income_and_mobile_print_in_their_cells():
     """Measured on the bundled PDF: occupation is a tick under its column, income sits in
     the value cell (x 229.6-576.4), and the mobile reads +91 then the number."""
     answers = {"applicant_first_name": "રમેશ", "applicant_last_name": "પટેલ", "father_first_name": "મહેશ",
-               "father_last_name": "પટેલ", "dob": "17/04/1991", "gender": "પુરુષ", "mobile": "9876543210",
+               "father_last_name": "પટેલ", "dob": "17/04/1991", "gender": "પુરુષ", "marital_status": "પરિણીત", "mobile": "9876543210",
                "address_line_1": "12 ગાંધી રોડ", "city_state": "આણંદ, ગુજરાત", "occupation": "ખેડૂત", "annual_income": "દોઢ લાખ"}
     with TestClient(create_app(session_db=":memory:")) as c:
         sid = c.post("/api/sessions", json={"language": "gu-IN"}).json()["session_id"]
@@ -499,3 +499,23 @@ def test_idle_sessions_are_purged():
     fresh = e.create_session(None, None, None).session_id
     assert store.purge_idle() == 1
     assert store.get(old.session_id) is None and store.get(fresh) is not None
+
+
+@pytest.mark.parametrize(
+    ("pack", "value", "page", "box"),
+    [("bob_aof_individual", "married", 1, (438.0, 456.0)), ("bob_aof_individual", "single", 1, (369.7, 387.7)),
+     ("bob_ckyc_declaration", "unmarried", 4, (288.8, 300.8)), ("bob_ckyc_declaration", "others", 4, (408.8, 420.8))],
+)
+def test_marital_status_ticks_its_measured_box(pack, value, page, box):
+    result = filler.fill(PACKS.packs[pack], {"marital_status": value})
+    assert not result.issues
+    with pdfplumber.open(io.BytesIO(result.pdf)) as d:
+        words = d.pages[page].extract_words()
+    assert any(w["text"] == "X" and box[0] <= w["x0"] and w["x1"] <= box[1] for w in words)
+
+
+def test_a_minors_account_ticks_single_without_asking():
+    from app.agent.planner import plan
+
+    p = plan(AOF, "savings_minor_guardian", {})
+    assert "marital_status" not in p.required and p.forced.get("marital_status") == "single"
