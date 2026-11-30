@@ -1,5 +1,5 @@
 import { motion, useMotionValueEvent, useReducedMotion, useScroll, useTransform, type MotionValue } from "motion/react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { useI18n } from "@/i18n";
 import { cx } from "@/lib/cx";
@@ -28,9 +28,9 @@ export function Statement() {
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start 0.85", "end 0.45"] });
   const words = m.modern.statement.split(" ");
   return (
-    <section id="statement" className="scroll-mt-20 bg-bg py-28 md:py-40">
+    <section id="statement" className="scroll-mt-20 bg-bg py-24 md:py-40">
       <div className="page-x relative">
-        <span aria-hidden="true" className="absolute -top-16 left-2 font-display text-[6rem] font-bold leading-none text-coral/80 md:-left-6 md:-top-10 md:text-[9rem]">“</span>
+        <span aria-hidden="true" className="absolute -top-14 left-2 font-display text-[5rem] sm:-top-16 sm:text-[6rem] font-bold leading-none text-coral/80 md:-left-6 md:-top-10 md:text-[9rem]">“</span>
         <p ref={ref} className="max-w-[26ch] font-display text-[clamp(1.9rem,4.2vw,3.6rem)] font-semibold leading-[1.15] text-ink">
           {reduce
             ? m.modern.statement
@@ -108,17 +108,18 @@ function StoryChat({ step }: { step: number }) {
         <span className="label-caps">{m.paper.transcript}</span>
         <Waveform on={!done} bars={18} className="h-5 text-now" />
       </div>
-      <div className="flex min-h-[210px] flex-col justify-end gap-3 pt-4" aria-live="polite">
+      {/* On phones the scene is not pinned, so the chat keeps one height and the form below does not jump; older lines slide up out of view. */}
+      <div className="flex h-[19rem] flex-col justify-end gap-3 overflow-hidden pt-4 [mask-image:linear-gradient(to_bottom,transparent,#000_2.5rem)] lg:h-auto lg:min-h-[210px] lg:overflow-visible lg:[mask-image:none]" aria-live="polite">
         {shown.slice(-3).map((i) => (
           <div key={i} className="pop-in grid gap-2.5">
-            <p className="grid grid-cols-[6.5rem_1fr] gap-3">
-              <span className="pt-1 text-[.8rem] font-semibold text-ink-3">{m.paper.agent}</span>
-              <span className="font-display text-[1.2rem] font-semibold leading-snug">{agent[i]}</span>
+            <p className="grid grid-cols-[5rem_1fr] gap-2 sm:grid-cols-[6.5rem_1fr] sm:gap-3">
+              <span className="pt-1 text-[.875rem] font-semibold text-ink-3">{m.paper.agent}</span>
+              <span className="font-display text-[1.125rem] font-semibold leading-snug sm:text-[1.2rem]">{agent[i]}</span>
             </p>
             {i < step && (
-              <p className="grid grid-cols-[6.5rem_1fr] gap-3">
-                <span className="pt-1 text-[.8rem] font-semibold text-now">{m.paper.customer}</span>
-                <span className="text-[1.1rem] leading-snug text-ink-2">“{user[i]}”</span>
+              <p className="grid grid-cols-[5rem_1fr] gap-2 sm:grid-cols-[6.5rem_1fr] sm:gap-3">
+                <span className="pt-1 text-[.875rem] font-semibold text-now">{m.paper.customer}</span>
+                <span className="text-[1.0625rem] leading-snug text-ink-2 sm:text-[1.1rem]">“{user[i]}”</span>
               </p>
             )}
           </div>
@@ -135,22 +136,42 @@ function StoryChat({ step }: { step: number }) {
   );
 }
 
+/** Pin the scene only where all of it fits on one screen: wide and tall enough. */
+const PIN_QUERY = "(min-width: 1024px) and (min-height: 700px)";
+
+function usePinnable() {
+  const [ok, setOk] = useState(() => typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(PIN_QUERY).matches);
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+    const mq = window.matchMedia(PIN_QUERY);
+    const on = () => setOk(mq.matches);
+    on();
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+  return ok;
+}
+
 export function FillStory() {
   const { m, digits } = useI18n();
   const reduce = useReducedMotion();
   const ref = useRef<HTMLElement>(null);
   const [step, setStep] = useState(0);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
+  // Phones and short screens: no pin (the stacked chat and form are taller
+  // than the screen and would be clipped). The steps then play as the
+  // section itself scrolls past, ending when the form's bottom is in view.
+  const pin = usePinnable() && !reduce;
+  const { scrollYProgress } = useScroll({ target: ref, offset: pin ? ["start start", "end end"] : ["start 0.3", "end end"] });
   const bar = useTransform(scrollYProgress, [0, 1], ["0%", "100%"]);
   useMotionValueEvent(scrollYProgress, "change", (p) => setStep(Math.min(STEPS - 1, Math.floor(p * STEPS))));
 
   const current = reduce ? STEPS - 1 : step;
 
   return (
-    <section id="story" ref={ref} className={cx("relative scroll-mt-0 bg-bg text-ink", !reduce && "h-[calc(100svh+2600px)]")}>
-      <div className={cx("overflow-hidden", !reduce && "sticky top-0 flex h-[min(100svh,960px)] items-center")}>
+    <section id="story" ref={ref} className={cx("relative scroll-mt-0 bg-bg text-ink", pin && "h-[calc(100svh+2600px)]")}>
+      <div className={cx("relative overflow-hidden", pin && "sticky top-0 flex h-[min(100svh,960px)] items-center")}>
         <div aria-hidden="true" className="cell-grid-ink absolute inset-0" />
-        <div className="page-x relative grid w-full items-center gap-10 py-16 lg:grid-cols-[.95fr_1.05fr] lg:gap-16">
+        <div className="page-x relative grid w-full grid-cols-1 items-center gap-10 py-16 lg:grid-cols-[.95fr_1.05fr] lg:gap-16">
           <div className="grid gap-6">
             <PartHeader {...part("story")} compact kicker={m.modern.storyKicker} title={m.modern.storyTitle} className="!mb-0" />
             <StoryChat step={current} />

@@ -83,7 +83,7 @@ export function DownloadPdf({
 
   return (
     <div className={className}>
-      <Button variant="primary" size="lg" icon="download" onClick={() => void download()} disabled={busy} className="w-full">
+      <Button variant="primary" size="lg" icon="download" onClick={() => void download()} disabled={busy} className="w-full py-2 text-center leading-tight">
         {busy ? g.preparing : g.download}
       </Button>
       {problem && (
@@ -92,7 +92,7 @@ export function DownloadPdf({
             <Icon name="info" size={16} />
             {g.cannotPrint}
           </b>
-          <span>{problem}</span>
+          <span className="[overflow-wrap:anywhere]">{problem}</span>
           <span className="text-ink-2">{g.cannotPrintFix}</span>
         </div>
       )}

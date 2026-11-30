@@ -165,3 +165,17 @@ body { transition: background-color 0.3s ease, color 0.3s ease; }
 .slide-in-right { animation: slideFromRight 0.5s var(--ease-out) both; }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 .fade-in { animation: fadeIn 0.25s ease-out both; }
+
+@layer utilities {
+  /* A row that scrolls sideways by touch, without a scrollbar eating its height. */
+  .no-scrollbar {
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* A bar that fills once, for "opening in a moment". */
+@keyframes fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }

@@ -129,7 +129,7 @@ export function Hero() {
       <div aria-hidden="true" className="cell-grid-ink absolute inset-0 -z-10 opacity-70" />
       <div aria-hidden="true" className="absolute -right-32 top-24 -z-10 h-[460px] w-[460px] rounded-full bg-coral/10 blur-[110px]" />
 
-      <div className="page-x pb-20 pt-24 md:pt-28">
+      <div className="page-x pb-16 pt-[calc(6rem+env(safe-area-inset-top,0px))] sm:pb-20 md:pt-[calc(7rem+env(safe-area-inset-top,0px))]">
         {/* The form's own top line: form number, purpose, today's date in boxes. */}
         <div className="rise-on-load">
           <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b-[1.5px] border-ink pb-3 text-[.85rem]">
@@ -144,7 +144,7 @@ export function Hero() {
           </div>
         </div>
 
-        <div className="relative mt-10 md:mt-12">
+        <div className="relative mt-8 sm:mt-10 md:mt-12">
           <h1 className="rise-on-load text-[clamp(3.1rem,8.2vw,7.6rem)] font-bold leading-[1.06] tracking-[-0.02em]">
             <span className="block">
               {m.hero.title1}{" "}
@@ -163,13 +163,13 @@ export function Hero() {
           </div>
         </div>
 
-        <div className="rise-on-load mt-8 grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
-          <p className="max-w-[44ch] text-[1.2rem] leading-relaxed text-ink-2">{m.hero.lede}</p>
+        <div className="rise-on-load mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
+          <p className="max-w-[44ch] text-[1.125rem] leading-relaxed text-ink-2 sm:text-[1.2rem]">{m.hero.lede}</p>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
             <Magnetic>
               <Link
                 to="/forms"
-                className="inline-flex min-h-[58px] items-center gap-2.5 rounded-2xl bg-coral px-7 text-lg font-semibold text-navy shadow-[0_16px_40px_-14px_rgb(var(--c-coral))] transition hover:brightness-105"
+                className="inline-flex min-h-[58px] items-center gap-2.5 rounded-2xl bg-coral px-6 text-lg sm:px-7 font-semibold text-navy shadow-[0_16px_40px_-14px_rgb(var(--c-coral))] transition hover:brightness-105"
               >
                 <Icon name="mic" />
                 {m.hero.primary}
@@ -187,7 +187,7 @@ export function Hero() {
           </div>
         </div>
 
-        <div className="rise-on-load mt-12 [&>*]:![animation-delay:250ms]">
+        <div className="rise-on-load mt-10 sm:mt-12 [&>*]:![animation-delay:250ms]">
           <div>
             <VoiceToInk />
           </div>

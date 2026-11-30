@@ -54,7 +54,7 @@ export function NavBar() {
         {m.nav.skip}
       </a>
       <div className={cx("border-b transition-colors duration-300", scrolled ? "border-line bg-bg/85 backdrop-blur-xl" : "border-transparent bg-transparent")}>
-        <div className="page-x flex h-16 items-center gap-3">
+        <div className="page-x flex h-16 items-center gap-2 sm:gap-3">
           <a href="/" aria-label="Bolo Seva" onClick={(e) => { e.preventDefault(); scrollTo(0); }} className="mr-auto">
             <Logo />
           </a>
@@ -78,7 +78,7 @@ export function NavBar() {
           </nav>
           <ThemeToggle />
           <LangSwitch compact />
-          <Link to="/forms" className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-coral px-4 font-semibold text-navy transition hover:brightness-105">
+          <Link to="/forms" className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl bg-coral px-4 font-semibold text-navy transition hover:brightness-105">
             <Icon name="mic" size={18} />
             <span className="max-sm:sr-only">{m.nav.tryDemo}</span>
           </Link>

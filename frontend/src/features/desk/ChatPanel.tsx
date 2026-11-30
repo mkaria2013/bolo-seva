@@ -430,6 +430,20 @@ export function ChatPanel({
   useEffect(() => {
     scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" });
   }, [conv.messages.length, busy]);
+  // A hidden list cannot scroll. When it shows again (the Chat tab on a phone) or gets
+  // shorter (the keyboard opens), jump back to the newest question.
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    let last = el.clientHeight;
+    const ro = new ResizeObserver(() => {
+      const h = el.clientHeight;
+      if (h !== last && h > 0) el.scrollTop = el.scrollHeight;
+      last = h;
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   const answers: Answer[] = live || conv.pending ? [] : (SCRIPT[conv.step]?.answers ?? []);
   const suggestions = live ? liveSuggestions(conv) : [];
@@ -437,11 +451,42 @@ export function ChatPanel({
   // Centre the content in a 48rem column when the chat has the whole screen.
   const gutter = centered ? "px-[max(1rem,calc((100%-48rem)/2))]" : "px-4";
 
+  const micStatus = mic.listening || mic.working || Boolean(mic.problem);
+  /** The one big mic. `inline` is the smaller one inside the answer box on phones. */
+  const micButton = (className: string, inline = false) => (
+    <button
+      type="button"
+      disabled={!mic.can}
+      onPointerDown={mic.start}
+      onPointerUp={mic.stop}
+      onPointerCancel={mic.stop}
+      onContextMenu={(e) => e.preventDefault()}
+      onKeyDown={(e) => {
+        if ((e.key === "Enter" || e.key === " ") && !e.repeat) {
+          e.preventDefault();
+          mic.start({ preventDefault: () => undefined } as unknown as PointerEvent);
+          mic.stop();
+        }
+      }}
+      aria-label={d.holdToSpeak}
+      className={cx(
+        "relative grid shrink-0 touch-none select-none place-items-center rounded-full transition-[colors,transform] active:scale-95",
+        inline ? "h-11 w-11" : "h-14 w-14 shadow-[0_12px_30px_-12px_rgb(var(--c-coral))] sm:h-[84px] sm:w-[84px]",
+        mic.listening ? "bg-danger text-white" : "bg-coral text-navy",
+        !mic.can && "cursor-not-allowed bg-band-2 text-band-muted",
+        className,
+      )}
+    >
+      {mic.listening && <span aria-hidden="true" className={cx("absolute animate-ring rounded-full border-[3px] border-danger", inline ? "-inset-1" : "-inset-2")} />}
+      <Icon name="mic" size={inline ? 22 : 30} />
+    </button>
+  );
+
   return (
     <section aria-label={d.customerConversation} className="flex h-full min-h-0 flex-1 flex-col bg-band text-band-fg">
-      <div className={cx("flex flex-wrap items-center justify-between gap-2 border-b border-band-fg/10 py-3", gutter)}>
-        <span className="flex items-center gap-2">
-          <span className="label-caps !text-band-muted">{d.customerConversation}</span>
+      <div className={cx("flex flex-wrap items-center justify-between gap-2 border-b border-band-fg/10 py-2 sm:py-3", gutter, !live && "max-md:hidden")}>
+        <span className="flex min-w-0 items-center gap-2">
+          <span className="label-caps !text-band-muted max-sm:sr-only">{d.customerConversation}</span>
           {live && (
             <span className="rounded-full bg-band-2 px-2 py-0.5 text-xs font-semibold" title={d.listenedBy}>
               🎙 {sttProvider === "sarvam" ? "Sarvam" : sttProvider ?? d.micBrowser}
@@ -454,7 +499,7 @@ export function ChatPanel({
           )}
         </span>
         {conv.fetch === 3 && (
-          <span className="flex flex-wrap gap-1.5" aria-label={`${filledCount(conv)}/${planOf(conv, form).length}`}>
+          <span className="flex flex-wrap gap-1.5 max-md:hidden" aria-label={`${filledCount(conv)}/${planOf(conv, form).length}`}>
             {planOf(conv, form).map((f) => (
               <i key={f} className={cx("h-2.5 w-2.5 rounded-full border-[1.5px]", conv.values[f] != null && conv.heard !== f ? "border-ok bg-ok" : f === conv.current ? "border-now bg-now" : "border-band-muted")} />
             ))}
@@ -462,19 +507,19 @@ export function ChatPanel({
         )}
       </div>
 
-      <div ref={scroller} className={cx("flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto py-5", gutter)} aria-live="polite">
+      <div ref={scroller} className={cx("flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto overscroll-contain py-3 sm:gap-3 sm:py-5", gutter)} aria-live="polite">
         <>
           {conv.messages.map((msg) => (
             <div key={msg.id} className={cx("pop-in grid gap-2", msg.who === "user" ? "justify-items-end" : "justify-items-start")}>
               {msg.who === "user" ? (
-                <div className={cx("max-w-[88%] rounded-2xl rounded-tr-sm bg-band-fg px-4 py-2.5 font-medium text-band", big ? "text-xl" : "text-[1.08rem]")}>
+                <div className={cx("max-w-[85%] break-words rounded-2xl rounded-tr-sm bg-band-fg px-3.5 py-2 font-medium text-band sm:px-4 sm:py-2.5", big ? "text-lg sm:text-xl" : "text-base sm:text-[1.08rem]")}>
                   {pick(msg.text)}
                   <small className="block text-[.7rem] font-normal opacity-60">{msg.source === "helper" ? m.common.typedByHelper : msg.source === "typed" ? m.common.typed : m.common.spoken}</small>
                 </div>
               ) : (
-                <div className={cx("grid max-w-[92%] grid-cols-[1fr_auto] items-start gap-1.5 rounded-2xl rounded-tl-sm bg-band-2 py-2.5 pl-3.5 pr-2", msg.id === lastAgent && "font-display font-semibold", msg.id === lastAgent && (big ? "text-[1.9rem] leading-tight" : "text-[1.5rem] leading-snug"), msg.id !== lastAgent && !big && "text-[1.05rem]", msg.side && "outline-dashed outline-1 outline-band-fg/25", big && msg.id !== lastAgent && "text-lg")}>
+                <div className={cx("grid max-w-[92%] grid-cols-[minmax(0,1fr)_auto] items-start gap-1 break-words rounded-2xl rounded-tl-sm bg-band-2 py-2 pl-3.5 pr-1.5 sm:gap-1.5 sm:py-2.5 sm:pr-2", msg.id === lastAgent && "font-display font-semibold", msg.id === lastAgent && (big ? "text-[1.5rem] leading-tight sm:text-[1.9rem]" : "text-[1.2rem] leading-snug sm:text-[1.5rem]"), msg.id !== lastAgent && !big && "text-base sm:text-[1.05rem]", msg.side && "outline-dashed outline-1 outline-band-fg/25", big && msg.id !== lastAgent && "text-lg")}>
                   <span>{pick(msg.text)}</span>
-                  <button type="button" onClick={() => speak(pick(msg.text), live && conv.language ? conv.language : code)} aria-label={m.common.play} className="grid h-8 w-8 place-items-center rounded-full text-band-muted hover:bg-band-fg/10 hover:text-band-fg"><Icon name="speaker" size={16} /></button>
+                  <button type="button" onClick={() => speak(pick(msg.text), live && conv.language ? conv.language : code)} aria-label={m.common.play} className="-my-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-full text-band-muted hover:bg-band-fg/10 hover:text-band-fg"><Icon name="speaker" size={16} /></button>
                 </div>
               )}
               {msg.card && <div className="w-full"><ChatCard msg={msg} conv={conv} form={form} /></div>}
@@ -490,9 +535,10 @@ export function ChatPanel({
       </div>
 
       {!isDone(conv) && (
-        <div className={cx("grid grid-cols-[minmax(0,1fr)] gap-2 border-t border-band-fg/10 pb-3 pt-2 sm:gap-3 sm:pb-4 sm:pt-3", gutter)}>
+        <div className={cx("grid grid-cols-[minmax(0,1fr)] gap-2 border-t border-band-fg/10 pb-2.5 pt-2 sm:gap-3 sm:pb-4 sm:pt-3", gutter)}>
           {!busy && (
-            <div className="flex flex-wrap gap-2">
+            // Phones: one row that scrolls sideways, so many answers never push the chat off screen.
+            <div className="no-scrollbar flex gap-2 max-sm:-mx-4 max-sm:overflow-x-auto max-sm:px-4 sm:flex-wrap">
               {live ? (
                 suggestions.map((t, i) => (
                   <ChipButton key={t} big={big} primary={i === 0} onClick={() => send?.(t, "typed")}>
@@ -548,7 +594,7 @@ export function ChatPanel({
                   )}
                 </div>
               )}
-              <div className={cx("flex gap-2 rounded-2xl border-2 bg-surface p-1.5 transition-colors", conv.offerTyping || conv.spelling ? "border-now" : "border-line focus-within:border-ink")}>
+              <div className={cx("flex items-center gap-1.5 rounded-2xl border-2 bg-surface p-1 transition-colors sm:gap-2 sm:p-1.5", conv.offerTyping || conv.spelling ? "border-now" : "border-line focus-within:border-ink")}>
                 <input
                   ref={input}
                   maxLength={500}
@@ -558,37 +604,21 @@ export function ChatPanel({
                   aria-label={d.typeAnswer}
                   enterKeyHint="send"
                   autoComplete="off"
-                  className={cx("min-w-0 flex-1 bg-transparent px-3 text-ink outline-none placeholder:text-ink-3", big ? "text-xl" : "text-lg")}
+                  className={cx("min-h-11 min-w-0 flex-1 bg-transparent px-2.5 text-ink outline-none placeholder:text-ink-3 sm:px-3", big ? "text-xl" : "text-[1.0625rem] sm:text-lg")}
                 />
-                <button type="submit" disabled={!draft.trim() || busy} className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-ink px-5 font-semibold text-bg transition disabled:opacity-40">
+                <button type="submit" disabled={!draft.trim() || busy} aria-label={d.send} className={cx("inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-ink px-4 font-semibold text-bg transition disabled:opacity-40 sm:min-h-12 sm:px-5", !draft.trim() && "max-sm:hidden")}>
                   <Icon name="send" size={18} />
-                  {d.send}
+                  <span className="max-[359px]:sr-only">{d.send}</span>
                 </button>
+                {/* Phones: the mic sits in the answer box (as in WhatsApp) and gives way to Send while typing. */}
+                {!draft.trim() && micButton("sm:hidden", true)}
               </div>
             </form>
           )}
-          <div className="grid grid-cols-[minmax(0,1fr)] justify-items-center gap-2">
-            <p className="min-h-[1rem] text-center text-sm font-semibold text-danger sm:min-h-[1.25rem] sm:text-base" aria-live="polite">{mic.listening ? mic.partial || d.listening : mic.working ? d.micWorking : mic.problem === "nosupport" ? d.micNoSupport : mic.problem === "denied" ? d.micDenied : mic.problem === "nospeech" ? d.micNoSpeech : mic.problem === "fallback" ? d.micFallback : ""}</p>
-            <button
-              type="button"
-              disabled={!mic.can}
-              onPointerDown={mic.start}
-              onPointerUp={mic.stop}
-              onPointerCancel={mic.stop}
-              onKeyDown={(e) => {
-                if ((e.key === "Enter" || e.key === " ") && !e.repeat) {
-                  e.preventDefault();
-                  mic.start({ preventDefault: () => undefined } as unknown as PointerEvent);
-                  mic.stop();
-                }
-              }}
-              aria-label={d.holdToSpeak}
-              className={cx("relative grid h-16 w-16 touch-none place-items-center rounded-full sm:h-[84px] sm:w-[84px] shadow-[0_12px_30px_-12px_rgb(var(--c-coral))] transition-[colors,transform] active:scale-95", mic.listening ? "bg-danger text-white" : "bg-coral text-navy", !mic.can && "cursor-not-allowed bg-band-2 text-band-muted")}
-            >
-              {mic.listening && <span aria-hidden="true" className="absolute -inset-2 animate-ring rounded-full border-[3px] border-danger" />}
-              <Icon name="mic" size={32} />
-            </button>
-            <span className="text-center text-sm font-semibold leading-snug text-band-fg sm:text-[.95rem]">{conv.state === "FORM_FETCH" ? d.formOnItsWay : d.holdToSpeak}</span>
+          <div className={cx("grid grid-cols-[minmax(0,1fr)] justify-items-center gap-1.5 sm:gap-2", live && !micStatus && "max-sm:hidden")}>
+            <p className={cx("text-center text-sm font-semibold sm:min-h-[1.25rem] sm:text-base", mic.listening ? "text-now" : "text-danger", !micStatus && "max-sm:hidden")} aria-live="polite">{mic.listening ? mic.partial || d.listening : mic.working ? d.micWorking : mic.problem === "nosupport" ? d.micNoSupport : mic.problem === "denied" ? d.micDenied : mic.problem === "nospeech" ? d.micNoSpeech : mic.problem === "fallback" ? d.micFallback : ""}</p>
+            {micButton(live ? "max-sm:hidden" : "")}
+            <span className={cx("text-center text-[.8125rem] font-semibold leading-snug text-band-fg sm:text-[.95rem]", live && "max-sm:hidden")}>{conv.state === "FORM_FETCH" ? d.formOnItsWay : d.holdToSpeak}</span>
           </div>
           <span className="sr-only">{digits(filledCount(conv))}</span>
         </div>
@@ -604,8 +634,8 @@ function ChipButton({ children, onClick, primary, dashed, big, disabledLook }: {
       whileTap={{ scale: 0.96 }}
       onClick={onClick}
       className={cx(
-        "min-h-12 flex-1 basis-auto rounded-2xl border-2 px-4 py-2 sm:min-h-14 sm:px-5 sm:py-2.5 text-center font-semibold leading-tight transition",
-        big ? "text-[1.35rem]" : "text-lg",
+        "min-h-12 flex-1 basis-auto rounded-2xl border-2 px-4 py-2 text-center font-semibold leading-tight transition max-sm:shrink-0 max-sm:whitespace-nowrap sm:min-h-14 sm:px-5 sm:py-2.5",
+        big ? "text-[1.25rem] sm:text-[1.35rem]" : "text-[1.0625rem] sm:text-lg",
         primary ? "border-coral bg-coral text-navy" : "border-band-muted/60 text-band-fg hover:bg-band-fg/10",
         dashed && "border-dashed text-band-muted",
         disabledLook && "opacity-60",
@@ -621,14 +651,14 @@ function HowItGoes() {
   const { m, digits } = useI18n();
   const icons = ["mic", "doc", "check"] as const;
   return (
-    <ol aria-label={m.desk.howTitle} className="pop-in mt-3 grid grid-cols-3 gap-2 sm:mt-4 sm:gap-3">
+    <ol aria-label={m.desk.howTitle} className="pop-in mt-2 grid grid-cols-3 gap-2 sm:mt-4 sm:gap-3">
       {m.desk.howSteps.map((step, i) => (
-        <li key={step} className="relative grid justify-items-center gap-1.5 rounded-2xl border border-dashed border-band-fg/25 px-2 py-3 text-center sm:gap-2 sm:px-3 sm:py-5">
+        <li key={step} className="relative grid content-start justify-items-center gap-1.5 rounded-2xl border border-dashed border-band-fg/25 px-1.5 py-2.5 text-center sm:gap-2 sm:px-3 sm:py-5">
           <span className="absolute left-2.5 top-1.5 font-mono text-xs text-band-muted sm:left-3 sm:top-2 sm:text-sm">{digits(i + 1)}</span>
-          <span className={cx("grid h-11 w-11 place-items-center rounded-full sm:h-14 sm:w-14", i === 0 ? "bg-coral text-navy" : "bg-band-2 text-band-fg")}>
-            <Icon name={icons[i] ?? "check"} size={24} />
+          <span className={cx("grid h-9 w-9 place-items-center rounded-full sm:h-14 sm:w-14", i === 0 ? "bg-coral text-navy" : "bg-band-2 text-band-fg")}>
+            <Icon name={icons[i] ?? "check"} size={20} />
           </span>
-          <b className="font-display text-[1rem] leading-tight sm:text-[1.2rem]">{step}</b>
+          <b className="font-display text-[.875rem] leading-tight min-[380px]:text-[.9375rem] sm:text-[1.2rem]">{step}</b>
         </li>
       ))}
     </ol>
