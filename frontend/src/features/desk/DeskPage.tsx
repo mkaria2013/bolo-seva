@@ -260,8 +260,8 @@ export default function DeskPage() {
     return () => window.removeEventListener("keydown", onKey);
   }, [panel]);
 
-  // Phones and tablets: when the customer names a form (by voice or by tapping), open the
-  // Form tab by itself, so they watch it arrive and fill. The question stays on top of the
+  // Phones and tablets: as soon as the form is known (named in the chat, or chosen on the
+  // search page), open the Form tab by itself, so the customer watches it arrive and fill. The question stays on top of the
   // form with an Answer button; this happens once per form, never against the helper's choice.
   const autoOpened = useRef(false);
   useEffect(() => {
@@ -269,12 +269,11 @@ export default function DeskPage() {
       autoOpened.current = false;
       return;
     }
-    // Chosen beforehand on the search page: the customer did not ask for it in the chat, so stay there.
-    if (autoOpened.current || wide || (preset && conv.formId === preset.form_id)) return;
+    if (autoOpened.current || wide) return;
     autoOpened.current = true;
     setPane("form");
     setFormDot(false);
-  }, [conv.fetch, conv.formId, wide, preset]);
+  }, [conv.fetch, wide]);
 
   // On a phone, mark the Form tab when a value lands while the chat is showing.
   useEffect(() => {

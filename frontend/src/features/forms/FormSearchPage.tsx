@@ -4,13 +4,13 @@ import { Link, useRouter } from "@/app/router";
 import { Icon } from "@/components/ui/Icon";
 import { LangSwitch } from "@/components/ui/LangSwitch";
 import { Logo } from "@/components/ui/Logo";
-import { entriesFrom, search, UPCOMING_BANKS, type FormEntry } from "@/features/forms/search";
+import { entriesFrom, score, search, UPCOMING_BANKS, type FormEntry } from "@/features/forms/search";
 import { useI18n } from "@/i18n";
 import { api } from "@/lib/api";
 import type { FormSummary } from "@/lib/contracts";
 import { canRecord, startRecording, type Recording } from "@/lib/recorder";
 import { useServerSpeech } from "@/lib/serverSpeech";
-import { canListen, listen, type Listener } from "@/lib/speech";
+import { canListen, listen, speak, stopSpeaking, type Listener } from "@/lib/speech";
 import { cx } from "@/lib/cx";
 
 /**
@@ -25,7 +25,19 @@ export default function FormSearchPage() {
   const [forms, setForms] = useState<FormSummary[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [query, setQuery] = useState("");
-  const voice = useVoiceSearch(code, setQuery);
+  // Said by voice and only one form fits: say so, and open it by itself (with a way to stop).
+  const [opening, setOpening] = useState<FormEntry | null>(null);
+  const entriesRef = useRef<FormEntry[]>([]);
+  const onVoice = (text: string) => {
+    const hits = search(text, entriesRef.current);
+    const [first, second] = hits;
+    if (!first) return;
+    // Only a clear answer opens by itself; a tie (two savings accounts) stays a list to tap.
+    if (second && score(text, second) >= score(text, first)) return;
+    setOpening(first);
+    speak(`${f.opening}: ${pick(first.service)}`, code);
+  };
+  const voice = useVoiceSearch(code, setQuery, onVoice);
 
   useEffect(() => {
     const ctrl = new AbortController();
@@ -36,9 +48,21 @@ export default function FormSearchPage() {
   }, []);
 
   const entries = useMemo(() => (forms ? entriesFrom(forms) : []), [forms]);
+  entriesRef.current = entries;
   const found = search(query, entries);
   const soon = search(query, UPCOMING_BANKS);
   const open = (e: FormEntry) => navigate(`/desk?form=${encodeURIComponent(e.formId)}&service=${encodeURIComponent(e.serviceId)}`);
+  useEffect(() => {
+    if (!opening) return;
+    const t = window.setTimeout(() => open(opening), 2500);
+    return () => window.clearTimeout(t);
+    // Only when a new form is about to open.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [opening]);
+  const cancelOpening = () => {
+    stopSpeaking();
+    setOpening(null);
+  };
 
   // Group the available forms by bank, in server order.
   const banks = found.reduce<{ code: string; entries: FormEntry[] }[]>((acc, e) => {
@@ -69,7 +93,10 @@ export default function FormSearchPage() {
           <input
             type="search"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setOpening(null);
+            }}
             placeholder={f.placeholder}
             aria-label={f.placeholder}
             autoFocus
@@ -91,6 +118,24 @@ export default function FormSearchPage() {
         <p className="-mt-3 min-h-[1.25rem] text-sm font-semibold text-now" aria-live="polite">
           {voice.listening ? f.listening : voice.working ? f.understanding : voice.problem ? f.notHeard : voice.can ? f.voiceHint : ""}
         </p>
+
+        {opening && (
+          <div role="status" className="pop-in grid gap-3 rounded-2xl border-2 border-ok bg-ok-soft p-4">
+            <div className="flex items-start gap-3">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-ok text-white"><Icon name="doc" size={20} /></span>
+              <span className="grid min-w-0 gap-0.5">
+                <span className="text-sm font-semibold text-ok">{f.opening}…</span>
+                <b className="text-lg leading-snug">{pick(opening.service)}</b>
+                <span className="text-sm text-ink-2">{pick(opening.bank)} · {pick(opening.title)}</span>
+              </span>
+            </div>
+            <div className="h-1.5 overflow-hidden rounded-full bg-ink/10"><div className="h-full origin-left animate-[fill_2.5s_linear_forwards] rounded-full bg-ok" /></div>
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => open(opening)} className="min-h-12 rounded-xl bg-ok px-4 font-semibold text-white">{f.openNow}</button>
+              <button type="button" onClick={cancelOpening} className="min-h-12 rounded-xl border-2 border-line bg-surface px-4 font-semibold">{f.cancelOpen}</button>
+            </div>
+          </div>
+        )}
 
         {forms === null && !failed && <p className="text-ink-3">{m.common.loading}</p>}
         {failed && (
@@ -155,7 +200,7 @@ export default function FormSearchPage() {
  * recording stops by itself when you stop speaking; otherwise the browser listens.
  * The words go into the search box, so the customer sees what was heard.
  */
-function useVoiceSearch(lang: "gu-IN" | "hi-IN" | "en-IN", onText: (text: string) => void) {
+function useVoiceSearch(lang: "gu-IN" | "hi-IN" | "en-IN", onText: (text: string) => void, onDone: (text: string) => void) {
   const server = useServerSpeech();
   const [listening, setListening] = useState(false);
   const [working, setWorking] = useState(false);
@@ -167,8 +212,10 @@ function useVoiceSearch(lang: "gu-IN" | "hi-IN" | "en-IN", onText: (text: string
 
   const finish = (text: string) => {
     setListening(false);
-    if (text.trim()) onText(text.trim());
-    else setProblem(true);
+    if (text.trim()) {
+      onText(text.trim());
+      onDone(text.trim());
+    } else setProblem(true);
   };
 
   const sendRecording = (r: Recording) => {

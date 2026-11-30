@@ -176,3 +176,6 @@ body { transition: background-color 0.3s ease, color 0.3s ease; }
     display: none;
   }
 }
+
+/* A bar that fills once, for "opening in a moment". */
+@keyframes fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
