@@ -489,7 +489,7 @@ export function ChatPanel({
           <span className="label-caps !text-band-muted max-sm:sr-only">{d.customerConversation}</span>
           {live && (
             <span className="rounded-full bg-band-2 px-2 py-0.5 text-xs font-semibold" title={d.listenedBy}>
-              🎙 {sttProvider === "sarvam" ? "Sarvam" : sttProvider ?? d.micBrowser}
+              🎙 {sttProvider === "sarvam" || sttProvider === "hosted" ? "Sarvam" : sttProvider ?? d.micBrowser}
             </span>
           )}
           {live && conv.language && (

@@ -8,6 +8,8 @@ A key value never goes into the response. Only "key set" or "key not set".
 
 from __future__ import annotations
 
+import os
+
 from fastapi import APIRouter, Request
 
 from app import APP_NAME, __version__
@@ -23,6 +25,7 @@ from app.forms.models import (
     StatusResponse,
 )
 from app.forms.pack import PackRegistry
+from app.providers.hosted import hosted_url
 
 router = APIRouter(tags=["status"])
 
@@ -44,6 +47,9 @@ def _key_state(settings: Settings, provider: str) -> ProviderReason | None:
 
 
 def _provider(settings: Settings, cap: CapabilityName, name: str) -> ProviderState:
+    if name == "hosted":
+        # The public Bolo Seva server's voice, borrowed when this copy has no key.
+        return ProviderState(provider=name, ready=True, reason=ProviderReason.KEYLESS)
     if name in KEYLESS_PROVIDERS[cap]:
         return ProviderState(provider=name, ready=True, reason=ProviderReason.KEYLESS)
     reason = _key_state(settings, name)
@@ -115,11 +121,12 @@ def build_status(settings: Settings, registry: PackRegistry, router=None) -> Sta
         CapabilityName.OCR: settings.ocr_chain,
     }
     for cap, chain in chains.items():
-        states = [_provider(settings, cap, n) for n in chain]
+        # "hosted" switched off (HOSTED_SPEECH_URL=off, or this is the hosted server) is not in the chain.
+        states = [_provider(settings, cap, n) for n in chain if n != "hosted" or hosted_url(os.environ)]
         if router is not None:
             states = [
                 ProviderState(provider=st.provider, ready=False, reason=ProviderReason.DISABLED)
-                if st.ready and st.reason is ProviderReason.KEY_SET and not router.is_healthy(cap.value, st.provider)
+                if st.ready and (st.reason is ProviderReason.KEY_SET or st.provider == "hosted") and not router.is_healthy(cap.value, st.provider)
                 else st
                 for st in states
             ]

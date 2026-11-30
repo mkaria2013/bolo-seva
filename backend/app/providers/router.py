@@ -48,8 +48,10 @@ KEYLESS_TERMINAL: dict[str, str] = {
 }
 
 DEFAULT_CHAINS: dict[str, tuple[str, ...]] = {
-    "stt": ("sarvam", "openai", "browser"),
-    "tts": ("sarvam", "openai", "browser"),
+    # "hosted" borrows the public Bolo Seva server's voice when this copy has no key
+    # (app/providers/hosted.py), so a fresh clone still speaks with Sarvam.
+    "stt": ("sarvam", "openai", "hosted", "browser"),
+    "tts": ("sarvam", "openai", "hosted", "browser"),
     "llm": ("openai", "sarvam", "rules"),
     "ocr": ("openai", "fixture"),
 }
@@ -290,6 +292,7 @@ ProviderFactory = Callable[[Mapping[str, str]], ProviderBase]
 
 def default_registry() -> dict[tuple[str, str], ProviderFactory]:
     """Return the built-in providers. Imports are lazy to avoid import cycles."""
+    from app.providers.hosted import HostedStt, HostedTts
     from app.providers.llm.openai import OpenAiLlm
     from app.providers.llm.sarvam import SarvamLlm
     from app.providers.stt.browser import BrowserStt
@@ -304,10 +307,12 @@ def default_registry() -> dict[tuple[str, str], ProviderFactory]:
     classes: list[type[ProviderBase]] = [
         SarvamStt,
         OpenAiStt,
+        HostedStt,
         BrowserStt,
         MockStt,
         SarvamTts,
         OpenAiTts,
+        HostedTts,
         BrowserTts,
         MockTts,
         OpenAiLlm,
@@ -358,7 +363,10 @@ class ProviderRouter:
 
     def chain(self, capability: str) -> list[tuple[str, ProviderBase | None]]:
         """Return (name, provider) for each chain entry. Unknown names give None."""
-        return [(n, self._build(capability, n)) for n in self.chain_names(capability)]
+        built = [(n, self._build(capability, n)) for n in self.chain_names(capability)]
+        # "hosted" switched off (HOSTED_SPEECH_URL=off, or this is the hosted server itself)
+        # is not part of the chain at all, so the status shows exactly the offline chain.
+        return [(n, p) for n, p in built if not (n == "hosted" and p is not None and not p.has_key())]
 
     # -- health -------------------------------------------------------------
 

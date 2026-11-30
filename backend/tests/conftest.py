@@ -12,6 +12,8 @@ BACKEND_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BACKEND_DIR))
 # Sessions stay in RAM during tests: no data/sessions.db file is written.
 os.environ.setdefault("SESSION_DB_PATH", ":memory:")
+# Tests never call the network: no borrowing speech from the hosted server.
+os.environ["HOSTED_SPEECH_URL"] = "off"
 
 from app.config import Settings  # noqa: E402
 from app.forms.pack import PACKS_DIR  # noqa: E402

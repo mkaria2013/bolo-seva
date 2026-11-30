@@ -30,15 +30,16 @@ class Clock:
 
 
 def make(env: Mapping[str, str] | None = None, clock: Clock | None = None) -> ProviderRouter:
-    return ProviderRouter(dict(env or {}), clock=clock or Clock())
+    # Offline by default: these tests are about the keyless path, with no network.
+    return ProviderRouter({"HOSTED_SPEECH_URL": "off", **(env or {})}, clock=clock or Clock())
 
 
 # -- chain parsing -----------------------------------------------------------
 
 
 def test_parse_chain_default_when_empty() -> None:
-    assert parse_chain("", "stt") == ("sarvam", "openai", "browser")
-    assert parse_chain(None, "tts") == ("sarvam", "openai", "browser")
+    assert parse_chain("", "stt") == ("sarvam", "openai", "hosted", "browser")
+    assert parse_chain(None, "tts") == ("sarvam", "openai", "hosted", "browser")
 
 
 def test_parse_chain_cleans_input() -> None:
