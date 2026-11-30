@@ -16,6 +16,15 @@
       "mobile",
       "address_line_1",
       "city_state",
+      "address_pincode",
+      "perm_line_1",
+      "perm_city_state",
+      "perm_country",
+      "perm_pincode",
+      "comm_line_1",
+      "comm_city_state",
+      "comm_country",
+      "comm_pincode",
       "occupation",
       "annual_income"
     ],
@@ -26,7 +35,8 @@
       "email"
     ],
     "force": {
-      "mobile_country_code": "91"
+      "mobile_country_code": "91",
+      "address_country": "INDIA"
     }
   },
   "savings_minor_guardian": {
@@ -46,7 +56,16 @@
       "mother_last_name",
       "mobile",
       "address_line_1",
-      "city_state"
+      "city_state",
+      "address_pincode",
+      "perm_line_1",
+      "perm_city_state",
+      "perm_country",
+      "perm_pincode",
+      "comm_line_1",
+      "comm_city_state",
+      "comm_country",
+      "comm_pincode"
     ],
     "skip": [
       "occupation",
@@ -55,7 +74,8 @@
     ],
     "force": {
       "mobile_country_code": "91",
-      "marital_status": "single"
+      "marital_status": "single",
+      "address_country": "INDIA"
     }
   }
 }

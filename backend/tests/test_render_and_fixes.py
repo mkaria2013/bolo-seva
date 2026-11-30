@@ -224,7 +224,7 @@ def test_form_api_sends_positions_for_the_preview(tmp_path):
 
 # ---- 6. Long answers: continuation lines, and asking early -------------------------
 
-LONG_ADDRESS = "PLOT 14 SARDAR PATEL NAGAR NEAR RAM MANDIR ROAD"  # made up, 47 letters: two lines
+LONG_ADDRESS = "PLOT 14 SARDAR PATEL NAGAR NEAR RAM MANDIR ROAD BEHIND THE OLD WATER TANK OPPOSITE GANDHI CHOWK"  # made up, 94 letters: two lines of the 56-letter cell
 
 
 @pytest.fixture(scope="module")
@@ -236,8 +236,9 @@ def test_a_line_holds_what_fits_its_width_not_max_chars(bob_pack):
     from app.forms import filler
 
     line1 = bob_pack.fieldmap.get("address_line_1")
-    assert line1.max_chars == 48  # the pack says 48 ...
+    assert line1.max_chars == 168  # the pack says 168 (three lines) ...
     part = filler.plan_wrap(bob_pack, line1, LONG_ADDRESS)["address_line_1"]
+    assert part != LONG_ADDRESS  # ... but one line does not take it all
     assert filler.text_width(part, line1) <= line1.placement.width  # ... but only what fits 200 pt goes on line 1
 
 
@@ -245,15 +246,15 @@ def test_a_long_address_continues_on_the_next_lines_at_a_space(bob_pack):
     from app.forms import filler
 
     out = filler.apply_wrap(bob_pack, {"address_line_1": LONG_ADDRESS})
-    assert out["address_line_1"] == "PLOT 14 SARDAR PATEL NAGAR NEAR"
-    assert out["address_line_2"] == "RAM MANDIR ROAD"
+    assert out["address_line_1"] == "PLOT 14 SARDAR PATEL NAGAR NEAR RAM MANDIR ROAD BEHIND"
+    assert out["address_line_2"] == "THE OLD WATER TANK OPPOSITE GANDHI CHOWK"
     assert " ".join(v for k, v in sorted(out.items())) == LONG_ADDRESS
 
 
 def test_a_too_long_answer_is_never_cut_silently(bob_pack):
     from app.forms import filler
 
-    too_long = "X" * 120
+    too_long = "X" * 200  # more than the three 56-letter lines hold
     assert filler.chain_overflows(bob_pack, bob_pack.fieldmap.get("address_line_1"), too_long)
     assert filler.apply_wrap(bob_pack, {"address_line_1": too_long}) == {"address_line_1": too_long}
 
@@ -267,10 +268,10 @@ def _bob_session(engine, address):
 
 
 def test_the_agent_asks_for_a_shorter_answer_at_once(two_banks):
-    sid, reply = _bob_session(two_banks, "Y" * 120)
+    sid, reply = _bob_session(two_banks, "Y" * 200)
     assert reply.current_field == "address_line_1"
     assert not reply.needs_confirm  # nothing is held for a yes
-    assert "99" in reply.agent_text or "૯૯" in reply.agent_text  # it says how much fits (Gujarati digits in Gujarati)
+    assert "168" in reply.agent_text or "૧૬૮" in reply.agent_text  # it says how much fits (Gujarati digits in Gujarati)
     assert "address_line_1" not in two_banks.session_values(sid)
 
 
@@ -281,7 +282,7 @@ def test_a_long_address_is_accepted_and_the_pdf_renders(tmp_path):
     with TestClient(create_app(settings=Settings.from_env({}), packs_dir=PACKS_DIR)) as c:
         sid = c.post("/api/sessions", json={"language": "gu-IN"}).json()["session_id"]
         answers = {"applicant_first_name": "રમેશ", "applicant_last_name": "પટેલ", "father_first_name": "મહેશ", "father_last_name": "પટેલ",
-                   "dob": "17 એપ્રિલ 1991", "gender": "પુરુષ", "marital_status": "પરિણીત", "mobile": "9876543210", "address_line_1": LONG_ADDRESS, "city_state": "Anand, Gujarat",
+                   "dob": "17 એપ્રિલ 1991", "gender": "પુરુષ", "marital_status": "પરિણીત", "mobile": "9876543210", "address_line_1": LONG_ADDRESS, "city_state": "Anand, Gujarat", "address_pincode": "388001", "perm_line_1": "એ જ", "comm_line_1": "એ જ",
                    "occupation": "Farmer", "annual_income": "દોઢ લાખ"}
         j = {}
         for text in ["હા", "બરોડા", "બચત ખાતું, એક ધારક"]:
@@ -304,7 +305,9 @@ def test_continuation_lines_are_never_asked_or_counted_as_skipped(bob_pack):
     p = planner.plan(bob_pack, "savings_regular", {})
     assert "address_line_2" not in p.required and "address_line_3" not in p.required
     assert "address_line_2" not in p.skipped and "address_line_3" not in p.skipped
-    assert len(p.required) == 12 and len(p.skipped) == 4  # 10 boxes, plus gender and marital status (mapped 30 Nov)
+    # 10 boxes, plus gender and marital status, PIN code, and the permanent and communication
+    # address blocks (4 asked boxes each; "same" fills a block in one answer). Mapped 30 Nov.
+    assert len(p.required) == 21 and len(p.skipped) == 4
 
 
 def test_an_address_in_english_does_not_switch_the_language():

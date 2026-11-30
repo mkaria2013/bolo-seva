@@ -181,7 +181,7 @@ def test_accents_become_plain_letters_and_other_scripts_are_refused():
 
 
 def test_an_address_too_long_for_all_its_lines_is_refused_not_printed_off_the_page():
-    long = "AAAAAAAAAAAAAAAAAAAA BBBBBBBBBBBBBBBBBBBB CCCCCCCCCCCCCCCCCCCC DDDDDDDDDDDDDDDDDDDD"
+    long = " ".join(["A" * 50, "B" * 50, "C" * 50, "D" * 50])  # 203 letters: more than three 56-letter lines
     head = AOF.fieldmap.get("address_line_1")
     assert filler.chain_overflows(AOF, head, long)
     from app.forms import preflight
@@ -194,7 +194,7 @@ def test_an_address_too_long_for_all_its_lines_is_refused_not_printed_off_the_pa
 def test_a_too_long_value_said_again_at_the_read_back_is_refused():
     e = _engine()
     sid, _ = _talk(e, TO_ADDRESS + ["Anand"])
-    e.run_turn(sid, "AAAAAAAAAAAAAAAAAAAA BBBBBBBBBBBBBBBBBBBB CCCCCCCCCCCCCCCCCCCC DDDDDDDDDDDDDDDDDDDD", None, "typed")
+    e.run_turn(sid, " ".join(["A" * 50, "B" * 50, "C" * 50, "D" * 50]), None, "typed")
     assert e.get(sid).pending.value == "Anand"
 
 
@@ -203,7 +203,7 @@ def test_gender_is_asked_and_ticked_on_both_bank_of_baroda_forms():
         for service, answers, page, box in [
             ("બચત ખાતું, એક ધારક", {"applicant_first_name": "રમેશ", "applicant_last_name": "પટેલ", "father_first_name": "મહેશ",
               "father_last_name": "પટેલ", "dob": "17/04/1991", "gender": "સ્ત્રી", "marital_status": "પરિણીત", "mobile": "9876543210",
-              "address_line_1": "12 ગાંધી રોડ", "city_state": "આણંદ, ગુજરાત", "occupation": "ખેડૂત", "annual_income": "દોઢ લાખ"},
+              "address_line_1": "12 ગાંધી રોડ", "city_state": "આણંદ, ગુજરાત", "address_pincode": "388001", "perm_line_1": "એ જ", "comm_line_1": "એ જ", "occupation": "ખેડૂત", "annual_income": "દોઢ લાખ"},
              2, (239.3, 257.3)),
             ("નવા ખાતા માટે CKYC ઘોષણા", {"full_name_as_per_id": "રમેશ પટેલ", "gender": "પુરુષ", "marital_status": "પરિણીત", "mother_name": "હંસા પટેલ",
               "place_of_birth": "આણંદ"}, 5, (171.8, 183.8)),
@@ -305,7 +305,7 @@ def test_occupation_income_and_mobile_print_in_their_cells():
     the value cell (x 229.6-576.4), and the mobile reads +91 then the number."""
     answers = {"applicant_first_name": "રમેશ", "applicant_last_name": "પટેલ", "father_first_name": "મહેશ",
                "father_last_name": "પટેલ", "dob": "17/04/1991", "gender": "પુરુષ", "marital_status": "પરિણીત", "mobile": "9876543210",
-               "address_line_1": "12 ગાંધી રોડ", "city_state": "આણંદ, ગુજરાત", "occupation": "ખેડૂત", "annual_income": "દોઢ લાખ"}
+               "address_line_1": "12 ગાંધી રોડ", "city_state": "આણંદ, ગુજરાત", "address_pincode": "388001", "perm_line_1": "એ જ", "comm_line_1": "એ જ", "occupation": "ખેડૂત", "annual_income": "દોઢ લાખ"}
     with TestClient(create_app(session_db=":memory:")) as c:
         sid = c.post("/api/sessions", json={"language": "gu-IN"}).json()["session_id"]
         for t in ["હા", "બરોડા", "બચત ખાતું, એક ધારક"]:
@@ -576,3 +576,64 @@ def test_one_no_does_not_ask_for_spelling_and_bank_names_are_never_spelled():
     sid, r = _talk(e, ["હા", "બરોડા", "NEFT", "રમેશ પટેલ", "હા", "1234567890", "હા", "મહેશ પટેલ", "હા",
                        "બેંક ઓફ બરોડા", "ના", "બેંક ઓફ બરોડા", "ના"])
     assert e.view(sid).spelling_field is None
+
+
+# ---- permanent and communication address: copied when the same -------------------
+
+ADDR = {"applicant_first_name": "રમેશ", "applicant_last_name": "પટેલ", "father_first_name": "મહેશ", "father_last_name": "પટેલ",
+        "dob": "17/04/1991", "gender": "પુરુષ", "marital_status": "પરિણીત", "mobile": "9876543210",
+        "address_line_1": "12 ગાંધી રોડ", "city_state": "આણંદ, ગુજરાત", "address_pincode": "388001",
+        "occupation": "ખેડૂત", "annual_income": "દોઢ લાખ"}
+
+
+def _addr_session(extra):
+    e = _engine()
+    sid = e.create_session("bob_aof_individual", "savings_regular", None).session_id
+    answers = {**ADDR, **extra}
+    r = e.run_turn(sid, "હા", None, "typed")
+    for _ in range(80):
+        if r.state is AgentState.FINAL_CONFIRM:
+            break
+        r = e.run_turn(sid, "હા" if r.needs_confirm else answers[r.current_field], None, "typed")
+    return e, sid, r
+
+
+def test_same_copies_the_whole_block_on_the_yes():
+    e, sid, r = _addr_session({"perm_line_1": "એ જ", "comm_line_1": "હા"})
+    v = e.get(sid).values
+    assert r.state is AgentState.FINAL_CONFIRM
+    for block in ("perm", "comm"):
+        assert (v[f"{block}_line_1"], v[f"{block}_city_state"], v[f"{block}_country"], v[f"{block}_pincode"]) == (
+            "12 GANDHI ROAD", "ANAND, GUJARAT", "INDIA", "388001")
+
+
+def test_a_different_address_is_asked_box_by_box():
+    e, sid, r = _addr_session({"perm_line_1": "એ જ", "comm_line_1": "45 સ્ટેશન રોડ", "comm_city_state": "વડોદરા, ગુજરાત",
+                               "comm_country": "ભારત", "comm_pincode": "390001"})
+    v = e.get(sid).values
+    assert (v["comm_line_1"], v["comm_city_state"], v["comm_country"], v["comm_pincode"]) == (
+        "45 STATION ROAD", "VADODARA, GUJARAT", "INDIA", "390001")
+
+
+def test_correcting_the_current_address_clears_its_copies():
+    e, sid, r = _addr_session({"perm_line_1": "એ જ", "comm_line_1": "એ જ"})
+    r = e.run_turn(sid, "વર્તમાન સરનામું બદલો", None, "typed")
+    v = e.get(sid).values
+    assert r.current_field == "address_line_1"
+    assert not any(k.startswith(("perm_", "comm_")) for k in v)
+
+
+def test_the_three_address_blocks_print_in_their_measured_cells():
+    v = {"address_line_1": "12 GANDHI ROAD", "city_state": "ANAND, GUJARAT", "address_country": "INDIA", "address_pincode": "388001",
+         "perm_line_1": "12 GANDHI ROAD", "perm_city_state": "ANAND, GUJARAT", "perm_country": "INDIA", "perm_pincode": "388001",
+         "comm_line_1": "45 STATION ROAD", "comm_city_state": "VADODARA, GUJARAT", "comm_country": "INDIA", "comm_pincode": "390001"}
+    result = filler.fill(AOF, filler.apply_wrap(AOF, v))
+    assert not result.issues
+    with pdfplumber.open(io.BytesIO(result.pdf)) as d:
+        words = d.pages[1].extract_words()
+    pins = sorted((w["top"], w["text"]) for w in words if w["text"] in ("388001", "390001"))
+    # Postal code rows: current 339.4-358.3, permanent 469.3-488.4, communication 599.4-618.4.
+    assert [p[1] for p in pins] == ["388001", "388001", "390001"]
+    for (top, _), (lo, hi) in zip(pins, [(339.4, 358.3), (469.3, 488.4), (599.4, 618.4)]):
+        assert lo <= top <= hi
+    assert all(w["x0"] >= 227.6 for w in words if w["text"] in ("388001", "390001", "INDIA"))

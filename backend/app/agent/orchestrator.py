@@ -98,6 +98,41 @@ def _is_person_name(f: FieldDef) -> bool:
     return f.type is FieldType.NAME and not any(k in f.id for k in ("bank", "branch"))
 
 
+# ---- "same as the current address" ---------------------------------------------
+# A box with render.format "same_as:<field>" can be copied from that field. The
+# boxes of one block share the id prefix ("perm_", "comm_"); the first of them in
+# the form is the one asked, and "same" there copies the whole block.
+_SAME_WORDS = [tokens(p) for p in [
+    "એ જ", "એજ", "તે જ", "સરખું", "સરખુ", "હાલનું જ", "એ જ સરનામું", "same", "same as above", "same as current",
+    "same address", "वही", "वही पता", "समान", "same hai",
+]]
+
+
+def _same_source(f: FieldDef) -> str:
+    layout = f.render.format or ""
+    return layout.split(":", 1)[1] if layout.startswith("same_as:") else ""
+
+
+def _same_members(pack: FormPack, f: FieldDef) -> list[FieldDef]:
+    prefix = f.id.split("_")[0]
+    return [m for m in pack.fieldmap.fields if _same_source(m) and m.id.split("_")[0] == prefix]
+
+
+def _same_leader(pack: FormPack | None, f: FieldDef | None) -> bool:
+    if pack is None or f is None or not _same_source(f):
+        return False
+    members = _same_members(pack, f)
+    return bool(members) and members[0].id == f.id
+
+
+def _says_same(text: str) -> bool:
+    """ "એ જ", "same as above", or a plain yes to "same as the current address?"."""
+    toks = tokens(text)
+    if not toks or len(toks) > 6:
+        return False
+    return any(phrase_in(p, toks) for p in _SAME_WORDS) or read_yes_no(text) is YesNo.YES
+
+
 def _bank_hits(text: str, names: Mapping[str, LocalizedText]) -> set[str]:
     """Every bank named in the answer: by a word only its name has, or by a synonym.
 
@@ -475,6 +510,10 @@ class ConversationEngine:
                 turn.say(t("yes_no_unclear", lang))
             return
 
+        if _same_leader(pack, f) and _says_same(text):
+            self._hold_same(s, pack, f, src, turn)
+            return
+
         if s.awaiting is Awaiting.SPELLING:
             if s.spelling_for != field_id:
                 s.awaiting, s.spelling_for = Awaiting.NOTHING, None  # another box now
@@ -505,6 +544,24 @@ class ConversationEngine:
         turn.say(self._error_text(f, ex.error or "invalid", lang))
         if s.retries[field_id] >= OFFER_TYPING_AFTER:
             turn.say(t("offer_typing", lang))
+
+    def _hold_same(self, s: SessionState, pack: FormPack, f: FieldDef, src: InputSource, turn: _Turn) -> None:
+        """ "એ જ": the block takes the current address's values, read back for a yes."""
+        p = self._plan(s, pack)
+        known = {**(p.forced if p else {}), **s.values}
+        source = _same_source(f)
+        if known.get(source) in (None, ""):
+            turn.say(t("not_understood", s.language))  # nothing to copy yet: ask for it plainly
+            return
+        copies = {
+            m.id: known[_same_source(m)]
+            for m in _same_members(pack, f)
+            if m.id != f.id and known.get(_same_source(m)) not in (None, "")
+        }
+        self._hold(s, f, known[source], None, None, src, turn)
+        assert s.pending is not None
+        s.pending.copies = copies
+        s.pending.same = True
 
     def _spelled(self, s: SessionState, pack: FormPack, f: FieldDef, text: str, src: InputSource, turn: _Turn) -> None:
         """A name spelled letter by letter, or typed in Latin letters: the same name
@@ -545,6 +602,17 @@ class ConversationEngine:
         pending = s.pending
         assert pending is not None
         s.values[pending.field_id] = pending.value
+        if pending.same:
+            pack = self._pack(s)
+            leader = pack.fieldmap.get(pending.field_id) if pack else None
+            s.copied_from[pending.field_id] = _same_source(leader) if leader else ""
+            for member_id, value in pending.copies.items():
+                s.values[member_id] = value
+                member = pack.fieldmap.get(member_id) if pack else None
+                if member is not None:
+                    s.copied_from[member_id] = _same_source(member)
+        else:
+            s.copied_from.pop(pending.field_id, None)
         if pending.original:
             s.originals[pending.field_id] = pending.original
         else:
@@ -583,6 +651,13 @@ class ConversationEngine:
         s.values.pop(field_id, None)
         s.originals.pop(field_id, None)
         s.retries.pop(field_id, None)
+        s.copied_from.pop(field_id, None)
+        for copy_id in [c for c, source in s.copied_from.items() if source == field_id]:
+            # A copy of the box being changed: the copied block is asked again.
+            for member_id in [c for c in s.copied_from if c.split("_")[0] == copy_id.split("_")[0]]:
+                s.values.pop(member_id, None)
+                s.copied_from.pop(member_id, None)
+                turn.updates.append(FormUpdate(field_id=member_id, value=None, source=InputSource.TYPED))
         s.pending = None
         s.read_back_ok = False
         s.confirmed = False
@@ -670,11 +745,15 @@ class ConversationEngine:
                 parts = []
                 if s.pending.warning and has(f"warn_{s.pending.warning}"):
                     parts.append(t(f"warn_{s.pending.warning}", lang))
-                if s.pending.spelled:
+                if s.pending.same:
+                    parts.append(t("confirm_same", lang, label=loc(f.label, lang), value=str(s.pending.value)))
+                elif s.pending.spelled:
                     parts.append(t("confirm_spelled", lang, letters=letter_by_letter(str(s.pending.value))))
                 else:
                     parts.append(confirmation_text(f, s.pending.value, lang, s.pending.original))
                 return " ".join(parts)
+            if _same_leader(pack, f):
+                return t("ask_same_as", lang, label=loc(f.label, lang))
             return t("ask_field", lang, label=loc(f.label, lang))
         if state is AgentState.SECTION_READ_BACK and pack is not None and p is not None:
             items = "; ".join(

@@ -435,14 +435,10 @@
       },
       "placement": {
         "type": "line",
-        "anchor": {
-          "text": "Current Address",
-          "occurrence": 1
-        },
-        "dx": 305.0,
-        "dy": 0.0,
-        "width": 200.0,
-        "height": 14.0
+        "x": 232.0,
+        "y": 531.0,
+        "width": 340.0,
+        "height": 19.0
       },
       "render": {
         "font": "mono",
@@ -455,7 +451,7 @@
         ]
       },
       "verified": false,
-      "max_chars": 48
+      "max_chars": 168
     },
     {
       "id": "address_line_2",
@@ -468,14 +464,10 @@
       },
       "placement": {
         "type": "line",
-        "anchor": {
-          "text": "Building / Street",
-          "occurrence": 1
-        },
-        "dx": 205.7,
-        "dy": 0.0,
-        "width": 200.0,
-        "height": 14.0
+        "x": 232.0,
+        "y": 511.6,
+        "width": 340.0,
+        "height": 18.9
       },
       "render": {
         "font": "mono",
@@ -496,14 +488,10 @@
       },
       "placement": {
         "type": "line",
-        "anchor": {
-          "text": "Area / Locality",
-          "occurrence": 1
-        },
-        "dx": 205.7,
-        "dy": 0.0,
-        "width": 200.0,
-        "height": 14.0
+        "x": 232.0,
+        "y": 492.0,
+        "width": 340.0,
+        "height": 19.1
       },
       "render": {
         "font": "mono",
@@ -524,14 +512,10 @@
       },
       "placement": {
         "type": "line",
-        "anchor": {
-          "text": "City & State",
-          "occurrence": 1
-        },
-        "dx": 110.07,
-        "dy": -2.0,
-        "width": 200.0,
-        "height": 14.0
+        "x": 232.0,
+        "y": 472.6,
+        "width": 340.0,
+        "height": 18.9
       },
       "render": {
         "font": "mono",
@@ -540,7 +524,366 @@
         "case": "upper"
       },
       "verified": false,
-      "max_chars": 40
+      "max_chars": 56
+    },
+    {
+      "id": "address_country",
+      "page": 2,
+      "type": "text",
+      "label": {
+        "en": "Country",
+        "gu": "દેશ",
+        "hi": "देश"
+      },
+      "placement": {
+        "type": "line",
+        "x": 232.0,
+        "y": 453.1,
+        "width": 340.0,
+        "height": 19.0
+      },
+      "render": {
+        "font": "mono",
+        "size": 10.0,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false,
+      "max_chars": 30
+    },
+    {
+      "id": "address_pincode",
+      "page": 2,
+      "type": "pincode",
+      "label": {
+        "en": "PIN code",
+        "gu": "પિન કોડ",
+        "hi": "पिन कोड"
+      },
+      "placement": {
+        "type": "line",
+        "x": 232.0,
+        "y": 433.7,
+        "width": 340.0,
+        "height": 18.9
+      },
+      "render": {
+        "font": "mono",
+        "size": 10.0,
+        "align": "left"
+      },
+      "verified": false,
+      "max_chars": 6
+    },
+    {
+      "id": "perm_line_1",
+      "page": 2,
+      "type": "text",
+      "label": {
+        "en": "Permanent address",
+        "gu": "કાયમી સરનામું",
+        "hi": "स्थायी पता"
+      },
+      "placement": {
+        "type": "line",
+        "x": 232.0,
+        "y": 401.0,
+        "width": 340.0,
+        "height": 19.0
+      },
+      "render": {
+        "font": "mono",
+        "size": 10.0,
+        "align": "left",
+        "case": "upper",
+        "format": "same_as:address_line_1",
+        "wrap_to": [
+          "perm_line_2",
+          "perm_line_3"
+        ]
+      },
+      "verified": false,
+      "max_chars": 168
+    },
+    {
+      "id": "perm_line_2",
+      "page": 2,
+      "type": "text",
+      "label": {
+        "en": "Permanent address (line 2)",
+        "gu": "કાયમી સરનામું (લીટી ૨)",
+        "hi": "स्थायी पता (पंक्ति २)"
+      },
+      "placement": {
+        "type": "line",
+        "x": 232.0,
+        "y": 381.5,
+        "width": 340.0,
+        "height": 19.1
+      },
+      "render": {
+        "font": "mono",
+        "size": 10.0,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false
+    },
+    {
+      "id": "perm_line_3",
+      "page": 2,
+      "type": "text",
+      "label": {
+        "en": "Permanent address (line 3)",
+        "gu": "કાયમી સરનામું (લીટી ૩)",
+        "hi": "स्थायी पता (पंक्ति ३)"
+      },
+      "placement": {
+        "type": "line",
+        "x": 232.0,
+        "y": 362.0,
+        "width": 340.0,
+        "height": 19.0
+      },
+      "render": {
+        "font": "mono",
+        "size": 10.0,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false
+    },
+    {
+      "id": "perm_city_state",
+      "page": 2,
+      "type": "text",
+      "label": {
+        "en": "City and state (permanent)",
+        "gu": "શહેર અને રાજ્ય (કાયમી)",
+        "hi": "शहर और राज्य (स्थायी)"
+      },
+      "placement": {
+        "type": "line",
+        "x": 232.0,
+        "y": 342.6,
+        "width": 340.0,
+        "height": 19.0
+      },
+      "render": {
+        "font": "mono",
+        "size": 10.0,
+        "align": "left",
+        "case": "upper",
+        "format": "same_as:city_state"
+      },
+      "verified": false,
+      "max_chars": 56
+    },
+    {
+      "id": "perm_country",
+      "page": 2,
+      "type": "text",
+      "label": {
+        "en": "Country (permanent)",
+        "gu": "દેશ (કાયમી)",
+        "hi": "देश (स्थायी)"
+      },
+      "placement": {
+        "type": "line",
+        "x": 232.0,
+        "y": 323.2,
+        "width": 340.0,
+        "height": 18.9
+      },
+      "render": {
+        "font": "mono",
+        "size": 10.0,
+        "align": "left",
+        "case": "upper",
+        "format": "same_as:address_country"
+      },
+      "verified": false,
+      "max_chars": 30
+    },
+    {
+      "id": "perm_pincode",
+      "page": 2,
+      "type": "pincode",
+      "label": {
+        "en": "PIN code (permanent)",
+        "gu": "પિન કોડ (કાયમી)",
+        "hi": "पिन कोड (स्थायी)"
+      },
+      "placement": {
+        "type": "line",
+        "x": 232.0,
+        "y": 303.6,
+        "width": 340.0,
+        "height": 19.1
+      },
+      "render": {
+        "font": "mono",
+        "size": 10.0,
+        "align": "left",
+        "format": "same_as:address_pincode"
+      },
+      "verified": false,
+      "max_chars": 6
+    },
+    {
+      "id": "comm_line_1",
+      "page": 2,
+      "type": "text",
+      "label": {
+        "en": "Address for letters (communication)",
+        "gu": "પત્રવ્યવહારનું સરનામું",
+        "hi": "पत्र-व्यवहार का पता"
+      },
+      "placement": {
+        "type": "line",
+        "x": 232.0,
+        "y": 271.0,
+        "width": 340.0,
+        "height": 19.0
+      },
+      "render": {
+        "font": "mono",
+        "size": 10.0,
+        "align": "left",
+        "case": "upper",
+        "format": "same_as:address_line_1",
+        "wrap_to": [
+          "comm_line_2",
+          "comm_line_3"
+        ]
+      },
+      "verified": false,
+      "max_chars": 168
+    },
+    {
+      "id": "comm_line_2",
+      "page": 2,
+      "type": "text",
+      "label": {
+        "en": "Address for letters (communication) (line 2)",
+        "gu": "પત્રવ્યવહારનું સરનામું (લીટી ૨)",
+        "hi": "पत्र-व्यवहार का पता (पंक्ति २)"
+      },
+      "placement": {
+        "type": "line",
+        "x": 232.0,
+        "y": 251.5,
+        "width": 340.0,
+        "height": 19.0
+      },
+      "render": {
+        "font": "mono",
+        "size": 10.0,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false
+    },
+    {
+      "id": "comm_line_3",
+      "page": 2,
+      "type": "text",
+      "label": {
+        "en": "Address for letters (communication) (line 3)",
+        "gu": "પત્રવ્યવહારનું સરનામું (લીટી ૩)",
+        "hi": "पत्र-व्यवहार का पता (पंक्ति ३)"
+      },
+      "placement": {
+        "type": "line",
+        "x": 232.0,
+        "y": 232.1,
+        "width": 340.0,
+        "height": 18.9
+      },
+      "render": {
+        "font": "mono",
+        "size": 10.0,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false
+    },
+    {
+      "id": "comm_city_state",
+      "page": 2,
+      "type": "text",
+      "label": {
+        "en": "City and state (communication)",
+        "gu": "શહેર અને રાજ્ય (પત્રવ્યવહાર)",
+        "hi": "शहर और राज्य (पत्र-व्यवहार)"
+      },
+      "placement": {
+        "type": "line",
+        "x": 232.0,
+        "y": 212.6,
+        "width": 340.0,
+        "height": 19.0
+      },
+      "render": {
+        "font": "mono",
+        "size": 10.0,
+        "align": "left",
+        "case": "upper",
+        "format": "same_as:city_state"
+      },
+      "verified": false,
+      "max_chars": 56
+    },
+    {
+      "id": "comm_country",
+      "page": 2,
+      "type": "text",
+      "label": {
+        "en": "Country (communication)",
+        "gu": "દેશ (પત્રવ્યવહાર)",
+        "hi": "देश (पत्र-व्यवहार)"
+      },
+      "placement": {
+        "type": "line",
+        "x": 232.0,
+        "y": 193.1,
+        "width": 340.0,
+        "height": 19.1
+      },
+      "render": {
+        "font": "mono",
+        "size": 10.0,
+        "align": "left",
+        "case": "upper",
+        "format": "same_as:address_country"
+      },
+      "verified": false,
+      "max_chars": 30
+    },
+    {
+      "id": "comm_pincode",
+      "page": 2,
+      "type": "pincode",
+      "label": {
+        "en": "PIN code (communication)",
+        "gu": "પિન કોડ (પત્રવ્યવહાર)",
+        "hi": "पिन कोड (पत्र-व्यवहार)"
+      },
+      "placement": {
+        "type": "line",
+        "x": 232.0,
+        "y": 173.6,
+        "width": 340.0,
+        "height": 19.0
+      },
+      "render": {
+        "font": "mono",
+        "size": 10.0,
+        "align": "left",
+        "format": "same_as:address_pincode"
+      },
+      "verified": false,
+      "max_chars": 6
     },
     {
       "id": "occupation",

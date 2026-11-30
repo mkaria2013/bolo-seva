@@ -191,6 +191,16 @@ S: dict[str, dict[str, str]] = {
         "hi": "पिन कोड में ६ अंक होते हैं।",
         "en": "A PIN code has 6 digits.",
     },
+    "ask_same_as": {
+        "gu": "{label} કહો. હાલના સરનામા જેવું જ હોય તો 'એ જ' કહો.",
+        "hi": "{label} बताइए। अभी वाले पते जैसा ही हो तो 'वही' कहें।",
+        "en": "Please tell me the {label}. If it is the same as the current address, say 'same'.",
+    },
+    "confirm_same": {
+        "gu": "ફોર્મમાં {label} તરીકે હાલનું સરનામું જ લખાશે: {value}. બરાબર?",
+        "hi": "फ़ॉर्म में {label} के रूप में अभी वाला पता ही लिखा जाएगा: {value}। सही है?",
+        "en": "The {label} will be the same as the current address: {value}. Is that right?",
+    },
     "spell_ask": {
         "gu": "માફ કરશો. આધાર કાર્ડમાં જેમ લખ્યું છે તેમ નામ એક એક અક્ષર બોલો, જેમ કે 'ઝેડ એ વી ઈ આર'. અથવા નીચે લખી દો.",
         "hi": "माफ़ कीजिए। आधार कार्ड में जैसा लिखा है, नाम एक एक अक्षर बोलें, जैसे 'ज़ेड ए वी ई आर'। या नीचे लिख दें।",

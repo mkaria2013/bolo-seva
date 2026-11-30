@@ -33,6 +33,9 @@ class PendingValue(BaseModel):
     original: str | None = None  # the text as spoken, for a name
     warning: str | None = None
     spelled: bool = False  # spelled or typed in spelling mode: read back letter by letter
+    # "Same as the current address": the other boxes of the block, copied on the yes.
+    copies: dict[str, FieldValue] = Field(default_factory=dict)
+    same: bool = False
 
 
 class AuditEvent(BaseModel):
@@ -73,6 +76,9 @@ class SessionState(BaseModel):
     name_noes: dict[str, int] = Field(default_factory=dict)
     last_heard: dict[str, str] = Field(default_factory=dict)
     spelling_for: str | None = None  # the box being spelled
+    # A box filled by "same as": the box it was copied from. If that one changes,
+    # the copy is cleared and asked again, so it can never go stale.
+    copied_from: dict[str, str] = Field(default_factory=dict)
     said: list[str] = Field(default_factory=list)  # "say:" keys already spoken
 
     last_agent_text: str | None = None
