@@ -840,7 +840,7 @@ def s_close(c: canvas.Canvas, n: int) -> None:
 
     c.setFillColor(GLOW)
     c.setFont(BOLD, 10.2)
-    c.drawString(M, H - 82, "11 · WHERE WE ARE")
+    c.drawString(M, H - 82, "12 · WHERE WE ARE")
 
     y = H - 152
     c.setFillColor(white)
