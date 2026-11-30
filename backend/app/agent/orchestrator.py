@@ -1,4 +1,4 @@
-"""One agent turn (task B3.1). This is the border between Person B and Person A.
+"""One agent turn. This is the border between the conversation engine and the forms and PDF side.
 
     run_turn(session_id, text, language_hint, source) -> TurnResult
 
@@ -17,7 +17,7 @@ A turn, in order:
 
 The state machine decides the next field. Nothing in this file asks a model.
 
-Functions for Person A:
+Functions for the forms and PDF side:
 
 * ``run_turn``            the WebSocket server calls this (section 5.7)
 * ``get_session_values``  full, unmasked values for the PDF renderer
@@ -1058,7 +1058,7 @@ class ConversationEngine:
 
 # ----------------------------------------------------------------------------
 # Module-level functions: the contract of section 5.7.
-# main.py calls configure() at startup. Person A calls run_turn() from ws/voice.py.
+# main.py calls configure() at startup. the forms and PDF side calls run_turn() from ws/voice.py.
 # ----------------------------------------------------------------------------
 
 _engine: ConversationEngine | None = None

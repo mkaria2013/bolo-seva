@@ -9,7 +9,7 @@ import { useI18n } from "@/i18n";
 import type { ConversationState } from "@/features/desk/conversation/reducer";
 
 /**
- * "Download the filled PDF" (work order C4.2), through Person A's
+ * "Download the filled PDF" (work order C4.2), through the forms and PDF side's
  * POST /api/sessions/{id}/render. Before the helper presses it, the desk asks
  * the server's own preflight (GET .../render/preflight) and shows any problem
  * that would stop the download, with what to do, under the button. A refusal

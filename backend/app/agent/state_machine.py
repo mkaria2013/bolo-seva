@@ -1,4 +1,4 @@
-"""Which state comes next, and which field to ask (task B2.6).
+"""Which state comes next, and which field to ask.
 
 This is a pure function of the session and the plan. The same answers always
 give the same sequence of states and fields. The model never decides this.

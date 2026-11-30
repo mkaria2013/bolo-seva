@@ -8,7 +8,7 @@ import { useI18n } from "@/i18n";
 /**
  * Document capture (work order C6.2): the rear camera on a phone, with a card
  * outline to line the document up. Reading the document (OCR, POST
- * /api/sessions/{id}/documents) is Person A's and not built yet, so the photo
+ * /api/sessions/{id}/documents) is the forms and PDF side's and not built yet, so the photo
  * stays on this device, is never sent, and is thrown away when the dialog closes.
  *
  * Browsers allow the camera only on HTTPS or localhost. Elsewhere, and when the

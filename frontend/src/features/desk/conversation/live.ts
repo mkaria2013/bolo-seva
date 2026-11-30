@@ -4,7 +4,7 @@ import {
 } from "@/features/desk/conversation/reducer";
 
 /**
- * The live conversation: Person B's engine (POST /api/sessions, /turn) drives
+ * The live conversation: the conversation engine's engine (POST /api/sessions, /turn) drives
  * the same ConversationState the screens already read, so no screen needs to
  * know which engine is running. Explanations, the log and reset are shared
  * with the demo reducer.

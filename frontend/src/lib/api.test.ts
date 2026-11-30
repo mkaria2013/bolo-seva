@@ -10,7 +10,7 @@ const json = (o: unknown) => JSON.stringify(o);
 
 afterEach(() => vi.unstubAllGlobals());
 
-describe("api.renderPdf (Person A's POST /api/sessions/{id}/render)", () => {
+describe("api.renderPdf (the forms and PDF side's POST /api/sessions/{id}/render)", () => {
   it("saves the PDF, with the server's file name", async () => {
     answer(200, "application/pdf", new Blob(["%PDF-1.7"]), { "content-disposition": 'attachment; filename="bolo-seva-demo.pdf"' });
     const r = await api.renderPdf("s1");

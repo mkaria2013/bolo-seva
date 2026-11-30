@@ -1,4 +1,4 @@
-"""WebSocket server for /ws/voice. Task A5.5.
+"""WebSocket server for /ws/voice..
 
 One socket carries one conversation. The browser sends typed text or
 16 kHz PCM16 mono audio. The server runs one agent turn at a time and

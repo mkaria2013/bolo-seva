@@ -1,6 +1,6 @@
-"""Build the Bank of Baroda form pack from an ingester proposal. Task A2.4.
+"""Build the Bank of Baroda form pack from an ingester proposal..
 
-This is the review step of PLAN.md section 2. ``ingest_form.py`` proposes 610
+This is the review step of docs/design-rules.md ``ingest_form.py`` proposes 610
 fields from the 20-page PDF. A human cannot check 610 fields today, and most of
 them belong to sections this service does not use. So we pick the fields the
 savings service needs, give each one a canonical id and a label, and drop the

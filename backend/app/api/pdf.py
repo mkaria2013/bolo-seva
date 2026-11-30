@@ -3,13 +3,13 @@
 The order of work is fixed, and each step can stop the download:
 
 1. The session must exist.
-2. The user must have confirmed the form. Rule 3 of PLAN.md section 2.
+2. The user must have confirmed the form. Rule 3 of docs/design-rules.md
 3. Preflight must pass. A form that a clerk will reject never leaves here.
 4. The filler draws the values on the bank's own PDF.
 5. The cover sheet goes in front, as page 1.
 
-The response is one file: the cover sheet, then the filled form. Task A4.5
-joins several forms of one session into that same file.
+The response is one file: the cover sheet, then the filled form. Several
+forms from one session are joined into that same file.
 
 Privacy: the values hold the full Aadhaar and PAN, because the bank's form
 needs them. This module never writes a value to a log.
@@ -60,7 +60,7 @@ def _blocked(report: preflight.Report) -> HTTPException:
 
 
 def _merge(parts: list[bytes]) -> bytes:
-    """Join several PDFs into one file, in order. Task A4.5."""
+    """Join several PDFs into one file, in order.."""
     from pypdf import PdfReader, PdfWriter
 
     writer = PdfWriter()

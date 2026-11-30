@@ -1,10 +1,10 @@
 import type { AgentState, LocalizedText } from "@/lib/contracts";
 
 /**
- * The demo conversation, in PLAN.md section 6 order:
+ * The demo conversation, in docs/design-rules.md order:
  * greeting → service → fetch form → what is needed → product facts → filling → final yes → done.
  *
- * This is the keyless demo path. When Person B's POST /api/sessions/{id}/turn
+ * This is the keyless demo path. When the conversation engine's POST /api/sessions/{id}/turn
  * exists, the reducer's "next" action is replaced by that call; the screens
  * stay the same because they only read ConversationState.
  */

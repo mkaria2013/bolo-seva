@@ -103,7 +103,7 @@ def compare(
 ) -> dict[str, Any]:
     """A fact table only.
 
-    PLAN.md section 9 rule 7: we state the terms and we do not rank them. The
+    docs/design-rules.md: we state the terms and we do not rank them. The
     response always carries the refusal line, so the interface can show it.
     """
     registry = _registry(request)

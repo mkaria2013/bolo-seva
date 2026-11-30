@@ -21,7 +21,7 @@ export type GuideTab = "guide" | "fields" | "log";
 const STATUS_TONE: Record<BoxStatus, Tone> = { ok: "ok", now: "now", todo: "neutral", skip: "off", cond: "off", sign: "off", confirm: "warn", optional: "neutral" };
 const STATUS_MARK: Record<BoxStatus, string> = { ok: "✓", now: "▶", todo: "", skip: "–", cond: "?", sign: "✎", confirm: "!", optional: "+" };
 const FLOW = ["GREETING", "SERVICE_PICK", "FORM_FETCH", "EXPLAIN_REQUIREMENTS", "EXPLAIN_PRODUCT", "FILLING", "FINAL_CONFIRM", "DELIVER"] as const;
-/** Person B's engine, step by step (live mode). */
+/** the conversation engine's engine, step by step (live mode). */
 const LIVE_FLOW = ["GREETING", "BANK_PICK", "SERVICE_PICK", "EXPLAIN_PRODUCT", "FILLING", "OPTIONAL_PICK", "SECTION_READ_BACK", "FINAL_CONFIRM", "RENDER_PDF"] as const;
 
 function shown(field: string, v: string | undefined): string {

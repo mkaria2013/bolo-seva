@@ -1,4 +1,4 @@
-"""Match a spoken answer to an enum option code (task B1.6).
+"""Match a spoken answer to an enum option code.
 
     match_enum("ખેડૂત", {"farmer": ..., "salaried": ...})  -> "farmer"
     match_enum("महिला", gender_options)                    -> "F"

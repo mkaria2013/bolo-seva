@@ -69,7 +69,7 @@ function useVisibleHeight() {
 /** On phones only one pane shows at a time. */
 type Pane = "chat" | "form";
 
-/** Consent before anything starts (work-orders C1.5). The desk stays locked until it is given. */
+/** Consent before anything starts. The desk stays locked until it is given. */
 function ConsentGate({ onAgree }: { onAgree: () => void }) {
   const { m } = useI18n();
   const [checked, setChecked] = useState(false);

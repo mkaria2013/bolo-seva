@@ -5,7 +5,7 @@ dependency. The path ``:memory:`` keeps everything in RAM (tests).
 
 In Docker the file is ``/srv/data/sessions.db``. That directory is not a
 volume, so sessions end when the container is removed. This is on purpose:
-a session holds an Aadhaar number, and PLAN.md section 9 says to purge it.
+a session holds an Aadhaar number, and docs/design-rules.md says to purge it.
 """
 
 from __future__ import annotations

@@ -1,4 +1,4 @@
-"""Session endpoints (section 5.3). Owner: Person B.
+"""Session endpoints (section 5.3). Owner: the conversation engine.
 
     POST /api/sessions                 -> SessionCreated (the id and the opening line)
     GET  /api/sessions/{id}            -> SessionView (masked values)

@@ -1,6 +1,6 @@
-"""Put the canonical values on the official PDF. Task A2.5.
+"""Put the canonical values on the official PDF..
 
-The rule from PLAN.md section 7: we add a text layer and nothing else. We never
+The rule from docs/design-rules.md: we add a text layer and nothing else. We never
 restyle, re-flow, re-brand or watermark the bank's own page. A watermark is the
 fastest way to get a form rejected at the counter.
 
@@ -13,7 +13,7 @@ How it works:
 Coordinates are PDF points. The origin is the bottom-left of the page. For a
 box, ``(x, y)`` is its bottom-left corner.
 
-A field with ``render.leave_blank`` is never drawn (task A3.3). A signature, a
+A field with ``render.leave_blank`` is never drawn. A signature, a
 thumb impression and a photo stay empty. The citizen signs the printed form.
 """
 
@@ -194,7 +194,7 @@ def _segmented(field: FieldDef, text: str) -> tuple[str | None, FillIssue | None
 def _anchor_index(pdf_bytes: bytes) -> dict[tuple[int, str, int], tuple[float, float, float, float]]:
     """Map (page, label text, occurrence) to a box, for anchored placements.
 
-    An anchor survives a re-issue of the PDF, so PLAN.md prefers it. This needs
+    An anchor survives a re-issue of the PDF, so docs/design-rules.md prefers it. This needs
     pdfplumber. Without pdfplumber, anchored fields report an issue and the
     absolute fields still work.
     """

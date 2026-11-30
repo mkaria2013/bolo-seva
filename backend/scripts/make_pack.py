@@ -1,4 +1,4 @@
-"""Curate an ingester proposal into a form pack. Task A2.4, for any form.
+"""Curate an ingester proposal into a form pack, for any form.
 
 ``ingest_form.py`` proposes every position it can find. A real form gives
 hundreds, and most belong to sections one service never uses. This script

@@ -1,4 +1,4 @@
-"""Document upload (task A6.4). Owner: Lane 7.
+"""Document upload. Owner: Lane 7.
 
     POST /api/sessions/{id}/documents   multipart: file, doc_type_hint (optional)
 

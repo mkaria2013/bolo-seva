@@ -1,6 +1,6 @@
 /**
  * TypeScript mirror of the backend contracts in backend/app/forms/models.py
- * (docs/work-orders.md section 5). Keep the two in step: a change there is a
+ * (docs/design-rules.md). Keep the two in step: a change there is a
  * change here. Coordinates are PDF points with the origin at the bottom-left.
  */
 
@@ -142,7 +142,7 @@ export type AgentState =
 
 export interface ApiErrorBody { code: string; message: string; details?: Record<string, unknown>[] | null }
 
-/* ---- Sessions (Person B, backend/app/forms/models.py; PR #3, 29 Nov) ---- */
+/* ---- Sessions (the conversation engine, backend/app/forms/models.py; PR #3, 29 Nov) ---- */
 
 export interface CreateSessionRequest { form_id?: string | null; service_id?: string | null; language?: LanguageCode | null }
 /** `session_id` is the frozen contract; the other keys are B's additive extension (the opening line). */

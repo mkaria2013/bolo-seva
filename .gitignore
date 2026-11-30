@@ -62,3 +62,6 @@ desktop.ini
 
 # --- claude code ---
 .claude/settings.local.json
+
+# TypeScript incremental build cache: a build artifact, not source.
+*.tsbuildinfo

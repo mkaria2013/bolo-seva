@@ -1,1 +1,1 @@
-"""Session state and its storage. Owner: Person B."""
+"""Session state and its storage. Owner: the conversation engine."""

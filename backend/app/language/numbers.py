@@ -1,4 +1,4 @@
-"""Spoken amounts in Gujarati, Hindi and English (task B1.4).
+"""Spoken amounts in Gujarati, Hindi and English.
 
     parse_amount("દોઢ લાખ")          -> 150000
     parse_amount("ढाई लाख")          -> 250000

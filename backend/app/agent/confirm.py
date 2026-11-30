@@ -1,4 +1,4 @@
-"""How a value is spoken back, shown and masked (task B3.6).
+"""How a value is spoken back, shown and masked.
 
 * Mobile, Aadhaar and PAN are confirmed digit by digit: the agent says each
   character and waits for a yes.

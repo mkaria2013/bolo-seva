@@ -1,7 +1,7 @@
-"""Field validators (task B1.1). Validation is code, never a model's opinion.
+"""Field validators. Validation is code, never a model's opinion.
 
 Each validator takes a cleaned string and returns a ``ValidationResult`` with
-the canonical value of section 5.2. Owner: Person B.
+the canonical value of section 5.2. Owner: the conversation engine.
 """
 
 from __future__ import annotations
@@ -32,5 +32,5 @@ __all__ = [
 
 
 def mask_pan(value: str) -> str:
-    """``"ABCDE1234F"`` -> ``"XXXXXX234F"``. PLAN.md section 9: same policy as Aadhaar."""
+    """``"ABCDE1234F"`` -> ``"XXXXXX234F"``. docs/design-rules.md: same policy as Aadhaar."""
     return "X" * max(len(value) - 4, 0) + value[-4:]

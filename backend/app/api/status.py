@@ -1,8 +1,7 @@
 """GET /api/health and GET /api/status.
 
 The status comes from the configuration only. It tells which provider each
-capability will try first. It does not call a provider. The provider router
-(task A5.1) adds the live health data later.
+capability will try first. It does not call a provider. The provider router adds the live health data later.
 
 A key value never goes into the response. Only "key set" or "key not set".
 """

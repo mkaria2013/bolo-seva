@@ -18,7 +18,7 @@ export class ApiError extends Error {
 
 /**
  * Demo copy: when no backend answers (for example on a static host such as
- * Vercel), the form endpoints fall back to a copy of Person A's demo form pack
+ * Vercel), the form endpoints fall back to a copy of the forms and PDF side's demo form pack
  * in public/demo/. It was saved from the real API responses
  * (GET /api/forms, /api/forms/mock_demo_form and its /pdf), so the shapes match.
  * With a backend running (docker compose up), the real API is always used.
@@ -102,7 +102,7 @@ export type RenderResult =
   | { ok: false; reason: "not_built" | "no_server" | "refused"; message: string };
 
 /**
- * POST /api/sessions/{id}/render (Person A, contract 5.3): the filled PDF.
+ * POST /api/sessions/{id}/render (the forms and PDF side, contract 5.3): the filled PDF.
  * The server renders only after the customer's final "yes" and runs its
  * preflight checks first; a refusal comes back with a reason to show.
  */
@@ -184,7 +184,7 @@ export const api = {
   status: (signal?: AbortSignal) => getJson<StatusResponse>("/api/status", signal),
   forms: (signal?: AbortSignal) => getJson<FormSummary[]>("/api/forms", signal, "forms/index.json"),
   form: (id: string, signal?: AbortSignal) => getJson<FormDetail>(`/api/forms/${encodeURIComponent(id)}`, signal, `forms/${encodeURIComponent(id)}.json`),
-  /** Person B's conversation engine (contract sections 5.3 and 5.4). */
+  /** the conversation engine's conversation engine (contract sections 5.3 and 5.4). */
   createSession: (body: CreateSessionRequest = {}, signal?: AbortSignal) => postJson<SessionCreated>("/api/sessions", body, signal),
   turn: (id: string, body: TurnRequest, signal?: AbortSignal) => postJson<TurnResponse>(`/api/sessions/${encodeURIComponent(id)}/turn`, body, signal),
   setLanguage: (id: string, language: LanguageCode, signal?: AbortSignal) => postJson<unknown>(`/api/sessions/${encodeURIComponent(id)}/language`, { language }, signal),
@@ -197,7 +197,7 @@ export const api = {
       `/api/sessions/${encodeURIComponent(id)}/render/preflight`,
       signal,
     ),
-  /** The filled PDF for a confirmed session (Person A's render path). */
+  /** The filled PDF for a confirmed session (the forms and PDF side's render path). */
   renderPdf,
   /** A session as the engine sees it. Aadhaar and PAN come back masked. */
   session: (id: string, signal?: AbortSignal) => getJson<SessionView>(`/api/sessions/${encodeURIComponent(id)}`, signal),

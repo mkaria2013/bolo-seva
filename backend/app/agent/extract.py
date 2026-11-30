@@ -1,4 +1,4 @@
-"""Rule-based extraction: one value from one answer (task B3.2).
+"""Rule-based extraction: one value from one answer.
 
 The state machine already knows which field it asked, so the field type picks
 the parser. No model call is needed, and none is made. A model path (B6.1)

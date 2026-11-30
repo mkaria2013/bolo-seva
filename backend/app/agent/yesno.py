@@ -1,4 +1,4 @@
-"""Yes or no, in Gujarati, Hindi and English (task B3.3).
+"""Yes or no, in Gujarati, Hindi and English.
 
 "હા", "हाँ", "yes" -> YES. "ના", "नहीं", "no" -> NO. Both, or neither -> UNCLEAR.
 "ઠીક નથી" and "ठीक नहीं" contain a yes word and a no word, so they are UNCLEAR:

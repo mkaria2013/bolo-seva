@@ -1,6 +1,6 @@
 """The checks that run before the download unlocks. Tasks A3.1 and A3.2.
 
-PLAN.md section 7 asks one question: will a bank accept this printed form?
+docs/design-rules.md asks one question: will a bank accept this printed form?
 We cannot promise that. We can refuse to hand over a form that a clerk will
 certainly reject. That is what this module does.
 
@@ -96,7 +96,7 @@ class Report:
 
 
 def _check_confirmed(report: Report, confirmed: bool) -> None:
-    """Rule 3 of PLAN.md section 2. Nothing prints without an explicit yes."""
+    """Rule 3 of docs/design-rules.md Nothing prints without an explicit yes."""
     if not confirmed:
         report.add(
             "not_confirmed",
@@ -152,7 +152,7 @@ def _check_value(
 
 
 def _check_fit(report: Report, fld: FieldDef, text: str) -> None:
-    """Task A3.2. Measure with the real font. A box that overflows is a reject."""
+    """. Measure with the real font. A box that overflows is a reject."""
     placement = fld.placement
     if not fonts.can_draw(text):
         # The same test the filler makes: say it now, not at the download.
@@ -192,7 +192,7 @@ def _check_fit(report: Report, fld: FieldDef, text: str) -> None:
 def _check_signatures(
     report: Report, pack: FormPack, values: Mapping[str, FieldValue]
 ) -> None:
-    """Task A3.3. A signature box stays empty. The citizen signs the print."""
+    """. A signature box stays empty. The citizen signs the print."""
     for fld in pack.fieldmap.fields:
         if not fld.render.leave_blank:
             continue
@@ -209,7 +209,7 @@ def _check_signatures(
 def _check_verified(report: Report, pack: FormPack, required_ids: Sequence[str]) -> None:
     """An unchecked field map is a warning, never a blocker.
 
-    PLAN.md rule 7 of section 2: a field from a public guide is marked
+    docs/design-rules.md rule 7 of section 2: a field from a public guide is marked
     ``verified: false`` and shown with a badge. The user must know.
     """
     unverified = [

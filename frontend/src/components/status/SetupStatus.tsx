@@ -7,7 +7,7 @@ import { useI18n } from "@/i18n";
 
 const TONE: Record<CapabilityMode, Tone> = { keyless: "ok", local_key: "now", key_not_set: "off" };
 
-/** Live capability list from GET /api/status (work-orders task C1.4). Shown on dark bands. */
+/** Live capability list from GET /api/status. Shown on dark bands. */
 export function SetupStatus() {
   const { m } = useI18n();
   const { state, retry } = useAsync((signal) => api.status(signal));

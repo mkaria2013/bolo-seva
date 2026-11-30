@@ -1,7 +1,7 @@
 # mock_demo_form: specimen pack for development
 
-A fictional 1-page form ("Bolo Seva Demo Bank"). It is **not** a bank form. Person B and Person C use it
-until the real SBI pack works (docs/work-orders.md section 5.1).
+A fictional 1-page form ("Bolo Seva Demo Bank"). It is **not** a bank form. the conversation engine and the browser app use it
+until the real SBI pack works (docs/design-rules.md).
 
 | File | Content |
 |---|---|

@@ -486,7 +486,7 @@ export function Footer() {
             <nav aria-label={m.footer.project} className="-my-1.5 grid text-ink-2">
               <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 w-fit items-center hover:text-ink hover:underline">{m.footer.github}</a>
               <Link to="/admin" className="inline-flex min-h-11 w-fit items-center hover:text-ink hover:underline">{m.admin.title}</Link>
-              <a href={`${REPO_URL}/blob/main/PLAN.md`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 w-fit items-center hover:text-ink hover:underline">{m.footer.plan}</a>
+              <a href={`${REPO_URL}/blob/main/docs/design-rules.md`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 w-fit items-center hover:text-ink hover:underline">{m.footer.plan}</a>
             </nav>
           </Slot>
           <Slot label={m.paper.rows.status} className="col-span-2 lg:col-span-1">

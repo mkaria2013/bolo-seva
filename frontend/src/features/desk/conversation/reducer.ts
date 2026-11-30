@@ -28,7 +28,7 @@ export interface LogEntry { n: number; who: Who; text: LocalizedText }
 export type FetchPhase = 0 | 1 | 2 | 3;
 
 export interface ConversationState {
-  /** "demo": the scripted, keyless demo. "live": Person B's engine through /api/sessions. */
+  /** "demo": the scripted, keyless demo. "live": the conversation engine's engine through /api/sessions. */
   mode: "demo" | "live";
   step: number;
   state: AgentState;

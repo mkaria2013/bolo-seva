@@ -151,7 +151,7 @@ const TAP_MS = 350;
 
 /**
  * Real push-to-talk (live mode): the browser's speech engine (Chrome, Edge),
- * the keyless path of PLAN.md section 8. Hold to speak, release to send.
+ * the keyless path of docs/design-rules.md Hold to speak, release to send.
  * The partial transcript shows while speaking; the agent stops talking at once.
  */
 function useLiveMic(enabled: boolean, lang: LanguageCode, onFinal: (text: string) => void) {

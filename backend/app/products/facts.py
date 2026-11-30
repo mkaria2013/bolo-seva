@@ -1,4 +1,4 @@
-"""Load and query the product facts packs (PLAN.md section 5A).
+"""Load and query the product facts packs (docs/design-rules.md).
 
 The module reads JSON files. It makes no network call. It never guesses.
 A missing fact gives None, so the agent can say that it does not know.

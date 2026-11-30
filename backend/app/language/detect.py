@@ -1,4 +1,4 @@
-"""Language from the Unicode block of the letters (task B2.2).
+"""Language from the Unicode block of the letters.
 
 Gujarati script -> gu-IN, Devanagari -> hi-IN, Latin -> en-IN. Digits and
 punctuation are not a signal. The script with the most letters wins.

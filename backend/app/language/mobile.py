@@ -1,4 +1,4 @@
-"""Spoken digit strings: mobile numbers, Aadhaar, PIN codes (task B1.5).
+"""Spoken digit strings: mobile numbers, Aadhaar, PIN codes.
 
     collect_digits("૯૮૭ ૬૫ ૪૩૨૧૦")       -> "9876543210"
     collect_digits("double nine eight") -> "998"

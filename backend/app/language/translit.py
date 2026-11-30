@@ -1,4 +1,4 @@
-"""Gujarati or Devanagari names -> Latin capitals (task B2.1).
+"""Gujarati or Devanagari names -> Latin capitals.
 
     to_latin_caps("રમેશભાઈ પટેલ")  -> "RAMESHBHAI PATEL"
     to_latin_caps("કમલેશ")          -> "KAMLESH"

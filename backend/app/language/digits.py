@@ -1,4 +1,4 @@
-"""Gujarati and Devanagari digits (task B1.3).
+"""Gujarati and Devanagari digits.
 
 Every parser calls ``to_ascii_digits`` first. ``localize_digits`` does the
 opposite, for text that the agent speaks or shows.

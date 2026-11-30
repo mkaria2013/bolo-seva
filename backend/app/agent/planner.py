@@ -1,11 +1,11 @@
-"""The required field set for (form x service x answers so far) (task B2.5).
+"""The required field set for (form x service x answers so far).
 
     required = (require - ask_only_if keys) + (ask_only_if where true)
              + (rule "require:" effects) + (fields of "require_section:")
              - skip - (rule "block:" effects) - forced - leave_blank fields
 
 The order is the page order, then the field-map order. A field outside the
-set is never asked and never printed (PLAN.md section 5).
+set is never asked and never printed (docs/design-rules.md).
 
 The planner runs again after every committed value, so a rule such as
 "age(dob) < 18 -> require:guardian_name" fires in the middle of the talk.

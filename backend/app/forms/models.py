@@ -1,7 +1,7 @@
 """Shared contracts for Bolo Seva.
 
-Source of truth: docs/work-orders.md section 5. Person A owns this file.
-Person B and Person C write code against these models. Do not change a
+Source of truth: docs/design-rules.md the forms and PDF side owns this file.
+the conversation engine and the browser app write code against these models. Do not change a
 contract after the freeze on 28 November, 22:00, without a team decision.
 
 The file has four parts:
@@ -133,7 +133,7 @@ class Anchor(Contract):
 class Positioned(Contract):
     """A position is an anchor plus an offset, or an absolute (x, y).
 
-    PLAN.md section 5 prefers anchors, because anchors survive a re-issue of
+    docs/design-rules.md prefers anchors, because anchors survive a re-issue of
     the PDF. Absolute positions are for generated forms and image-only scans.
     """
 
@@ -296,7 +296,7 @@ class FieldMap(Contract):
 class ServiceDef(Contract):
     """One service in services.json.
 
-    The planner (Person B) resolves:
+    The planner (the conversation engine) resolves:
     ``require ∪ (ask_only_if where true) ∪ (rule effects) − skip``.
     A field outside that set is never asked and never printed.
     """
@@ -334,7 +334,7 @@ class RuleDef(BaseModel):
 
     ``trigger`` is a condition expression. ``effects`` is a list of
     ``verb:argument`` strings, for example ``require:guardian_name`` or
-    ``say:minor_account_explain``. Person B owns the meaning of the verbs.
+    ``say:minor_account_explain``. the conversation engine owns the meaning of the verbs.
     Other keys are allowed, because rules such as the nominee rule need them.
     """
 
@@ -370,7 +370,7 @@ class CapabilityName(StrEnum):
 
 
 class CapabilityMode(StrEnum):
-    """What serves a capability now. The UI labels (PLAN.md section 8) are in brackets."""
+    """What serves a capability now. The UI labels (docs/design-rules.md) are in brackets."""
 
     LOCAL_KEY = "local_key"  # a provider with a key ("Local key")
     KEYLESS = "keyless"  # a provider that needs no key ("Offline")
@@ -451,7 +451,7 @@ class FormDetail(Contract):
 
     form_id: str
     source: FormSource
-    # "bundled" until the live fetch exists (task A4.1).
+    # "bundled" until the live fetch exists.
     form_source: Literal["bundled", "live"]
     pdf_path: str = Field(examples=["/api/forms/mock_demo_form/pdf"])
     page_sizes: list[PageSize]
@@ -461,12 +461,12 @@ class FormDetail(Contract):
 
 
 # ---------------------------------------------------------------------------
-# 3. Sessions and turns (section 5.3, 5.4). Person B owns the behaviour.
+# 3. Sessions and turns (section 5.3, 5.4). the conversation engine owns the behaviour.
 # ---------------------------------------------------------------------------
 
 
 class AgentState(StrEnum):
-    """The conversation states from PLAN.md section 6.
+    """The conversation states from docs/design-rules.md
 
     Global intents (correction, help, pause, language change, product fact)
     are not states. They can happen in any state.
@@ -509,7 +509,7 @@ class SessionCreated(Contract):
     """POST /api/sessions.
 
     ``session_id`` is the frozen contract. The other keys are an additive
-    extension (Person B, 29 Nov): the opening line, so the UI can show and
+    extension (the conversation engine, 29 Nov): the opening line, so the UI can show and
     speak it without a second request.
     """
 

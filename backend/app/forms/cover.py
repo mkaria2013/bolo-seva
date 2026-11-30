@@ -1,7 +1,7 @@
-"""The Bolo Seva cover sheet. Task A3.4.
+"""The Bolo Seva cover sheet..
 
 This page is ours, not the bank's. It goes in front of the filled form, and it
-is clearly separate from it. PLAN.md section 7 says what it holds:
+is clearly separate from it. docs/design-rules.md says what it holds:
 
 * every value we printed, so the user can check what the agent heard;
 * where to sign, because we leave each signature box empty on purpose;

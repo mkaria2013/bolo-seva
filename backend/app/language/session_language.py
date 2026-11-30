@@ -1,6 +1,6 @@
 """Which language the agent speaks, turn by turn (tasks B2.3, B2.4).
 
-PROPOSED POLICY. PLAN.md points to "section 6A of the original master prompt",
+PROPOSED POLICY. docs/design-rules.md points to "section 6A of the original master prompt",
 which is not in the repository. Review this with the team.
 
 1. An explicit request ("हिंदी में बोलो") switches at once and locks the

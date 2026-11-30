@@ -1,6 +1,6 @@
 """Application settings, read from the environment.
 
-Rules (docs/work-orders.md section 4):
+Rules (docs/design-rules.md):
 
 * Every variable is optional. The application starts with no ``.env`` file.
 * A bad value never stops the application. It logs a warning and uses the default.

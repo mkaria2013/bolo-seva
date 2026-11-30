@@ -9,7 +9,7 @@ import { liveInitial, liveReducer } from "@/features/desk/conversation/live";
 
 /** Delay before the agent answers, so a reply reads as a turn, not a jump. */
 const TURN_MS = 650;
-/** Fetch timing from PLAN.md: try the official link for up to 2 s, then use the bundled copy. */
+/** Fetch timing from docs/design-rules.md: try the official link for up to 2 s, then use the bundled copy. */
 const LINK_MS = 1100;
 const BUNDLE_MS = 1000;
 
@@ -58,7 +58,7 @@ export function useConversation() {
 }
 
 /**
- * The desk's conversation: Person B's live engine when the backend is there,
+ * The desk's conversation: the conversation engine's live engine when the backend is there,
  * the scripted demo when it is not (a static host such as Vercel).
  * The choice is made once, when the conversation starts.
  */

@@ -2,7 +2,7 @@ import { api } from "@/lib/api";
 import type { LanguageCode } from "@/lib/contracts";
 
 /**
- * Browser speech: the keyless path (PLAN.md section 8).
+ * Browser speech: the keyless path (docs/design-rules.md).
  * Speech out uses speechSynthesis. Speech in uses webkitSpeechRecognition,
  * which works in Chrome and Edge. Every call degrades quietly when the browser
  * lacks the API, so the caller can fall back to tapping an answer.

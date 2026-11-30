@@ -1,4 +1,4 @@
-"""Models for a product facts pack (PLAN.md section 5A).
+"""Models for a product facts pack (docs/design-rules.md).
 
 A product pack is one JSON file in ``backend/app/product_packs/``.
 It holds dated facts about one bank product. A person reads the bank page
@@ -21,7 +21,7 @@ from app.forms.models import Contract, LocalizedText
 KEY_PATTERN = r"^[a-z][a-z0-9_]*$"
 PRODUCT_ID_PATTERN = r"^[a-z][a-z0-9_]*$"
 URL_PATTERN = r"^https://\S+$"
-# The form field that holds the debit card choice (task A6.3).
+# The form field that holds the debit card choice.
 DEBIT_CARD_FORM_FIELD = "debit_card_variant"
 
 

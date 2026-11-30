@@ -1,10 +1,10 @@
-"""The state of one conversation session. Owner: Person B.
+"""The state of one conversation session. Owner: the conversation engine.
 
 The store (``db/store.py``) saves this model as JSON after every turn.
 
 Privacy: ``values`` holds the full Aadhaar and PAN, because the form needs
 them. Everything that leaves the engine is masked: the API views, the
-``form_updates``, the audit trail and the logs (PLAN.md section 9).
+``form_updates``, the audit trail and the logs (docs/design-rules.md).
 """
 
 from __future__ import annotations

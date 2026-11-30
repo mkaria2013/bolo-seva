@@ -1,4 +1,4 @@
-"""Behaviour of the /ws/voice WebSocket (task A5.5). Offline, no keys."""
+"""Behaviour of the /ws/voice WebSocket. Offline, no keys."""
 
 from __future__ import annotations
 

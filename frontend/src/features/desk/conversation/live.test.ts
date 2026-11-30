@@ -4,7 +4,7 @@ import type { FieldDef, FormDetail, FormSummary, SessionView, TurnResponse } fro
 import { boxStatus, filledCount, isDone, requiredCount } from "@/features/desk/conversation/reducer";
 import { liveInitial, liveReducer, liveSuggestions } from "@/features/desk/conversation/live";
 
-/** Replies shaped exactly like Person B's engine gave them on 29 Nov (backend tests/test_orchestrator.py). */
+/** Replies shaped exactly like the conversation engine's engine gave them on 29 Nov (backend tests/test_orchestrator.py). */
 const reply = (r: Partial<TurnResponse>): TurnResponse => ({
   state: "FILLING",
   language: "gu-IN",
@@ -34,7 +34,7 @@ const BOB = {
 
 const open = () => liveReducer(liveInitial, { type: "liveOpen", res: { session_id: "s1", state: "GREETING", language: "gu-IN", agent_text: "નમસ્તે" } });
 
-describe("live conversation (Person B's engine)", () => {
+describe("live conversation (the conversation engine's engine)", () => {
   it("opens with the greeting and suggests yes / no", () => {
     const s = open();
     expect(s.mode).toBe("live");
