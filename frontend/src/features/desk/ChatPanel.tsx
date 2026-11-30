@@ -67,7 +67,7 @@ function ChatCard({ msg, conv, form }: { msg: Message; conv: ConversationState; 
         <div className="grid gap-1.5 rounded-2xl bg-[#FFF3EC] p-4 text-navy shadow-card">
           <div className="flex items-center justify-between gap-2">
             <b className="inline-flex items-center gap-1.5"><Icon name="info" size={18} />{label(msg.field)}</b>
-            <button type="button" onClick={() => speak(`${label(msg.field!)}. ${pick(info.what)} ${pick(info.why)}`, lang === "gu" ? "gu-IN" : "en-IN")} aria-label={m.common.readAloud} className="grid h-8 w-8 place-items-center rounded-full bg-white text-[#B4432A]"><Icon name="speaker" size={16} /></button>
+            <button type="button" onClick={() => speak(`${label(msg.field!)}. ${pick(info.what)} ${pick(info.why)}`, lang === "gu" ? "gu-IN" : lang === "hi" ? "hi-IN" : "en-IN")} aria-label={m.common.readAloud} className="grid h-8 w-8 place-items-center rounded-full bg-white text-[#B4432A]"><Icon name="speaker" size={16} /></button>
           </div>
           <p>{pick(info.what)}</p>
           <p className="text-sm text-[#4B4F6B]">{pick(info.why)}</p>
@@ -298,9 +298,14 @@ function useServerMic(enabled: boolean, lang: LanguageCode, onFinal: (text: stri
     }
     if (rec.current) send(rec.current);
   };
-  useEffect(() => () => {
-    gone.current = true;
-    rec.current?.cancel();
+  useEffect(() => {
+    // Set on every mount: React's development mode mounts, unmounts and mounts again,
+    // and a "gone" left true by the first unmount would cancel every recording.
+    gone.current = false;
+    return () => {
+      gone.current = true;
+      rec.current?.cancel();
+    };
   }, []);
   return { can: enabled && !working, listening, working, partial: "", problem, start, stop };
 }
@@ -455,7 +460,7 @@ export function ChatPanel({
               ) : (
                 <div className={cx("grid max-w-[92%] grid-cols-[1fr_auto] items-start gap-1.5 rounded-2xl rounded-tl-sm bg-band-2 py-2.5 pl-3.5 pr-2", msg.id === lastAgent && "font-display font-semibold", msg.id === lastAgent && (big ? "text-[1.9rem] leading-tight" : "text-[1.5rem] leading-snug"), msg.id !== lastAgent && !big && "text-[1.05rem]", msg.side && "outline-dashed outline-1 outline-band-fg/25", big && msg.id !== lastAgent && "text-lg")}>
                   <span>{pick(msg.text)}</span>
-                  <button type="button" onClick={() => speak(pick(msg.text), code)} aria-label={m.common.play} className="grid h-8 w-8 place-items-center rounded-full text-band-muted hover:bg-band-fg/10 hover:text-band-fg"><Icon name="speaker" size={16} /></button>
+                  <button type="button" onClick={() => speak(pick(msg.text), live && conv.language ? conv.language : code)} aria-label={m.common.play} className="grid h-8 w-8 place-items-center rounded-full text-band-muted hover:bg-band-fg/10 hover:text-band-fg"><Icon name="speaker" size={16} /></button>
                 </div>
               )}
               {msg.card && <div className="w-full"><ChatCard msg={msg} conv={conv} form={form} /></div>}

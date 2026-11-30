@@ -230,7 +230,7 @@ export const en = {
     tryingLink: "Trying for up to 2 seconds…",
     noAnswer: "No answer",
     bundledCopy: "The bundled copy",
-    bundledNote: "Downloaded {date} · SHA-256 check",
+    bundledNote: "The bank's own file, checked by its SHA-256",
     liveChip: "Official link · SHA-256 ✓",
     staleChip: "Copy from {date} · may be out of date",
     bundledChip: "Bundled copy · SHA-256 ✓",

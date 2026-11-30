@@ -231,7 +231,7 @@ export const gu: DeepPartial<Messages> = {
     tryingLink: "૨ સેકન્ડ સુધી પ્રયત્ન…",
     noAnswer: "જવાબ ન મળ્યો",
     bundledCopy: "સાથે રાખેલી નકલ",
-    bundledNote: "{date} એ ડાઉનલોડ કરેલી · SHA-256 તપાસ",
+    bundledNote: "બેંકની પોતાની ફાઇલ, SHA-256 થી તપાસેલી",
     liveChip: "સત્તાવાર લિંક · SHA-256 ✓",
     staleChip: "{date} ની નકલ · જૂની હોઈ શકે",
     bundledChip: "સાથે રાખેલી નકલ · SHA-256 ✓",

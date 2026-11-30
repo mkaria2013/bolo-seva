@@ -73,6 +73,9 @@ export function DownloadPdf({
       } else {
         toast(m.common.serverDown);
       }
+    } catch {
+      // Reading the PDF failed half way (the connection dropped): say so, never fail silently.
+      toast(m.common.serverDown);
     } finally {
       setBusy(false);
     }

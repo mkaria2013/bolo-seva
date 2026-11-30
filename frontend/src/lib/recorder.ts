@@ -83,8 +83,12 @@ export async function startRecording(options: { onSilence?: (spoke: boolean) => 
             const blob = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
             if (blob.size === 0) throw "empty" as RecordError;
             const ctx = new AudioContext();
-            const audio = await ctx.decodeAudioData(await blob.arrayBuffer());
-            void ctx.close();
+            let audio: AudioBuffer;
+            try {
+              audio = await ctx.decodeAudioData(await blob.arrayBuffer());
+            } finally {
+              void ctx.close(); // also when decoding fails
+            }
             const channels = Array.from({ length: audio.numberOfChannels }, (_, i) => audio.getChannelData(i));
             const samples = resample(toMono(channels), audio.sampleRate, SPEECH_RATE);
             if (samples.length < SPEECH_RATE / 10) throw "empty" as RecordError; // under 0.1 s
@@ -93,7 +97,9 @@ export async function startRecording(options: { onSilence?: (spoke: boolean) => 
             reject(typeof err === "string" ? err : ("empty" as RecordError));
           }
         };
+        // Already stopped (the browser ended it): run the handler now, or the promise never settles.
         if (rec.state !== "inactive") rec.stop();
+        else void rec.onstop?.call(rec, new Event("stop"));
       }),
   };
 }

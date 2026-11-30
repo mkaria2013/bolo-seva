@@ -539,7 +539,7 @@ function FetchSteps({ phase }: { phase: number }) {
         <span className="mx-auto grid h-24 w-20 place-items-center rounded-lg border-2 border-dashed border-ink-3 text-ink-3"><Icon name="doc" size={34} /></span>
         <h2 className="text-center text-2xl font-bold">{d.fetchTitle}</h2>
         <FetchRow state={phase === 1 ? "busy" : "fail"} title={d.officialLink} note={phase === 1 ? d.tryingLink : d.noAnswer} />
-        <FetchRow state={phase === 2 ? "busy" : "wait"} title={d.bundledCopy} note={d.bundledNote.replace("{date}", "28 Nov 2026")} />
+        <FetchRow state={phase === 2 ? "busy" : "wait"} title={d.bundledCopy} note={d.bundledNote} />
       </div>
     </div>
   );

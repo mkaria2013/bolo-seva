@@ -33,7 +33,7 @@ export const hi: DeepPartial<Messages> = {
     keepReady: "साथ रखें: आधार कार्ड, 2 फ़ोटो", formReady: "फ़ॉर्म तैयार", signEmpty: "हस्ताक्षर का खाना खाली है",
     noFormTitle: "अभी कोई फ़ॉर्म नहीं", noFormBody: "ग्राहक बैंक और फ़ॉर्म का नाम बोले, तो बोलो सेवा बैंक का आधिकारिक PDF लाकर यहाँ खोलेगा।",
     fetchTitle: "आधिकारिक फ़ॉर्म ला रहे हैं", officialLink: "बैंक का आधिकारिक लिंक", tryingLink: "2 सेकंड तक कोशिश…", noAnswer: "जवाब नहीं मिला",
-    bundledCopy: "साथ रखी प्रति", bundledNote: "{date} को डाउनलोड की गई · SHA-256 जाँच", bundledChip: "साथ रखी प्रति · SHA-256 ✓",
+    bundledCopy: "साथ रखी प्रति", bundledNote: "बैंक की अपनी फ़ाइल, SHA-256 से जाँची गई", bundledChip: "साथ रखी प्रति · SHA-256 ✓",
     fillingNow: "अभी भर रहे हैं", notFillingYet: "अभी भरना शुरू नहीं", finalCheck: "अंतिम जाँच", zoomIn: "बड़ा", zoomOut: "छोटा", fit: "फ़िट",
     legend: { toFill: "भरना है", now: "अभी", notNeeded: "ज़रूरत नहीं", sign: "ग्राहक हस्ताक्षर करे", tap: "खाना दबाएँ: समझ दाईं ओर खुलेगी" },
     pdfError: "फ़ॉर्म का PDF दिखाया नहीं जा सका।",
