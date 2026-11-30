@@ -54,6 +54,11 @@ S: dict[str, dict[str, str]] = {
         "hi": "फ़ॉर्म तैयार है: {title}।",
         "en": "The form is ready: {title}.",
     },
+    "requirements_no_skip": {
+        "gu": "આ કામ માટે {required} ખાના ભરવાના છે.",
+        "hi": "इस काम के लिए {required} खाने भरने हैं।",
+        "en": "For this, {required} boxes need filling.",
+    },
     "requirements": {
         "gu": "આ કામ માટે {required} ખાના ભરવાના છે. બીજા {skipped} ખાના તમારા માટે લાગુ પડતા નથી.",
         "hi": "इस काम के लिए {required} खाने भरने हैं। बाकी {skipped} खाने आप पर लागू नहीं होते।",
@@ -225,6 +230,41 @@ S: dict[str, dict[str, str]] = {
         "gu": "બરાબર. બીજું કયું કામ છે?",
         "hi": "ठीक है। दूसरा कौन सा काम है?",
         "en": "All right. Which other service do you need?",
+    },
+    "optional_ask": {
+        "gu": "ફોર્મમાં બીજાં ખાના પણ ભરી શકાય, જેમ કે {options}. ભરવું હોય તો ખાનાનું નામ બોલો, નહીં તો 'ના' કહો.",
+        "hi": "फ़ॉर्म में और खाने भी भर सकते हैं, जैसे {options}। भरना हो तो खाने का नाम बोलें, नहीं तो 'ना' कहें।",
+        "en": "You can also fill other boxes, like {options}. Say the box's name to fill it, or 'no'.",
+    },
+    "optional_more": {
+        "gu": "બીજું કંઈ ભરવું છે? જેમ કે {options}. નહીં તો 'ના' કહો.",
+        "hi": "और कुछ भरना है? जैसे {options}। नहीं तो 'ना' कहें।",
+        "en": "Anything else to fill? Like {options}. Or say 'no'.",
+    },
+    "optional_added": {
+        "gu": "બરાબર, {label} પણ ભરીએ.",
+        "hi": "ठीक है, {label} भी भरते हैं।",
+        "en": "All right, let us fill the {label} too.",
+    },
+    "optional_which": {
+        "gu": "કયું ખાનું? જેમ કે {options}.",
+        "hi": "कौन सा खाना? जैसे {options}।",
+        "en": "Which box? For example {options}.",
+    },
+    "err_email": {
+        "gu": "ઈમેલ સમજાયો નહીં. જેમ કે 'ramesh at gmail dot com' બોલો, અથવા લખો.",
+        "hi": "ईमेल समझ नहीं आया। जैसे 'ramesh at gmail dot com' बोलें, या लिखें।",
+        "en": "I did not get the email. Say it like 'ramesh at gmail dot com', or type it.",
+    },
+    "err_landline": {
+        "gu": "STD કોડ સાથે ફોન નંબર બોલો, જેમ કે ૦૭૯ ૨૩૪૫ ૬૭૮૯.",
+        "hi": "STD कोड के साथ फ़ोन नंबर बोलें, जैसे ०७९ २३४५ ६७८९।",
+        "en": "Say the number with its STD code, like 079 2345 6789.",
+    },
+    "err_passport": {
+        "gu": "પાસપોર્ટ નંબરમાં એક અક્ષર અને ૭ અંક હોય છે, જેમ કે K1234567.",
+        "hi": "पासपोर्ट नंबर में एक अक्षर और ७ अंक होते हैं, जैसे K1234567।",
+        "en": "A passport number is one letter and 7 digits, like K1234567.",
     },
     "spell_ask": {
         "gu": "માફ કરશો. આધાર કાર્ડમાં જેમ લખ્યું છે તેમ નામ એક એક અક્ષર બોલો, જેમ કે 'ઝેડ એ વી ઈ આર'. અથવા નીચે લખી દો.",

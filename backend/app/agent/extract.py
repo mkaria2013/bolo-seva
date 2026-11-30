@@ -22,7 +22,21 @@ from app.language.enum_match import match_enum, synonyms_for
 from app.language.mobile import collect_digits, parse_mobile
 from app.language.normalize import fold, tokens
 from app.language.numbers import parse_amount
+from app.language.spelling import LETTERS
 from app.language.translit import plain_latin, to_latin_caps
+
+def _spoken_code(text: str) -> str:
+    """A code said aloud: "કે 1234567", "એ બી સી પી પી 1234 એફ" -> K1234567, ABCPP1234F.
+    Letter names (Gujarati, Hindi, English) become letters; digits stay; the rest goes."""
+    out = []
+    for word in to_ascii_digits(text).split():
+        letter = LETTERS.get(fold(word))
+        out.append(letter if letter else word)
+    return re.sub(r"[^0-9A-Za-z]", "", "".join(out)).upper()
+
+
+_EMAIL = re.compile(r"^[a-z0-9._%+\-]+@[a-z0-9.\-]+\.[a-z]{2,}$")
+_INDIAN = {w for p in ["ભારતીય", "ભારત", "indian", "india", "भारतीय", "भारत"] for w in tokens(p)}
 
 # Devanagari (U+0900) to Gujarati (U+0AFF): the scripts to_latin_caps transliterates.
 _INDIC = (0x0900, 0x0AFF)
@@ -184,7 +198,7 @@ def extract(
     elif t is FieldType.PINCODE:
         r = validate_pincode(collect_digits(text))
     elif t is FieldType.PAN:
-        r = validate_pan(re.sub(r"[^0-9A-Za-z]", "", to_ascii_digits(text)), _surname(values))
+        r = validate_pan(_spoken_code(text), _surname(values))
     elif t is FieldType.IFSC:
         r = validate_ifsc(re.sub(r"[^0-9A-Za-z]", "", to_ascii_digits(text)))
     elif t is FieldType.INR_AMOUNT:
@@ -199,6 +213,30 @@ def extract(
         if yn is YesNo.UNCLEAR:
             return _bad("yes_no")
         return Extraction(ok=True, value=yn is YesNo.YES)
+    elif field.id == "email":
+        # "ramesh dot patel at gmail dot com", "રમેશ એટ જીમેલ ડોટ કોમ" (the read-back shows it).
+        said = " " + fold(to_ascii_digits(text)) + " "
+        for word, sign in ((" at the rate ", "@"), (" at ", "@"), (" એટ ", "@"), (" एट ", "@"), (" dot ", "."), (" ડોટ ", "."), (" डॉट ", ".")):
+            said = said.replace(word, sign)
+        email = plain_latin(said).replace(" ", "").lower()
+        if not _EMAIL.match(email):
+            return _bad("email")
+        return Extraction(ok=True, value=email.upper())
+    elif field.id == "landline":
+        # With the STD code; the form prints +91 then the number without its leading 0.
+        digits = collect_digits(text).lstrip("0")
+        if digits.startswith("91") and len(digits) == 12:
+            digits = digits[2:]
+        if not digits.isdigit() or len(digits) != 10:
+            return _bad("landline")
+        return Extraction(ok=True, value="91" + digits)
+    elif field.id == "passport_no":
+        code = _spoken_code(text)
+        if not re.fullmatch(r"[A-Z][0-9]{7}", code):
+            return _bad("passport")
+        return Extraction(ok=True, value=code)
+    elif field.id == "nationality" and _INDIAN & set(tokens(text)):
+        return Extraction(ok=True, value="INDIAN")
     elif field.id.endswith("account_no"):
         # A bank account number is a text box on the slip, but it is digits only:
         # "એક બે ત્રણ…" must print as 123…, never as words. Indian banks use 9 to 18 digits.

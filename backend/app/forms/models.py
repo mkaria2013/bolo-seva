@@ -308,6 +308,11 @@ class ServiceDef(Contract):
     skip: list[Annotated[str, Field(pattern=FIELD_REF_PATTERN)]] = Field(
         default_factory=list
     )
+    # Boxes the customer may add if they want (email, PAN, passport...). Not asked
+    # unless chosen; then asked, checked and confirmed like any other box.
+    optional: list[Annotated[str, Field(pattern=FIELD_REF_PATTERN)]] = Field(
+        default_factory=list
+    )
     # field id -> condition expression, for example "has_pan == true".
     ask_only_if: dict[str, str] = Field(default_factory=dict)
     # field id -> fixed value that the service sets without a question.
@@ -472,6 +477,7 @@ class AgentState(StrEnum):
     BANK_PICK = "BANK_PICK"
     SERVICE_PICK = "SERVICE_PICK"
     EXPLAIN_PRODUCT = "EXPLAIN_PRODUCT"
+    OPTIONAL_PICK = "OPTIONAL_PICK"  # "anything else to fill?" before the read-back (additive)
     FORM_FETCH = "FORM_FETCH"
     EXPLAIN_REQUIREMENTS = "EXPLAIN_REQUIREMENTS"
     DOCUMENTS = "DOCUMENTS"
@@ -573,6 +579,8 @@ class SessionView(Contract):
     # Spelling mode (additive): the box being spelled, and the last spelling the
     # agent read back for it, so the screen can offer it for a one-letter fix.
     product_stage: str | None = None  # "area" / "decide" while the account is explained (additive)
+    # Optional boxes the customer can still add, in the order they are offered (additive).
+    optional_fields: list[str] = Field(default_factory=list)
     spelling_field: str | None = None
     last_heard: str | None = None
     form_id: str | None

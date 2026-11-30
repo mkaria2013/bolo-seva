@@ -150,6 +150,45 @@ AREA_SYNONYMS = {
 _KNOW_NOT = {w for p in ["ખબર", "पता", "know", "sure"] for w in tokens(p)}
 
 
+# ---- optional boxes: "ઈમેલ ઉમેરો", "PAN પણ લખો" --------------------------------
+_ADD_WORDS = {w for p in ["ઉમેરો", "ઉમેરવું", "ઉમેરવો", "ઉમેરવી", "પણ લખો", "add", "also", "जोड़ो", "जोड़ें", "भी लिखो"] for w in tokens(p)}
+_DONE_WORDS = {w for p in ["બસ", "કંઈ નહીં", "કશું નહીં", "nothing", "done", "बस", "कुछ नहीं"] for w in tokens(p)}
+_OPTIONAL_SYNONYMS = {
+    "email": ["ઈમેલ", "ઇમેલ", "મેઇલ", "email", "e-mail", "mail", "ईमेल"],
+    "pan_no": ["પાન", "pan", "पैन"],
+    "landline": ["લેન્ડલાઇન", "ફોન", "landline", "phone", "telephone", "लैंडलाइन", "फ़ोन"],
+    "passport_no": ["પાસપોર્ટ", "passport", "पासपोर्ट"],
+    "title": ["સંબોધન", "શ્રી", "શ્રીમતી", "title", "mr", "mrs", "संबोधन"],
+    "qualification": ["અભ્યાસ", "ભણતર", "education", "qualification", "पढ़ाई", "शिक्षा"],
+    "internet_banking": ["ઇન્ટરનેટ", "નેટ બેંકિંગ", "internet", "net banking", "इंटरनेट"],
+    "sms_alert": ["એસએમએસ", "sms", "એલર્ટ", "alert", "एसएमएस"],
+    "nationality": ["રાષ્ટ્રીયતા", "nationality", "राष्ट्रीयता"],
+    "applicant_middle_name": ["વચલું નામ", "middle name", "बीच का नाम"],
+    "mother_first_name": ["માતા", "માતાનું નામ", "મમ્મી", "mother", "माँ", "माता"],
+}
+
+
+def _optional_named(text: str, pack: FormPack, p: Plan, *, require_add_word: bool) -> str | None:
+    """The optional box the words name, or None. Anytime, an add word is needed
+    ("ઈમેલ ઉમેરો"); after "anything else?", the box's name alone is enough."""
+    if not p.optional:
+        return None
+    toks = tokens(text)
+    if require_add_word and not (_ADD_WORDS & set(toks)):
+        return None
+    fields = [f for f in pack.fieldmap.fields if f.id in p.optional]
+    hits = [fid for fid in p.optional if any(phrase_in(tokens(syn), toks) for syn in _OPTIONAL_SYNONYMS.get(fid, []) if tokens(syn))]
+    if len(hits) == 1:
+        return hits[0]
+    field_id, score = match_field_by_label(toks, fields, whole=True)
+    return field_id if score else None
+
+
+def _optional_examples(pack: FormPack, p: Plan, lang: Language, count: int = 5) -> str:
+    labels = [loc(f.label, lang) for fid in p.optional[:count] if (f := pack.fieldmap.get(fid)) is not None]
+    return ", ".join(labels)
+
+
 def _bank_hits(text: str, names: Mapping[str, LocalizedText]) -> set[str]:
     """Every bank named in the answer: by a word only its name has, or by a synonym.
 
@@ -271,6 +310,7 @@ class ConversationEngine:
             bank_code=s.bank_code,
             spelling_field=s.spelling_for if s.awaiting is Awaiting.SPELLING else None,
             product_stage=s.product_stage if s.product_stage in ("area", "decide") else None,
+            optional_fields=list(p.optional) if (p := self._plan(s, self._pack(s))) is not None else [],
             last_heard=s.last_heard.get(s.spelling_for or "") if s.awaiting is Awaiting.SPELLING else None,
             form_id=s.form_id,
             service_id=s.service_id,
@@ -358,6 +398,12 @@ class ConversationEngine:
             # "ચાલુ કરો" or "હા" only resumes. Anything else is also the answer: keep it.
             words = tokens(text)
             if not words or all(w in _RESUME_WORDS or is_yes_or_no_word(w) for w in words):
+                return self._finish(s, turn)
+
+        if pack is not None and p is not None and s.consent and step.state is not AgentState.OPTIONAL_PICK:
+            added = _optional_named(text, pack, p, require_add_word=True)
+            if added is not None:
+                self._add_optional(s, pack, added, turn)
                 return self._finish(s, turn)
 
         answering = step.state is AgentState.FILLING and s.pending is None and current is not None
@@ -454,6 +500,8 @@ class ConversationEngine:
                 turn.say(t("not_understood", lang))
         elif state is AgentState.EXPLAIN_PRODUCT:
             self._product_answer(s, text, turn)
+        elif state is AgentState.OPTIONAL_PICK and pack is not None and p is not None:
+            self._optional_answer(s, pack, p, text, turn)
         elif state is AgentState.FILLING and pack is not None and step.field_id:
             self._fill(s, pack, step.field_id, text, src, turn)
         elif state is AgentState.SECTION_READ_BACK:
@@ -564,6 +612,30 @@ class ConversationEngine:
         turn.say(self._error_text(f, ex.error or "invalid", lang))
         if s.retries[field_id] >= OFFER_TYPING_AFTER:
             turn.say(t("offer_typing", lang))
+
+    # ------------------------------------------------------- optional boxes
+
+    def _add_optional(self, s: SessionState, pack: FormPack, field_id: str, turn: _Turn) -> None:
+        if field_id not in s.extra_fields:
+            s.extra_fields.append(field_id)
+        s.read_back_ok = s.confirmed = False  # a new box: the read-back and the final yes again
+        f = pack.fieldmap.get(field_id)
+        turn.say(t("optional_added", s.language, label=loc(f.label if f else None, s.language)))
+        self._audit(s, "optional_added", detail={"field_id": field_id})
+
+    def _optional_answer(self, s: SessionState, pack: FormPack, p: Plan, text: str, turn: _Turn) -> None:
+        lang = s.language
+        chosen = _optional_named(text, pack, p, require_add_word=False)
+        if chosen is not None:
+            self._add_optional(s, pack, chosen, turn)
+            return
+        yn = read_yes_no(text)
+        if yn is YesNo.NO or _DONE_WORDS & set(tokens(text)):
+            s.optional_done = True
+            return
+        # "હા" without a box, or a word that names no box: ask which.
+        turn.say(t("optional_which", lang, options=_optional_examples(pack, p, lang)))
+        turn.ask = False
 
     # ---------------------------------------------------------- the account
 
@@ -801,7 +873,8 @@ class ConversationEngine:
         step = next_step(s, p)
         if step.state is AgentState.FILLING and not s.explained and pack is not None and p is not None:
             turn.parts.insert(0, t("form_ready", lang, title=loc(pack.source.title, lang)))
-            turn.parts.insert(1, t("requirements", lang, required=len(p.required), skipped=len(p.skipped)))
+            key = "requirements" if p.skipped else "requirements_no_skip"
+            turn.parts.insert(1, t(key, lang, required=len(p.required), skipped=len(p.skipped)))
             s.explained = True
 
         if turn.repeat:
@@ -843,6 +916,9 @@ class ConversationEngine:
             return t("service_pick_ask", lang, options=names)
         if state is AgentState.EXPLAIN_PRODUCT:
             return self._product_text(s, lang)
+        if state is AgentState.OPTIONAL_PICK and pack is not None and p is not None:
+            key = "optional_more" if s.extra_fields else "optional_ask"
+            return t(key, lang, options=_optional_examples(pack, p, lang))
         if state is AgentState.FILLING and pack is not None and step.field_id:
             f = pack.fieldmap.get(step.field_id)
             assert f is not None
@@ -935,7 +1011,7 @@ class ConversationEngine:
     def _plan(self, s: SessionState, pack: FormPack | None) -> Plan | None:
         if pack is None or s.service_id is None or s.service_id not in pack.services:
             return None
-        return plan(pack, s.service_id, s.values, self.today())
+        return plan(pack, s.service_id, s.values, self.today(), s.extra_fields)
 
     @staticmethod
     def _field(pack: FormPack | None, field_id: str | None) -> FieldDef | None:

@@ -134,6 +134,9 @@ def _check_references(pack: FormPack) -> None:
             raise PackLoadError(
                 f"services.json: {service_id} requires and skips {sorted(both)}"
             )
+        for field_id in service.optional:
+            if pack.fieldmap.get(field_id) is None:
+                raise PackLoadError(f"services.json: {service_id}.optional names no field: {field_id!r}")
         for kind in ("ask_only_if", "force"):
             for field_id in getattr(service, kind):
                 if pack.fieldmap.get(field_id) is None:

@@ -60,6 +60,15 @@ describe("live conversation (Person B's engine)", () => {
     expect(liveSuggestions(s)).toEqual(["બચત ખાતું, એક ધારક", "સગીર માટે બચત ખાતું"]);
   });
 
+  it("optional boxes: offered by name with a 'no', and shown as optional until added", () => {
+    let s = liveReducer(open(), { type: "liveForms", forms: FORMS });
+    s = liveReducer(s, { type: "labels", labels: { email: { gu: "ઈમેલ સરનામું", en: "Email address" }, pan_no: { gu: "PAN નંબર", en: "PAN number" } } });
+    s = liveReducer(s, { type: "liveReply", res: reply({ state: "OPTIONAL_PICK" }) });
+    s = liveReducer(s, { type: "liveSession", view: view({ optional_fields: ["email", "pan_no"] }) });
+    expect(liveSuggestions(s)).toEqual(["ના", "ઈમેલ સરનામું", "PAN નંબર"]);
+    expect(s.optionalFields).toEqual(["email", "pan_no"]);
+  });
+
   it("spelling mode: no sample answers, and the view's spelling reaches the state", () => {
     let s = liveReducer(open(), { type: "liveForms", forms: FORMS });
     s = liveReducer(s, { type: "liveReply", res: reply({ state: "FILLING", current_field: "applicant_first_name" }) });

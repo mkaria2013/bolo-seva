@@ -80,6 +80,7 @@ const ZONE: Record<BoxStatus, string> = {
   skip: "bg-[repeating-linear-gradient(-45deg,rgb(110_114_124/.16)_0_.6cqw,transparent_.6cqw_1.2cqw)]",
   cond: "outline outline-[.3cqw] outline-dashed outline-[rgb(110_114_124/.7)] outline-offset-[.5cqw]",
   sign: "bg-[rgb(var(--c-ink)/.05)]",
+  optional: "outline outline-[.25cqw] outline-dotted outline-[rgb(var(--c-ok)/.6)] outline-offset-[.4cqw]",
 };
 
 function Rect({ box, page, className, children, onClick, label, fieldId }: { box: PdfBox; page: PageSize; className?: string; children?: ReactNode; onClick?: () => void; label?: string; fieldId?: string }) {

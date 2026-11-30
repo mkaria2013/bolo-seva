@@ -84,6 +84,9 @@ class SessionState(BaseModel):
     # asking "open this account?"), "done" (or no facts for this service).
     product_stage: str | None = None
     area: str | None = None  # metro_urban, semi_urban, rural
+    # Optional boxes the customer chose to fill, and whether "anything else?" is answered.
+    extra_fields: list[str] = Field(default_factory=list)
+    optional_done: bool = False
     said: list[str] = Field(default_factory=list)  # "say:" keys already spoken
 
     last_agent_text: str | None = None

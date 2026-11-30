@@ -36,6 +36,24 @@ COMMON_SYNONYMS: dict[str, list[str]] = {
 }
 
 FIELD_SYNONYMS: dict[str, dict[str, list[str]]] = {
+    "title": {
+        "mr": ["શ્રી", "મિસ્ટર", "mr", "mister", "श्री"],
+        "mrs": ["શ્રીમતી", "મિસિસ", "mrs", "श्रीमती"],
+        "ms": ["કુમારી", "મિસ", "ms", "miss", "कुमारी", "सुश्री"],
+    },
+    "residential_status": {
+        "resident": ["ભારતમાં", "ભારતમાં રહું છું", "resident", "resident indian", "india", "भारत में"],
+        "nri": ["એનઆરઆઈ", "nri", "non resident", "વિદેશમાં", "विदेश में"],
+        "pio_oci": ["pio", "oci"],
+    },
+    "qualification": {
+        "under_graduate": ["૧૦ પાસ", "૧૨ પાસ", "ધોરણ", "એસએસસી", "એચએસસી", "ssc", "hsc", "10th", "12th", "under graduate", "matric", "दसवीं", "बारहवीं"],
+        "graduate": ["ગ્રેજ્યુએટ", "સ્નાતક", "graduate", "bachelor", "ba", "bcom", "bsc", "स्नातक"],
+        "post_graduate": ["અનુસ્નાતક", "પોસ્ટ ગ્રેજ્યુએટ", "માસ્ટર", "post graduate", "master", "ma", "mcom", "msc", "mba", "स्नातकोत्तर"],
+        "others": ["ભણ્યા નથી", "અભણ", "અન્ય", "other", "others", "none", "अन्य"],
+    },
+    "internet_banking": {"yes": ["હા", "હાં", "જોઈએ", "yes", "हाँ", "हां", "चाहिए"], "no": ["ના", "નથી જોઈતું", "no", "नहीं", "ना"]},
+    "sms_alert": {"yes": ["હા", "હાં", "જોઈએ", "yes", "हाँ", "हां", "चाहिए"], "no": ["ના", "નથી જોઈતું", "no", "नहीं", "ना"]},
     "marital_status": {
         "married": ["પરિણીત", "લગ્ન થયા છે", "લગ્ન થયેલ", "શાદીશુદા", "विवाहित", "शादीशुदा", "married"],
         "single": ["અપરિણીત", "કુંવારો", "કુંવારી", "લગ્ન નથી થયા", "अविवाहित", "कुंवारा", "कुंवारी", "single", "unmarried", "not married"],

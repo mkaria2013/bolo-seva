@@ -218,7 +218,7 @@ def test_gender_is_asked_and_ticked_on_both_bank_of_baroda_forms():
                 cur = j.get("current_field")
                 asked.add(cur)
                 text = answers[cur] if (j["state"] == "FILLING" and not j["needs_confirm"] and cur in answers) else (
-                    "હા, ફોર્મ બનાવો" if j["state"] == "FINAL_CONFIRM" else "મોટું શહેર" if j["state"] == "EXPLAIN_PRODUCT" and "શાખા ક્યાં" in j["agent_text"] else "હા")
+                    "હા, ફોર્મ બનાવો" if j["state"] == "FINAL_CONFIRM" else "ના" if j["state"] == "OPTIONAL_PICK" else "મોટું શહેર" if j["state"] == "EXPLAIN_PRODUCT" and "શાખા ક્યાં" in j["agent_text"] else "હા")
                 j = c.post(f"/api/sessions/{sid}/turn", json={"text": text, "source": "typed"}).json()
             assert "gender" in asked and j["state"] == "RENDER_PDF"
             pdf = c.post(f"/api/sessions/{sid}/render", json={}).content
@@ -315,7 +315,7 @@ def test_occupation_income_and_mobile_print_in_their_cells():
                 break
             cur = j.get("current_field")
             text = answers[cur] if (j["state"] == "FILLING" and not j["needs_confirm"] and cur in answers) else (
-                "હા, ફોર્મ બનાવો" if j["state"] == "FINAL_CONFIRM" else "મોટું શહેર" if j["state"] == "EXPLAIN_PRODUCT" and "શાખા ક્યાં" in j["agent_text"] else "હા")
+                "હા, ફોર્મ બનાવો" if j["state"] == "FINAL_CONFIRM" else "ના" if j["state"] == "OPTIONAL_PICK" else "મોટું શહેર" if j["state"] == "EXPLAIN_PRODUCT" and "શાખા ક્યાં" in j["agent_text"] else "હા")
             j = c.post(f"/api/sessions/{sid}/turn", json={"text": text, "source": "typed"}).json()
         pdf = c.post(f"/api/sessions/{sid}/render", json={}).content
     with pdfplumber.open(io.BytesIO(pdf)) as d:
@@ -597,6 +597,9 @@ def _addr_session(extra):
         if r.state is AgentState.EXPLAIN_PRODUCT:
             r = e.run_turn(sid, "મોટું શહેર" if "શાખા ક્યાં" in r.agent_text else "હા", None, "typed")
             continue
+        if r.state is AgentState.OPTIONAL_PICK:
+            r = e.run_turn(sid, "ના", None, "typed")  # no optional boxes in this test
+            continue
         r = e.run_turn(sid, "હા" if r.needs_confirm else answers[r.current_field], None, "typed")
     return e, sid, r
 
@@ -678,3 +681,71 @@ def test_a_service_without_bank_facts_goes_straight_to_the_form():
         assert r.state is AgentState.FILLING
     sid, r = _talk(e, ["હા", "ડેમો બેંક"])
     assert r.state is AgentState.FILLING
+
+
+# ---- optional boxes: filled only if the customer wants ----------------------------
+
+OPT = {**ADDR, "perm_line_1": "એ જ", "comm_line_1": "એ જ", "email": "ramesh dot patel at gmail dot com",
+       "pan_no": "એ બી સી પી પી 1234 એફ", "passport_no": "કે 1234567", "landline": "079 2345 6789"}
+
+
+def test_optional_boxes_are_offered_before_the_read_back_and_filled_on_request():
+    e = _engine()
+    sid = e.create_session("bob_aof_individual", "savings_regular", None).session_id
+    for t in ["હા", "મોટું શહેર", "હા"]:
+        r = e.run_turn(sid, t, None, "typed")
+    picks = iter(["PAN", "પાસપોર્ટ", "ના"])
+    offered = None
+    for _ in range(150):
+        if r.state in (AgentState.SECTION_READ_BACK, AgentState.FINAL_CONFIRM):
+            break
+        if r.state is AgentState.OPTIONAL_PICK:
+            offered = offered or r.agent_text
+            r = e.run_turn(sid, next(picks), None, "typed")
+            continue
+        if r.current_field == "mobile" and "email" not in e.get(sid).extra_fields:
+            r = e.run_turn(sid, "ઈમેલ ઉમેરો", None, "typed")  # at any time, by voice
+            continue
+        r = e.run_turn(sid, "હા" if r.needs_confirm else OPT[r.current_field], None, "typed")
+    st = e.get(sid)
+    assert r.state is AgentState.SECTION_READ_BACK
+    assert offered and "PAN" in offered
+    assert st.extra_fields == ["email", "pan_no", "passport_no"]
+    assert (st.values["email"], st.values["pan_no"], st.values["passport_no"]) == ("RAMESH.PATEL@GMAIL.COM", "ABCPP1234F", "K1234567")
+    assert "landline" in e.view(sid).optional_fields  # still offered, not added
+
+
+def test_no_optional_boxes_by_default_and_none_counted_as_not_applicable():
+    from app.agent.planner import plan
+
+    p = plan(AOF, "savings_regular", {})
+    assert not set(p.optional) & set(p.required) and not p.skipped and "email" in p.optional
+
+
+@pytest.mark.parametrize(
+    ("fid", "said", "want"),
+    [("email", "ramesh dot patel at gmail dot com", "RAMESH.PATEL@GMAIL.COM"), ("email", "રમેશ એટ જીમેલ ડોટ કોમ", None),
+     ("landline", "079 2345 6789", "917923456789"), ("landline", "12345", None), ("passport_no", "કે 1234567", "K1234567"),
+     ("passport_no", "12345", None), ("nationality", "ભારતીય", "INDIAN"), ("title", "શ્રીમતી", "mrs"),
+     ("qualification", "ગ્રેજ્યુએટ", "graduate"), ("residential_status", "ભારતમાં રહું છું", "resident"),
+     ("internet_banking", "હા", "yes"), ("sms_alert", "ના", "no")],
+)
+def test_optional_answers(fid, said, want):
+    r = extract(AOF.fieldmap.get(fid), said, values={"applicant_last_name": "PATEL"})
+    assert (r.value if r.ok else None) == want
+
+
+def test_optional_boxes_print_in_their_measured_cells():
+    v = {"title": "mrs", "nationality": "INDIAN", "passport_no": "K1234567", "residential_status": "resident",
+         "landline": "917923456789", "email": "RAMESH@EXAMPLE.COM", "qualification": "graduate", "pan_no": "ABCPP1234F",
+         "internet_banking": "yes", "sms_alert": "no", "applicant_last_name": "PATEL"}
+    result = filler.fill(AOF, filler.apply_wrap(AOF, v))
+    assert not result.issues
+    with pdfplumber.open(io.BytesIO(result.pdf)) as d:
+        p1, p2, p3, p6 = (d.pages[i].extract_words() for i in (0, 1, 2, 5))
+    xs = lambda words, lo, hi, top: [w for w in words if w["text"].upper() == "X" and lo <= w["x0"] and w["x1"] <= hi and top[0] <= w["top"] <= top[1]]  # noqa: E731
+    assert xs(p1, 240.0, 258.0, (484, 497))  # Mrs
+    assert xs(p3, 229.6, 293.4, (104, 124))  # Graduate
+    assert xs(p6, 249.0, 280.6, (73, 89)) and xs(p6, 372.8, 405.0, (98, 114))  # internet yes, SMS no
+    assert any(w["text"] == "RAMESH@EXAMPLE.COM" and w["x0"] >= 229.6 for w in p2)  # email in its value cell
+    assert any(w["text"] == "K1234567" and w["x1"] <= 227.6 for w in p2)

@@ -44,6 +44,8 @@ def next_step(session: SessionState, plan: Plan | None) -> Step:
     field_id = plan.next_empty(session.values)
     if field_id is not None:
         return Step(AgentState.FILLING, field_id)
+    if plan.optional and not session.optional_done:
+        return Step(AgentState.OPTIONAL_PICK)
     if not session.read_back_ok:
         return Step(AgentState.SECTION_READ_BACK)
     if not session.confirmed:

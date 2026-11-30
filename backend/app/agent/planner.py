@@ -26,7 +26,7 @@ import datetime as dt
 
 from app.clock import today as india_today
 import logging
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 
 from pydantic import BaseModel, Field
 
@@ -47,6 +47,8 @@ class Plan(BaseModel):
     blocked: list[str] = Field(default_factory=list)
     says: list[str] = Field(default_factory=list)
     fired_rules: list[str] = Field(default_factory=list)
+    # Boxes the customer may still add (in the service's order); chosen ones are in required.
+    optional: list[str] = Field(default_factory=list)
 
     def next_empty(self, values: Mapping[str, FieldValue]) -> str | None:
         return next((f for f in self.required if values.get(f) in (None, "")), None)
@@ -73,13 +75,16 @@ def plan(
     service_id: str,
     values: Mapping[str, FieldValue],
     today: dt.date | None = None,
+    extra: Iterable[str] = (),
 ) -> Plan:
+    """``extra``: optional boxes the customer chose to fill (email, PAN...)."""
     today = today or india_today()
+    extra = tuple(extra)
     if service_id not in pack.services:
         raise KeyError(f"{pack.form_id} has no service {service_id!r}")
 
     for _ in range(MAX_SERVICE_SWITCHES + 1):
-        result, switch_to = _plan_once(pack, service_id, values, today)
+        result, switch_to = _plan_once(pack, service_id, values, today, extra)
         if not switch_to or switch_to == service_id or switch_to not in pack.services:
             return result
         service_id = switch_to
@@ -88,7 +93,7 @@ def plan(
 
 
 def _plan_once(
-    pack: FormPack, service_id: str, values: Mapping[str, FieldValue], today: dt.date
+    pack: FormPack, service_id: str, values: Mapping[str, FieldValue], today: dt.date, extra: tuple[str, ...] = ()
 ) -> tuple[Plan, str | None]:
     service = pack.services[service_id]
     # A continuation line (another field's wrap_to) holds the rest of that answer.
@@ -134,13 +139,16 @@ def _plan_once(
     for ref in service.skip:
         wanted -= set(pack.expand(ref))
     wanted |= rule_wanted
+    wanted |= set(extra) & set(service.optional)  # the customer chose these: asked like the rest
     wanted -= blocked
     forced = dict(service.force)
     wanted -= set(forced)
     wanted &= set(fillable)
 
     required = sorted(wanted, key=lambda f: order[f])
-    skipped = [f for f in fillable if f not in wanted and f not in forced]
+    optional_left = [f for f in service.optional if f not in wanted and f in fillable and f not in forced]
+    # Skipped: boxes that do not apply. Optional boxes are not skipped: the customer may add them.
+    skipped = [f for f in fillable if f not in wanted and f not in forced and f not in optional_left]
     result = Plan(
         service_id=service_id,
         required=required,
@@ -149,5 +157,6 @@ def _plan_once(
         blocked=sorted(blocked, key=lambda f: order[f]),
         says=says,
         fired_rules=fired,
+        optional=optional_left,
     )
     return result, switch_to

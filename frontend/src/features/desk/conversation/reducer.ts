@@ -59,6 +59,8 @@ export interface ConversationState {
   spelling: string | null;
   /** Live: the account explanation before filling ("area" or "decide"). */
   productStage: string | null;
+  /** Live: optional boxes the customer can still add (email, PAN...). */
+  optionalFields: string[];
   lastHeard: string | null;
   formId: string | null;
   serviceId: string | null;
@@ -103,6 +105,7 @@ export const initialState: ConversationState = {
   bankCode: null,
   spelling: null,
   productStage: null,
+  optionalFields: [],
   lastHeard: null,
   formId: null,
   serviceId: null,
@@ -222,7 +225,7 @@ export function reducer(s: ConversationState, a: Action): ConversationState {
 
 /* ---------- derived helpers used by the panels ---------- */
 
-export type BoxStatus = "ok" | "now" | "todo" | "skip" | "cond" | "sign" | "confirm";
+export type BoxStatus = "ok" | "now" | "todo" | "skip" | "cond" | "sign" | "confirm" | "optional";
 
 export function boxStatus(s: ConversationState, field: string, form?: FormDetail | null): BoxStatus {
   if (s.pending?.field === field || s.heard === field) return "confirm";
@@ -231,9 +234,12 @@ export function boxStatus(s: ConversationState, field: string, form?: FormDetail
   if (svc) {
     const def = form?.fields.find((f) => f.id === field);
     if (def?.render.leave_blank) return "sign";
-    if (svc.skip.includes(field) || field in svc.force) return "skip";
+    // A box the customer added (optional) is asked and filled like any other.
     if (field === s.current) return "now";
     if (s.values[field] != null) return "ok";
+    if (s.optionalFields.includes(field)) return "optional"; // may be added, not asked
+    if (svc.optional?.includes(field)) return "todo"; // added: waiting for its turn
+    if (svc.skip.includes(field) || field in svc.force) return "skip";
     if (svc.require.includes(field)) return "todo";
     if (field in svc.ask_only_if) return "cond";
     return "skip";

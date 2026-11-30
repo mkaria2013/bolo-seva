@@ -37,7 +37,26 @@
     "force": {
       "mobile_country_code": "91",
       "address_country": "INDIA"
-    }
+    },
+    "optional": [
+      "email",
+      "pan_no",
+      "landline",
+      "title",
+      "applicant_middle_name",
+      "mother_first_name",
+      "mother_last_name",
+      "nationality",
+      "passport_no",
+      "other_id_no",
+      "residential_status",
+      "qualification",
+      "designation",
+      "purpose_of_account",
+      "source_of_funds",
+      "internet_banking",
+      "sms_alert"
+    ]
   },
   "savings_minor_guardian": {
     "label": {
@@ -76,6 +95,23 @@
       "mobile_country_code": "91",
       "marital_status": "single",
       "address_country": "INDIA"
-    }
+    },
+    "optional": [
+      "email",
+      "pan_no",
+      "landline",
+      "title",
+      "applicant_middle_name",
+      "nationality",
+      "passport_no",
+      "other_id_no",
+      "residential_status",
+      "qualification",
+      "designation",
+      "purpose_of_account",
+      "source_of_funds",
+      "internet_banking",
+      "sms_alert"
+    ]
   }
 }

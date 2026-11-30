@@ -18,11 +18,11 @@ import { boxStatus, helperMayType, isDone, nextStep, type Action, type BoxStatus
 
 export type GuideTab = "guide" | "fields" | "log";
 
-const STATUS_TONE: Record<BoxStatus, Tone> = { ok: "ok", now: "now", todo: "neutral", skip: "off", cond: "off", sign: "off", confirm: "warn" };
-const STATUS_MARK: Record<BoxStatus, string> = { ok: "✓", now: "▶", todo: "", skip: "–", cond: "?", sign: "✎", confirm: "!" };
+const STATUS_TONE: Record<BoxStatus, Tone> = { ok: "ok", now: "now", todo: "neutral", skip: "off", cond: "off", sign: "off", confirm: "warn", optional: "neutral" };
+const STATUS_MARK: Record<BoxStatus, string> = { ok: "✓", now: "▶", todo: "", skip: "–", cond: "?", sign: "✎", confirm: "!", optional: "+" };
 const FLOW = ["GREETING", "SERVICE_PICK", "FORM_FETCH", "EXPLAIN_REQUIREMENTS", "EXPLAIN_PRODUCT", "FILLING", "FINAL_CONFIRM", "DELIVER"] as const;
 /** Person B's engine, step by step (live mode). */
-const LIVE_FLOW = ["GREETING", "BANK_PICK", "SERVICE_PICK", "EXPLAIN_PRODUCT", "FILLING", "SECTION_READ_BACK", "FINAL_CONFIRM", "RENDER_PDF"] as const;
+const LIVE_FLOW = ["GREETING", "BANK_PICK", "SERVICE_PICK", "EXPLAIN_PRODUCT", "FILLING", "OPTIONAL_PICK", "SECTION_READ_BACK", "FINAL_CONFIRM", "RENDER_PDF"] as const;
 
 function shown(field: string, v: string | undefined): string {
   if (!v) return "";
@@ -184,6 +184,19 @@ function FieldsTabView({ conv, form, onPick, act, send }: { conv: ConversationSt
                 </div>
                 <span className="flex gap-1">
                   <button type="button" onClick={() => onPick(f.id)} aria-label={d.explain} className="grid h-9 w-9 place-items-center rounded-lg border border-line"><Icon name="info" size={16} /></button>
+                  {conv.mode === "live" && send && status === "optional" && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        send(`${pick(f.label)} ${d.addWord}`, "typed");
+                        toast(d.addAsked);
+                      }}
+                      className="inline-flex h-9 items-center gap-1 rounded-lg border border-ok/50 px-2.5 text-sm font-semibold text-ok"
+                    >
+                      <Icon name="plus" size={14} />
+                      {d.addBox}
+                    </button>
+                  )}
                   {changeable && (
                     <button
                       type="button"

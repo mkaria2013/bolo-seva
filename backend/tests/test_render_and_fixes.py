@@ -291,7 +291,7 @@ def test_a_long_address_is_accepted_and_the_pdf_renders(tmp_path):
             if j["state"] == "RENDER_PDF":
                 break
             cur = j.get("current_field")
-            text = answers[cur] if (j["state"] == "FILLING" and not j["needs_confirm"] and cur in answers) else ("હા, ફોર્મ બનાવો" if j["state"] == "FINAL_CONFIRM" else "મોટું શહેર" if j["state"] == "EXPLAIN_PRODUCT" and "શાખા ક્યાં" in j["agent_text"] else "હા")
+            text = answers[cur] if (j["state"] == "FILLING" and not j["needs_confirm"] and cur in answers) else ("હા, ફોર્મ બનાવો" if j["state"] == "FINAL_CONFIRM" else "ના" if j["state"] == "OPTIONAL_PICK" else "મોટું શહેર" if j["state"] == "EXPLAIN_PRODUCT" and "શાખા ક્યાં" in j["agent_text"] else "હા")
             j = c.post(f"/api/sessions/{sid}/turn", json={"text": text, "source": "typed"}).json()
         assert j["state"] == "RENDER_PDF"
         assert c.get(f"/api/sessions/{sid}/render/preflight").json()["ok"] is True
@@ -307,7 +307,8 @@ def test_continuation_lines_are_never_asked_or_counted_as_skipped(bob_pack):
     assert "address_line_2" not in p.skipped and "address_line_3" not in p.skipped
     # 10 boxes, plus gender and marital status, PIN code, and the permanent and communication
     # address blocks (4 asked boxes each; "same" fills a block in one answer). Mapped 30 Nov.
-    assert len(p.required) == 21 and len(p.skipped) == 4
+    # The 4 boxes skipped before (email, middle and mother's names) are now optional, with 13 more.
+    assert len(p.required) == 21 and len(p.skipped) == 0 and len(p.optional) == 17
 
 
 def test_an_address_in_english_does_not_switch_the_language():

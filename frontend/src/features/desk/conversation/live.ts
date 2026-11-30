@@ -103,8 +103,8 @@ export function liveReducer(s: ConversationState, a: LiveAction): ConversationSt
     case "liveForms":
       return { ...s, forms: a.forms };
     case "liveSession": {
-      const { form_id, service_id, bank_code, spelling_field, last_heard, product_stage } = a.view;
-      const next = { ...s, bankCode: bank_code ?? null, formId: form_id, serviceId: service_id, spelling: spelling_field ?? null, lastHeard: last_heard ?? null, productStage: product_stage ?? null };
+      const { form_id, service_id, bank_code, spelling_field, last_heard, product_stage, optional_fields } = a.view;
+      const next = { ...s, bankCode: bank_code ?? null, formId: form_id, serviceId: service_id, spelling: spelling_field ?? null, lastHeard: last_heard ?? null, productStage: product_stage ?? null, optionalFields: optional_fields ?? [] };
       // Open the form pane as soon as the engine knows which form it is.
       return form_id && s.fetch !== 3 ? { ...next, fetch: 3 } : next;
     }
@@ -193,6 +193,10 @@ export function liveSuggestions(s: ConversationState): string[] {
     return forms.flatMap((f) => f.services.map((sv) => sv.label[l] ?? sv.label.en));
   }
   if (s.state === "FINAL_CONFIRM") return [MAKE_IT[l], NO[l]];
+  // "Anything else to fill?": the first few optional boxes by name, and "no".
+  if (s.state === "OPTIONAL_PICK") {
+    return [NO[l], ...s.optionalFields.slice(0, 4).map((id) => s.labels[id]?.[l] ?? s.labels[id]?.en ?? id)];
+  }
   // The account, before the form: where the branch is, then "open this account?".
   if (s.state === "EXPLAIN_PRODUCT") {
     if (s.productStage === "area") return [AREA.city[l], AREA.town[l], AREA.village[l]];

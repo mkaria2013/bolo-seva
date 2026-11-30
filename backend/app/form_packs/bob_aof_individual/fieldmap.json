@@ -406,14 +406,10 @@
       },
       "placement": {
         "type": "line",
-        "anchor": {
-          "text": "Email address",
-          "occurrence": 1
-        },
-        "dx": 78.68,
-        "dy": -2.0,
-        "width": 200.0,
-        "height": 14.0
+        "x": 233.0,
+        "y": 71.2,
+        "width": 340.0,
+        "height": 24.1
       },
       "render": {
         "font": "mono",
@@ -991,6 +987,463 @@
       },
       "verified": false,
       "max_chars": 12
+    },
+    {
+      "id": "title",
+      "page": 1,
+      "type": "enum",
+      "label": {
+        "en": "Title (Mr / Mrs / Ms)",
+        "gu": "સંબોધન (શ્રી / શ્રીમતી / કુમારી)",
+        "hi": "संबोधन (श्री / श्रीमती / कुमारी)"
+      },
+      "options": {
+        "mr": {
+          "en": "Mr",
+          "gu": "શ્રી",
+          "hi": "श्री"
+        },
+        "mrs": {
+          "en": "Mrs",
+          "gu": "શ્રીમતી",
+          "hi": "श्रीमती"
+        },
+        "ms": {
+          "en": "Ms",
+          "gu": "કુમારી",
+          "hi": "कुमारी"
+        }
+      },
+      "placement": {
+        "type": "checkbox_group",
+        "options": {
+          "mr": {
+            "x": 153.0,
+            "y": 295.8,
+            "size": 12
+          },
+          "mrs": {
+            "x": 243.0,
+            "y": 295.8,
+            "size": 12
+          },
+          "ms": {
+            "x": 330.7,
+            "y": 295.8,
+            "size": 12
+          }
+        }
+      },
+      "render": {
+        "mark": "X",
+        "font": "sans",
+        "size": 10
+      },
+      "verified": false
+    },
+    {
+      "id": "nationality",
+      "page": 2,
+      "type": "text",
+      "label": {
+        "en": "Nationality",
+        "gu": "રાષ્ટ્રીયતા",
+        "hi": "राष्ट्रीयता"
+      },
+      "placement": {
+        "type": "line",
+        "x": 465.0,
+        "y": 665.4,
+        "width": 108.0,
+        "height": 19.0
+      },
+      "render": {
+        "font": "mono",
+        "size": 10.0,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false,
+      "max_chars": 18
+    },
+    {
+      "id": "passport_no",
+      "page": 2,
+      "type": "text",
+      "label": {
+        "en": "Passport number",
+        "gu": "પાસપોર્ટ નંબર",
+        "hi": "पासपोर्ट नंबर"
+      },
+      "placement": {
+        "type": "line",
+        "x": 42.0,
+        "y": 632.8,
+        "width": 182.0,
+        "height": 19.0
+      },
+      "render": {
+        "font": "mono",
+        "size": 10.0,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false,
+      "max_chars": 12
+    },
+    {
+      "id": "other_id_no",
+      "page": 2,
+      "type": "text",
+      "label": {
+        "en": "Other identity proof number",
+        "gu": "બીજા ઓળખપત્રનો નંબર",
+        "hi": "दूसरे पहचान पत्र का नंबर"
+      },
+      "placement": {
+        "type": "line",
+        "x": 42.0,
+        "y": 606.5,
+        "width": 182.0,
+        "height": 12.7
+      },
+      "render": {
+        "font": "mono",
+        "size": 10.0,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false,
+      "max_chars": 24
+    },
+    {
+      "id": "residential_status",
+      "page": 2,
+      "type": "enum",
+      "label": {
+        "en": "Residential status",
+        "gu": "રહેઠાણની સ્થિતિ",
+        "hi": "निवास की स्थिति"
+      },
+      "options": {
+        "resident": {
+          "en": "Resident Indian",
+          "gu": "ભારતમાં રહેતા ભારતીય",
+          "hi": "भारत में रहने वाले भारतीय"
+        },
+        "nri": {
+          "en": "Non-resident Indian (NRI)",
+          "gu": "વિદેશમાં રહેતા ભારતીય (NRI)",
+          "hi": "विदेश में रहने वाले भारतीय (NRI)"
+        },
+        "pio_oci": {
+          "en": "PIO / OCI",
+          "gu": "PIO / OCI",
+          "hi": "PIO / OCI"
+        }
+      },
+      "placement": {
+        "type": "checkbox_group",
+        "options": {
+          "resident": {
+            "x": 283.8,
+            "y": 581.8,
+            "size": 10
+          },
+          "nri": {
+            "x": 401.7,
+            "y": 581.8,
+            "size": 10
+          },
+          "pio_oci": {
+            "x": 514.9,
+            "y": 581.8,
+            "size": 10
+          }
+        }
+      },
+      "render": {
+        "mark": "X",
+        "font": "sans",
+        "size": 10
+      },
+      "verified": false
+    },
+    {
+      "id": "landline",
+      "page": 2,
+      "type": "text",
+      "label": {
+        "en": "Landline or other phone",
+        "gu": "લેન્ડલાઇન કે બીજો ફોન",
+        "hi": "लैंडलाइन या दूसरा फ़ोन"
+      },
+      "placement": {
+        "type": "comb",
+        "x": 253.2,
+        "y": 95.8,
+        "cells": 12,
+        "cell_width": 23.7,
+        "height": 25.3
+      },
+      "render": {
+        "font": "mono",
+        "size": 10.0,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false,
+      "max_chars": 12
+    },
+    {
+      "id": "qualification",
+      "page": 3,
+      "type": "enum",
+      "label": {
+        "en": "Education",
+        "gu": "અભ્યાસ",
+        "hi": "पढ़ाई"
+      },
+      "options": {
+        "under_graduate": {
+          "en": "Under graduate",
+          "gu": "સ્નાતકથી ઓછું (૧૦, ૧૨ પાસ)",
+          "hi": "स्नातक से कम (१०वीं, १२वीं)"
+        },
+        "graduate": {
+          "en": "Graduate",
+          "gu": "સ્નાતક (ગ્રેજ્યુએટ)",
+          "hi": "स्नातक"
+        },
+        "post_graduate": {
+          "en": "Post graduate",
+          "gu": "અનુસ્નાતક",
+          "hi": "स्नातकोत्तर"
+        },
+        "others": {
+          "en": "Others",
+          "gu": "અન્ય",
+          "hi": "अन्य"
+        }
+      },
+      "placement": {
+        "type": "checkbox_group",
+        "options": {
+          "under_graduate": {
+            "x": 179.6,
+            "y": 672.3,
+            "size": 12
+          },
+          "graduate": {
+            "x": 255.5,
+            "y": 672.3,
+            "size": 12
+          },
+          "post_graduate": {
+            "x": 336.3,
+            "y": 672.3,
+            "size": 12
+          },
+          "others": {
+            "x": 477.8,
+            "y": 672.3,
+            "size": 12
+          }
+        }
+      },
+      "render": {
+        "mark": "X",
+        "font": "sans",
+        "size": 10
+      },
+      "verified": false
+    },
+    {
+      "id": "designation",
+      "page": 3,
+      "type": "text",
+      "label": {
+        "en": "Designation at work",
+        "gu": "નોકરીમાં હોદ્દો",
+        "hi": "नौकरी में पद"
+      },
+      "placement": {
+        "type": "line",
+        "x": 119.0,
+        "y": 602.3,
+        "width": 122.0,
+        "height": 14.6
+      },
+      "render": {
+        "font": "mono",
+        "size": 9.0,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false,
+      "max_chars": 22
+    },
+    {
+      "id": "purpose_of_account",
+      "page": 3,
+      "type": "text",
+      "label": {
+        "en": "Purpose of opening the account",
+        "gu": "ખાતું ખોલવાનો હેતુ",
+        "hi": "खाता खोलने का उद्देश्य"
+      },
+      "placement": {
+        "type": "line",
+        "x": 233.0,
+        "y": 327.1,
+        "width": 340.0,
+        "height": 19.0
+      },
+      "render": {
+        "font": "mono",
+        "size": 10.0,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false,
+      "max_chars": 56
+    },
+    {
+      "id": "source_of_funds",
+      "page": 3,
+      "type": "text",
+      "label": {
+        "en": "Source of funds",
+        "gu": "પૈસાનો સ્ત્રોત",
+        "hi": "पैसे का स्रोत"
+      },
+      "placement": {
+        "type": "line",
+        "x": 233.0,
+        "y": 307.6,
+        "width": 340.0,
+        "height": 19.0
+      },
+      "render": {
+        "font": "mono",
+        "size": 10.0,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false,
+      "max_chars": 56
+    },
+    {
+      "id": "pan_no",
+      "page": 3,
+      "type": "pan",
+      "label": {
+        "en": "PAN number",
+        "gu": "PAN નંબર",
+        "hi": "PAN नंबर"
+      },
+      "placement": {
+        "type": "comb",
+        "x": 247.2,
+        "y": 54.0,
+        "cells": 10,
+        "cell_width": 23.52,
+        "height": 14.4
+      },
+      "render": {
+        "font": "mono",
+        "size": 10.0,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false,
+      "max_chars": 10
+    },
+    {
+      "id": "internet_banking",
+      "page": 6,
+      "type": "enum",
+      "label": {
+        "en": "Internet banking",
+        "gu": "ઇન્ટરનેટ બેંકિંગ",
+        "hi": "इंटरनेट बैंकिंग"
+      },
+      "options": {
+        "yes": {
+          "en": "Yes",
+          "gu": "હા",
+          "hi": "हाँ"
+        },
+        "no": {
+          "en": "No",
+          "gu": "ના",
+          "hi": "नहीं"
+        }
+      },
+      "placement": {
+        "type": "checkbox_group",
+        "options": {
+          "yes": {
+            "x": 258.8,
+            "y": 705.1,
+            "size": 12
+          },
+          "no": {
+            "x": 382.9,
+            "y": 705.1,
+            "size": 12
+          }
+        }
+      },
+      "render": {
+        "mark": "X",
+        "font": "sans",
+        "size": 10
+      },
+      "verified": false
+    },
+    {
+      "id": "sms_alert",
+      "page": 6,
+      "type": "enum",
+      "label": {
+        "en": "SMS alerts",
+        "gu": "SMS એલર્ટ",
+        "hi": "SMS अलर्ट"
+      },
+      "options": {
+        "yes": {
+          "en": "Yes",
+          "gu": "હા",
+          "hi": "हाँ"
+        },
+        "no": {
+          "en": "No",
+          "gu": "ના",
+          "hi": "नहीं"
+        }
+      },
+      "placement": {
+        "type": "checkbox_group",
+        "options": {
+          "yes": {
+            "x": 258.8,
+            "y": 679.6,
+            "size": 12
+          },
+          "no": {
+            "x": 382.9,
+            "y": 679.6,
+            "size": 12
+          }
+        }
+      },
+      "render": {
+        "mark": "X",
+        "font": "sans",
+        "size": 10
+      },
+      "verified": false
     }
   ]
 }

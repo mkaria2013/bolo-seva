@@ -64,6 +64,8 @@ export interface ServiceDef {
   skip: string[];
   ask_only_if: Record<string, string>;
   force: Record<string, FieldValue>;
+  /** Boxes the customer may add if they want (email, PAN...). */
+  optional?: string[];
 }
 
 export interface RuleDef {
@@ -136,7 +138,7 @@ export interface StatusResponse {
 export type AgentState =
   | "GREETING" | "CONSENT" | "BANK_PICK" | "SERVICE_PICK" | "EXPLAIN_PRODUCT" | "FORM_FETCH"
   | "EXPLAIN_REQUIREMENTS" | "DOCUMENTS" | "FILLING" | "SECTION_READ_BACK" | "FINAL_CONFIRM"
-  | "RENDER_PDF" | "DELIVER";
+  | "RENDER_PDF" | "DELIVER" | "OPTIONAL_PICK";
 
 export interface ApiErrorBody { code: string; message: string; details?: Record<string, unknown>[] | null }
 
@@ -171,6 +173,8 @@ export interface SessionView {
   /** Spelling mode: the box whose name is being spelled, and the spelling last heard for it. */
   /** The account is being explained before filling: "area" (where is the branch) or "decide". */
   product_stage?: string | null;
+  /** Optional boxes the customer can still add, in the order offered. */
+  optional_fields?: string[];
   spelling_field?: string | null;
   last_heard?: string | null;
   form_id: string | null;
