@@ -278,7 +278,10 @@ export function GuidePanel({ conv, form, tab, setTab, picked, setPicked, act, se
           { key: "log", label: m.desk.tabs.log },
         ]}
       />
-      <div className="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto p-4">
+      {/* auto-rows-max: each card keeps its full height. Without it a card with
+          overflow-hidden (All boxes, Log) shrank to the space left and its rows were cut off, so
+          this area had nothing to scroll. */}
+      <div className="grid min-h-0 flex-1 auto-rows-max content-start gap-4 overflow-y-auto overscroll-contain p-4">
         {tab === "guide" && <GuideTabView sessionRef={sessionRef} conv={conv} form={form} picked={picked} onFollow={() => setPicked(null)} act={act} />}
         {tab === "fields" && <FieldsTabView conv={conv} form={form} onPick={(id) => { setPicked(id); setTab("guide"); }} act={act} send={send} />}
         {tab === "log" && <LogTabView conv={conv} />}
