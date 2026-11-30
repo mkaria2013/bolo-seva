@@ -570,6 +570,10 @@ class SessionView(Contract):
     language_locked: bool
     # The chosen bank while its service (and so its form) is still open. Additive, 30 Nov.
     bank_code: str | None = None
+    # Spelling mode (additive): the box being spelled, and the last spelling the
+    # agent read back for it, so the screen can offer it for a one-letter fix.
+    spelling_field: str | None = None
+    last_heard: str | None = None
     form_id: str | None
     service_id: str | None
     current_field: str | None

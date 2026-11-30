@@ -55,6 +55,9 @@ export interface ConversationState {
   language: LanguageCode | null;
   /** Live: the form and service the engine chose (GET /api/sessions/{id}). */
   bankCode: string | null;
+  /** Live: the name box being spelled after two "no"s, and the spelling the agent last read back. */
+  spelling: string | null;
+  lastHeard: string | null;
   formId: string | null;
   serviceId: string | null;
   /** Live: the engine's own count; a box counts after its "yes". */
@@ -96,6 +99,8 @@ export const initialState: ConversationState = {
   fails: {},
   language: null,
   bankCode: null,
+  spelling: null,
+  lastHeard: null,
   formId: null,
   serviceId: null,
   progress: null,

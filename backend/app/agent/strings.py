@@ -191,6 +191,21 @@ S: dict[str, dict[str, str]] = {
         "hi": "पिन कोड में ६ अंक होते हैं।",
         "en": "A PIN code has 6 digits.",
     },
+    "spell_ask": {
+        "gu": "માફ કરશો. આધાર કાર્ડમાં જેમ લખ્યું છે તેમ નામ એક એક અક્ષર બોલો, જેમ કે 'ઝેડ એ વી ઈ આર'. અથવા નીચે લખી દો.",
+        "hi": "माफ़ कीजिए। आधार कार्ड में जैसा लिखा है, नाम एक एक अक्षर बोलें, जैसे 'ज़ेड ए वी ई आर'। या नीचे लिख दें।",
+        "en": "Sorry. Spell the name as it is on the Aadhaar card, one letter at a time, like 'Z A V E R'. Or type it below.",
+    },
+    "spell_again": {
+        "gu": "અક્ષર સમજાયા નહીં. એક એક અક્ષર બોલો, જેમ કે 'આર એ એમ' અથવા 'R A M'.",
+        "hi": "अक्षर समझ नहीं आए। एक एक अक्षर बोलें, जैसे 'आर ए एम' या 'R A M'।",
+        "en": "I did not get the letters. Say one letter at a time, like 'R A M'.",
+    },
+    "confirm_spelled": {
+        "gu": "ફોર્મમાં આમ લખાશે: {letters}. બરાબર?",
+        "hi": "फ़ॉर्म में ऐसे लिखा जाएगा: {letters}। सही है?",
+        "en": "The form will say: {letters}. Is that right?",
+    },
     "form_restarted": {
         "gu": "બરાબર, ફરીથી બેંક અને ફોર્મ પસંદ કરીએ.",
         "hi": "ठीक है, फिर से बैंक और फ़ॉर्म चुनते हैं।",

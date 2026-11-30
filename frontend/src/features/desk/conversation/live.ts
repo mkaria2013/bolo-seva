@@ -103,8 +103,8 @@ export function liveReducer(s: ConversationState, a: LiveAction): ConversationSt
     case "liveForms":
       return { ...s, forms: a.forms };
     case "liveSession": {
-      const { form_id, service_id, bank_code } = a.view;
-      const next = { ...s, bankCode: bank_code ?? null, formId: form_id, serviceId: service_id };
+      const { form_id, service_id, bank_code, spelling_field, last_heard } = a.view;
+      const next = { ...s, bankCode: bank_code ?? null, formId: form_id, serviceId: service_id, spelling: spelling_field ?? null, lastHeard: last_heard ?? null };
       // Open the form pane as soon as the engine knows which form it is.
       return form_id && s.fetch !== 3 ? { ...next, fetch: 3 } : next;
     }
@@ -184,6 +184,7 @@ export function liveSuggestions(s: ConversationState): string[] {
   if (s.state === "FINAL_CONFIRM") return [MAKE_IT[l], NO[l]];
   if (s.state === "FILLING") {
     if (s.heard) return [YES[l], NO[l]];
+    if (s.spelling) return []; // spelling a name: sample answers would be wrong here
     return (s.current && FIELD_SAMPLES[s.current]?.map((x) => x[l])) || [];
   }
   return [];

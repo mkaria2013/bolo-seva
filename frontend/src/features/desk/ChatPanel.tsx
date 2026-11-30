@@ -393,6 +393,20 @@ export function ChatPanel({
   const mic = live ? liveMic : { ...demoMic, problem: null as MicProblem, working: false };
   const [draft, setDraft] = useState("");
   const input = useRef<HTMLInputElement>(null);
+  // Spelling mode: the box opens with the spelling the agent heard, so only the
+  // wrong letters need changing (by typing, or by tapping a letter tile).
+  useEffect(() => {
+    if (!conv.spelling) return;
+    setDraft(conv.lastHeard ?? "");
+    window.setTimeout(() => input.current?.focus(), 50);
+  }, [conv.spelling, conv.lastHeard]);
+  /** Tap a letter: select it in the box, so the next key replaces it. */
+  const pickLetter = (i: number) => {
+    const el = input.current;
+    if (!el) return;
+    el.focus();
+    el.setSelectionRange(i, i + 1);
+  };
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!draft.trim() || busy) return;
@@ -509,8 +523,32 @@ export function ChatPanel({
           )}
           {live && (
             <form onSubmit={submit} className="grid grid-cols-[minmax(0,1fr)] gap-2">
-              {conv.offerTyping && <p className="pop-in text-center text-[.95rem] font-semibold text-now">{d.typingOffer}</p>}
-              <div className={cx("flex gap-2 rounded-2xl border-2 bg-surface p-1.5 transition-colors", conv.offerTyping ? "border-now" : "border-line focus-within:border-ink")}>
+              {conv.offerTyping && !conv.spelling && <p className="pop-in text-center text-[.95rem] font-semibold text-now">{d.typingOffer}</p>}
+              {conv.spelling && (
+                <div className="pop-in grid gap-2 rounded-2xl bg-band-2 p-3">
+                  <p className="text-center text-[.95rem] font-semibold text-now">{d.spellHint}</p>
+                  {draft.trim() && (
+                    <div className="flex flex-wrap justify-center gap-1" aria-label={d.spellTiles}>
+                      {[...draft.toUpperCase()].map((ch, i) =>
+                        ch === " " ? (
+                          <span key={i} className="w-3" aria-hidden="true" />
+                        ) : (
+                          <button
+                            key={i}
+                            type="button"
+                            onClick={() => pickLetter(i)}
+                            aria-label={`${d.spellFix} ${i + 1}: ${ch}`}
+                            className="grid h-11 w-9 place-items-center rounded-lg border-2 border-band-fg/30 bg-surface font-mono text-lg font-bold text-ink hover:border-now focus-visible:border-now"
+                          >
+                            {ch}
+                          </button>
+                        ),
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+              <div className={cx("flex gap-2 rounded-2xl border-2 bg-surface p-1.5 transition-colors", conv.offerTyping || conv.spelling ? "border-now" : "border-line focus-within:border-ink")}>
                 <input
                   ref={input}
                   maxLength={500}

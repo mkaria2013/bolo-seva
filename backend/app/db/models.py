@@ -22,6 +22,7 @@ class Awaiting(StrEnum):
 
     NOTHING = "nothing"
     FIELD_CHOICE = "field_choice"  # "which box do you want to change?"
+    SPELLING = "spelling"  # a name heard wrong twice: spell it, letter by letter
 
 
 class PendingValue(BaseModel):
@@ -31,6 +32,7 @@ class PendingValue(BaseModel):
     value: FieldValue
     original: str | None = None  # the text as spoken, for a name
     warning: str | None = None
+    spelled: bool = False  # spelled or typed in spelling mode: read back letter by letter
 
 
 class AuditEvent(BaseModel):
@@ -66,6 +68,11 @@ class SessionState(BaseModel):
     pending: PendingValue | None = None
     awaiting: Awaiting = Awaiting.NOTHING
     retries: dict[str, int] = Field(default_factory=dict)
+    # A name the customer said "no" to: how often, and the last spelling heard
+    # (the screen offers it to correct one letter).
+    name_noes: dict[str, int] = Field(default_factory=dict)
+    last_heard: dict[str, str] = Field(default_factory=dict)
+    spelling_for: str | None = None  # the box being spelled
     said: list[str] = Field(default_factory=list)  # "say:" keys already spoken
 
     last_agent_text: str | None = None

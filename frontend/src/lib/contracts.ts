@@ -168,6 +168,9 @@ export interface SessionView {
   language_locked: boolean;
   /** The chosen bank while its service (and so its form) is still open. */
   bank_code?: string | null;
+  /** Spelling mode: the box whose name is being spelled, and the spelling last heard for it. */
+  spelling_field?: string | null;
+  last_heard?: string | null;
   form_id: string | null;
   service_id: string | null;
   current_field: string | null;

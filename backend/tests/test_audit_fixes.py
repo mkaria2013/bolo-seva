@@ -527,3 +527,52 @@ def test_a_bank_name_box_takes_a_bank_name():
     assert extract(neft.get("beneficiary_bank"), "બેંક ઓફ બરોડા").ok
     assert extract(neft.get("beneficiary_branch"), "આણંદ").ok
     assert not extract(neft.get("beneficiary_name"), "મારે બેંક ઓફ બરોડા જોઈએ છે").ok
+
+
+# ---- a name heard wrong twice: spell it -------------------------------------------
+
+TO_NAME = ["હા", "બરોડા", "બચત ખાતું, એક ધારક"]
+
+
+@pytest.mark.parametrize(
+    ("said", "want"),
+    [("Z A V E R C H A N D", "ZAVERCHAND"), ("ઝેડ એ વી ઈ આર", "ZAVER"), ("ज़ेड ए वी ई आर", "ZAVER"),
+     ("R A M E S H space P A T E L", "RAMESH PATEL"), ("H A double S A N", "HASSAN"), ("હું ઝવેરચંદ", None), ("A", None)],
+)
+def test_spelled_letters(said, want):
+    from app.language.spelling import spell
+
+    assert spell(said) == want
+
+
+def test_two_noes_on_a_name_ask_for_the_spelling_and_the_spelling_is_saved():
+    e = _engine()
+    sid, r = _talk(e, TO_NAME + ["ઝવેરચંદ", "ના", "ઝવેરચંદ", "ના"])
+    view = e.view(sid)
+    assert view.spelling_field == "applicant_first_name" and view.last_heard == "JHAVERCHAND"
+    assert "અક્ષર" in r.agent_text and "પહેલું નામ કહો" not in r.agent_text
+    r = e.run_turn(sid, "ઝેડ એ વી ઈ આર સી એચ એ એન ડી", None, "voice")
+    assert "Z-A-V-E-R-C-H-A-N-D" in r.agent_text and r.needs_confirm
+    r = e.run_turn(sid, "હા", None, "voice")
+    st = e.get(sid)
+    assert st.values["applicant_first_name"] == "ZAVERCHAND" and e.view(sid).spelling_field is None
+    assert r.current_field == "applicant_last_name"
+
+
+def test_a_typed_correction_in_spelling_mode_is_read_back_letter_by_letter():
+    e = _engine()
+    sid, _ = _talk(e, TO_NAME + ["ઝવેરચંદ", "ના", "ઝવેરચંદ", "ના"])
+    assert "અક્ષર સમજાયા નહીં" in e.run_turn(sid, "hello world 1", None, "typed").agent_text
+    r = e.run_turn(sid, "ZAVERCHAND", None, "typed")
+    assert "Z-A-V-E-R-C-H-A-N-D" in r.agent_text
+    e.run_turn(sid, "હા", None, "typed")
+    assert e.get(sid).values["applicant_first_name"] == "ZAVERCHAND"
+
+
+def test_one_no_does_not_ask_for_spelling_and_bank_names_are_never_spelled():
+    e = _engine()
+    sid, r = _talk(e, TO_NAME + ["ઝવેરચંદ", "ના"])
+    assert e.view(sid).spelling_field is None
+    sid, r = _talk(e, ["હા", "બરોડા", "NEFT", "રમેશ પટેલ", "હા", "1234567890", "હા", "મહેશ પટેલ", "હા",
+                       "બેંક ઓફ બરોડા", "ના", "બેંક ઓફ બરોડા", "ના"])
+    assert e.view(sid).spelling_field is None

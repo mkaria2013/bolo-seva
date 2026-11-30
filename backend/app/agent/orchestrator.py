@@ -48,6 +48,7 @@ from app.agent.planner import Plan, plan
 from app.agent.state_machine import Step, next_step
 from app.agent.strings import has, loc, t
 from app.agent.yesno import YesNo, is_yes_or_no_word, read_yes_no
+from app.language.spelling import letter_by_letter, spell
 from app.agent.assist import Assist
 from app.agent.extract import extract
 from app.db.models import AuditEvent, Awaiting, PendingValue, SessionState
@@ -86,6 +87,15 @@ BANK_SYNONYMS: dict[str, list[str]] = {
 }
 # The app's own name is in the demo bank's name ("બોલો સેવા ડેમો બેંક"): its words name no bank.
 _BANK_STOP_WORDS = {w for p in ["બોલો", "સેવા", "bolo", "seva", "बोलो", "सेवा"] for w in tokens(p)}
+
+
+# After this many "no"s to a heard name, the agent asks for the spelling.
+SPELL_AFTER_NOES = 2
+
+
+def _is_person_name(f: FieldDef) -> bool:
+    """A person's name box; a bank or branch name box is a NAME field too, but not spelled."""
+    return f.type is FieldType.NAME and not any(k in f.id for k in ("bank", "branch"))
 
 
 def _bank_hits(text: str, names: Mapping[str, LocalizedText]) -> set[str]:
@@ -207,6 +217,8 @@ class ConversationEngine:
             language=s.language,
             language_locked=s.language_locked,
             bank_code=s.bank_code,
+            spelling_field=s.spelling_for if s.awaiting is Awaiting.SPELLING else None,
+            last_heard=s.last_heard.get(s.spelling_for or "") if s.awaiting is Awaiting.SPELLING else None,
             form_id=s.form_id,
             service_id=s.service_id,
             current_field=s.current_field,
@@ -436,8 +448,19 @@ class ConversationEngine:
                         return
                     self._hold(s, f, again.value, again.original, again.warning, src, turn)
                     return
+                rejected = s.pending
                 s.pending = None
                 turn.updates.append(FormUpdate(field_id=field_id, value=None, source=src))
+                if _is_person_name(f):
+                    s.name_noes[field_id] = s.name_noes.get(field_id, 0) + 1
+                    s.last_heard[field_id] = str(rejected.value)
+                    if s.name_noes[field_id] >= SPELL_AFTER_NOES:
+                        # Saying it again gives the same spelling: ask for it letter by letter.
+                        s.awaiting = Awaiting.SPELLING
+                        s.spelling_for = field_id
+                        turn.say(t("spell_ask", lang))
+                        turn.ask = False  # the spelling request is the question
+                        return
                 turn.say(t("value_rejected", lang))
                 return
             # Not yes or no: maybe the user just said the value again, corrected.
@@ -451,6 +474,13 @@ class ConversationEngine:
             else:
                 turn.say(t("yes_no_unclear", lang))
             return
+
+        if s.awaiting is Awaiting.SPELLING:
+            if s.spelling_for != field_id:
+                s.awaiting, s.spelling_for = Awaiting.NOTHING, None  # another box now
+            else:
+                self._spelled(s, pack, f, text, src, turn)
+                return
 
         ex = extract(f, text, values=s.values, today=self.today())
         if not ex.ok and ex.error != "empty" and self.assist is not None:
@@ -476,6 +506,28 @@ class ConversationEngine:
         if s.retries[field_id] >= OFFER_TYPING_AFTER:
             turn.say(t("offer_typing", lang))
 
+    def _spelled(self, s: SessionState, pack: FormPack, f: FieldDef, text: str, src: InputSource, turn: _Turn) -> None:
+        """A name spelled letter by letter, or typed in Latin letters: the same name
+        checks as any answer, then a letter-by-letter read-back and the customer's yes."""
+        lang = s.language
+        latin = spell(text)
+        if latin is None and text.strip().replace(" ", "").isascii() and text.strip().replace(" ", "").isalpha():
+            latin = " ".join(text.upper().split())  # typed, or heard as one Latin word
+        if latin is None:
+            turn.say(t("spell_again", lang))
+            turn.ask = False  # not "say the first name": that is what failed
+            return
+        ex = extract(f, latin, values=s.values, today=self.today())
+        if not ex.ok:
+            turn.say(self._error_text(f, ex.error or "invalid", lang))
+            return
+        if self._too_long_for_form(pack, f, ex.value, lang):
+            turn.say(t("err_too_long_box", lang, max=filler.chain_capacity(pack, f)))
+            return
+        self._hold(s, f, ex.value, None, ex.warning, src, turn)
+        assert s.pending is not None
+        s.pending.spelled = True
+
     def _hold(
         self,
         s: SessionState,
@@ -498,6 +550,10 @@ class ConversationEngine:
         else:
             s.originals.pop(pending.field_id, None)
         s.retries.pop(pending.field_id, None)
+        s.name_noes.pop(pending.field_id, None)
+        s.last_heard.pop(pending.field_id, None)
+        if s.spelling_for == pending.field_id:
+            s.awaiting, s.spelling_for = Awaiting.NOTHING, None
         s.pending = None
         self._audit(s, "value_committed", detail={"field_id": pending.field_id})
 
@@ -614,7 +670,10 @@ class ConversationEngine:
                 parts = []
                 if s.pending.warning and has(f"warn_{s.pending.warning}"):
                     parts.append(t(f"warn_{s.pending.warning}", lang))
-                parts.append(confirmation_text(f, s.pending.value, lang, s.pending.original))
+                if s.pending.spelled:
+                    parts.append(t("confirm_spelled", lang, letters=letter_by_letter(str(s.pending.value))))
+                else:
+                    parts.append(confirmation_text(f, s.pending.value, lang, s.pending.original))
                 return " ".join(parts)
             return t("ask_field", lang, label=loc(f.label, lang))
         if state is AgentState.SECTION_READ_BACK and pack is not None and p is not None:

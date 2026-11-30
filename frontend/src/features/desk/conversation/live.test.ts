@@ -60,6 +60,15 @@ describe("live conversation (Person B's engine)", () => {
     expect(liveSuggestions(s)).toEqual(["બચત ખાતું, એક ધારક", "સગીર માટે બચત ખાતું"]);
   });
 
+  it("spelling mode: no sample answers, and the view's spelling reaches the state", () => {
+    let s = liveReducer(open(), { type: "liveForms", forms: FORMS });
+    s = liveReducer(s, { type: "liveReply", res: reply({ state: "FILLING", current_field: "applicant_first_name" }) });
+    s = liveReducer(s, { type: "liveSession", view: view({ spelling_field: "applicant_first_name", last_heard: "JHAVERCHAND" }) });
+    expect(s.spelling).toBe("applicant_first_name");
+    expect(s.lastHeard).toBe("JHAVERCHAND");
+    expect(liveSuggestions(s)).toEqual([]);
+  });
+
   it("offers each bank once, then every service of a bank with several forms", () => {
     const more = [...FORMS, { form_id: "bob_neft_rtgs_slip", bank: FORMS[0]!.bank, services: [{ id: "neft_transfer", label: L("NEFT કે RTGS થી પૈસા મોકલો", "Send money by NEFT or RTGS") }] }] as unknown as FormSummary[];
     let s = liveReducer(open(), { type: "liveForms", forms: more });
