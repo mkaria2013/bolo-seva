@@ -56,7 +56,18 @@ paths = [
   '''\.gitleaks\.toml$''',
   '''PLAN\.md$''',
   '''docs/''',
-  '''backend/tests/fixtures/''',
+  '''backend/tests/''',
+  # Synthetic prompts for the accuracy benchmark: invented numbers of the right shape.
+  '''backend/benchmark/''',
+  # Sample documents for the OCR fixture provider: invented people.
+  '''backend/app/ocr/fixtures/''',
+  # A pack's source.json and the demo copy hold SHA-256 hashes, which can look like an account id.
+  '''backend/app/form_packs/[^/]+/source\.json$''',
+  '''frontend/public/demo/''',
+  # Docstring examples of the masking and parsing code.
+  '''backend/app/agent/confirm\.py$''',
+  '''backend/app/agent/extract\.py$''',
+  '''backend/app/language/mobile\.py$''',
 ]
 regexes = [
   '''sk-your-key-here''',

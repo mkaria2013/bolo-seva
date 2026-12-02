@@ -1,0 +1,48 @@
+{
+  "pmjjby_enrol": {
+    "label": {
+      "en": "PMJJBY life insurance enrolment (Jeevan Jyoti Bima)",
+      "gu": "PMJJBY જીવન જ્યોતિ વીમા યોજનામાં નોંધણી",
+      "hi": "PMJJBY जीवन ज्योति बीमा योजना में नामांकन"
+    },
+    "require": [
+      "dob",
+      "full_name",
+      "father_or_husband_name",
+      "address",
+      "city",
+      "district",
+      "state",
+      "pincode",
+      "mobile",
+      "account_no",
+      "ifsc",
+      "aadhaar",
+      "nominee_name",
+      "nominee_address",
+      "nominee_dob",
+      "nominee_relationship"
+    ],
+    "skip": [
+      "guardian_name",
+      "guardian_address",
+      "guardian_relationship"
+    ],
+    "optional": [
+      "pan",
+      "email",
+      "nominee_mobile"
+    ],
+    "ask_only_if": {},
+    "force": {
+      "date": "@today"
+    },
+    "documents": [
+      {
+        "en": "A copy of one identity proof: Aadhaar card, voter ID (EPIC), MGNREGA card, driving licence, PAN card or passport",
+        "gu": "એક ઓળખના પુરાવાની નકલ: આધાર કાર્ડ, ચૂંટણી કાર્ડ, મનરેગા કાર્ડ, ડ્રાઇવિંગ લાઇસન્સ, પાન કાર્ડ અથવા પાસપોર્ટ",
+        "hi": "एक पहचान प्रमाण की प्रति: आधार कार्ड, मतदाता पहचान पत्र, मनरेगा कार्ड, ड्राइविंग लाइसेंस, पैन कार्ड या पासपोर्ट"
+      }
+    ]
+  }
+}

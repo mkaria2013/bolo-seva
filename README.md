@@ -1,5 +1,7 @@
 <div align="center">
 
+[![CI](https://github.com/mkaria2013/bolo-seva/actions/workflows/ci.yml/badge.svg)](https://github.com/mkaria2013/bolo-seva/actions/workflows/ci.yml)
+
 # બોલો સેવા · Bolo Seva
 
 ### You speak. We fill the bank's form.
@@ -7,7 +9,7 @@
 A Gujarati-first voice agent that fills **real bank forms** and hands back a
 print-ready PDF. You sign it. You submit it. **We never touch your money.**
 
-`one command` · `zero API keys` · `3 real bank forms` · `works offline`
+`one command` · `zero API keys` · `6 real forms` · `any PDF form` · `works offline`
 
 <img src="docs/images/app-home.png" alt="Bolo Seva home screen, in Gujarati" width="820">
 
@@ -58,7 +60,10 @@ Then open **<http://localhost:8080>**
 | **The form** | Bundled, SHA-256-verified official PDFs | Live fetch from the bank's own URL |
 | **Bank facts** | Dated JSON packs | — |
 | **The filled PDF** | Built locally, no network | — |
-| **Delivery** | Download in the browser | WhatsApp / email |
+| **Any other form** | Upload a PDF with a text layer or fillable fields | A photo or a scan (not built yet) |
+| **Branch Verify QR** | Signed with a public demo key; the page says so | Your own signing key |
+| **Delivery** | Download in the browser | WhatsApp (Meta or Evolution) or email (SMTP), password-protected |
+| **WhatsApp chat** | — | A WhatsApp number: the whole conversation runs inside a chat |
 
 Anything that needs a key shows **"key not set"** in the Setup status panel and
 the app carries on. The entire demo path — speak, fill, download — has **no key
@@ -116,7 +121,11 @@ user    ૧૭ એપ્રિલ ૧૯૯૧                          17 April
 agent   એક એક અંક: ૯ ૮ ૭ ૬ ૫ ૪ ૩ ૨ ૧ ૦. બરાબર?   One by one: 9 8 7 6 5 4 3 2 1 0. Correct?
 ```
 
-**627 tests pass** — 563 backend (1 skipped), 64 in the browser.
+**2,454 tests pass** — 2,202 backend, 252 in the browser.
+
+The clean-clone run above was made before the newer features below (upload,
+Branch Verify, the scam guard, the shorter conversation). Those are covered by
+the automated tests; they have not yet had the same clean-clone, hands-on pass.
 
 ---
 
@@ -136,6 +145,53 @@ agent   એક એક અંક: ૯ ૮ ૭ ૬ ૫ ૪ ૩ ૨ ૧ ૦. બર
 the next question. The language model never does — and a test proves the field
 order does not change when the model is switched on.
 
+### A short conversation, with the same checks
+
+Most of the people this is for have never filled a form alone. Every extra
+question is a place to give up, so the agent asks as little as it safely can.
+
+- **A yes only where a mistake costs something.** A name, a mobile number, an
+  Aadhaar number, a PAN, an IFSC code, an account number and an amount are read
+  back and wait for a spoken yes. A date, a PIN code, a choice and a line of
+  address are written at once and echoed with the next question; saying "ના"
+  takes the box back, and "ના, 18 એપ્રિલ" replaces it.
+- **Never without a yes:** a value the model rewrote, a value with a warning,
+  or a value that changes the form (a date of birth under 18 brings in the
+  guardian section).
+- **Today's date is never asked.** A plain "Date" box is filled with the
+  current day. A date of birth is still asked.
+- **The read-back comes in small parts**, at most five boxes each, with a yes
+  for each. A correction re-reads its own part, not the whole form.
+- **Answers are checked against each other** as they are given: a PIN code
+  against the state, an IFSC code against the bank's name, the two account
+  numbers of a transfer, a date of birth against the kind of account. A likely
+  slip is said once and the customer decides; something that cannot be right
+  is asked again at once.
+- **The PIN code says the town and the state.** The PIN code is asked first;
+  the city and state are then offered from the postal directory ("From the PIN
+  code: ANAND, GUJARAT. Is that right?") and one yes fills them. Where the
+  directory is not sure, the box is asked as usual.
+- **Two answers in one sentence are both used.** "12 ગાંધી રોડ, આણંદ 388001"
+  fills the address and the PIN code. Only values with an unmistakable shape
+  (a mobile number, a PIN code, a PAN, an IFSC code) and only for the next two
+  boxes; each is still confirmed.
+- **Nobody is stuck on one box.** "પછી" moves a box to the end. Still no
+  answer the second time: it stays empty, the form prints, and the summary
+  sheet says to write it by hand at the bank. After three failed tries the
+  agent says how to do this.
+- **A correction can carry the new value.** "ના, મારો મોબાઇલ નંબર 9876543211
+  છે" is read back at once, not answered with "say the number".
+- **Before the final yes** the agent says how many checks the form passed.
+  After it, the agent says what to carry to the bank.
+
+`CONFIRM_MODE=all_explicit` brings back a spoken yes for every single box.
+
+Whole conversations are kept as data in `backend/tests/conversations/` and
+replayed against the engine on every test run: a change that alters what a
+customer hears, or what is printed, fails a test. On the 21-box account form
+the lighter confirmation takes 34 customer turns where a yes for every box
+takes 40.
+
 ---
 
 ## What is inside
@@ -151,10 +207,20 @@ SHA-256.
 | `bob_aof_individual` | Account Opening Form for Individuals | 20 | 46 | savings, minor + guardian |
 | `bob_neft_rtgs_slip` | NEFT / RTGS paying slip (Form 404) | 2 | 16 | transfer |
 | `bob_ckyc_declaration` | CKYC supplementary declaration | 6 | 6 | KYC declaration |
+| `bob_pmjjby_consent` | PMJJBY life insurance, consent-cum-declaration | 7 | 30 | enrolment |
+| `bob_pmsby_consent` | PMSBY accident insurance, consent-cum-declaration | 7 | 33 | enrolment |
+| `pfrda_apy_registration` | Atal Pension Yojana subscriber registration | 4 | 22 | registration |
 | `mock_demo_form` | Specimen, generated by us | 1 | 7 | demo |
 
-Three are real Bank of Baroda documents. The fourth is our own specimen, used by
-the tests.
+Five are Bank of Baroda's own documents, one is the pension regulator's APY
+form (used by every bank), and the last is our own specimen, used by the tests.
+
+**Scheme forms say who may join, and stop when someone may not.** Before a
+scheme form is filled the agent says the premium, the cover and the age limits,
+each from a dated official source. A date of birth outside the limits (or, for
+APY, an income-tax payer) ends the form with the reason: no PDF is made, and
+the customer can correct the answer or choose another form. The limits live in
+the pack's `rules.json` with their source, never in code.
 
 ### Product packs
 
@@ -178,6 +244,99 @@ and what a minor cannot have is not offered. The rule lives in a JSON file:
 }
 ```
 
+### Fill any form
+
+Open **/upload** and give it a PDF the application has never seen. It removes
+scripts and attachments from the file, finds the boxes (fillable fields, labels
+with character cells, labels with a writing line), and starts the same
+conversation on it.
+
+- A file that is byte for byte one of the bundled forms switches to the
+  reviewed pack by itself.
+- Signature, photo and "for bank use" boxes are left empty. A box that asks
+  for an OTP, a PIN, a CVV or a password is never asked and never filled.
+- A helper can open a review screen, see every box on the page, and turn a box
+  on or off or fix its label. It is optional: "Start filling" skips it.
+- An uploaded form is marked **auto-mapped** on the screen, on the summary
+  sheet and in the Verify QR. It is never called verified.
+- The upload lives in memory for 12 hours and is never written to disk.
+
+### The bank can verify every box
+
+The last page of every download is a **Branch Verify** page with a signed QR.
+
+- Any phone camera opens `/verify`, which shows "Genuine" or "Not valid" and
+  every value that was printed. A box changed with a pen no longer matches.
+- The check runs in the browser with the public key alone (Ed25519). The code
+  is never sent to a server.
+- The QR holds what is already on the paper, with Aadhaar and PAN masked.
+- With no `VERIFY_SIGNING_KEY`, a fixed public demo key signs and the page
+  says so: it catches a changed box, it does not prove who printed the sheet.
+
+The same page prints what was checked before printing and a consent receipt:
+when the customer agreed, what the answers were used for, how long they are
+kept (12 hours at most, or until the helper starts the next customer).
+
+### Sending the form, and filling it in a WhatsApp chat
+
+With a channel set up, the form can leave by WhatsApp or email as well as by
+download.
+
+- **Protected.** A file that leaves the device is encrypted (AES-256). The
+  password is the customer's date of birth as eight digits, or else the last
+  six digits of the number it goes to. The message says which rule applies and
+  never carries the password. No password possible: nothing is sent.
+- **Asked, read back, then sent.** After the final yes the agent offers the
+  customer's own number by its last four digits. Any other number or address
+  is read back digit by digit before it is used. On the desk the same steps
+  are buttons.
+- **In a chat.** A customer can write or send voice notes to the WhatsApp
+  number, and the same conversation runs there; the form arrives in the same
+  chat. `DELETE` erases their details. The number is stored only as a hash.
+  Voice notes need ffmpeg in the image (`--build-arg WITH_FFMPEG=1`); without
+  it the bot asks for typed answers.
+- **Shut by default.** Each webhook refuses every call until its secret is set
+  (`META_WA_APP_SECRET`, `EVOLUTION_WEBHOOK_SECRET`). Speech, document and send
+  endpoints are rate-limited, and the voice socket accepts only our own pages.
+
+With no channel set up, none of this shows: the conversation ends at the
+download, exactly as before.
+
+### Counted, not claimed
+
+`GET /api/stats` and a strip on the home and admin pages show what this
+installation has counted: forms finished, the usual minutes for a form, the
+share filled by voice alone, scam warnings given. Each count is a row with no
+session id, no name and no answer, so it stays when the session is deleted.
+Nothing is shown until a real form has been finished; the demo seed is not
+counted. The same endpoint lists the boxes customers stumble on most (asked,
+not understood, rejected at the read-back), by form and box only.
+
+### More ways to reach it
+
+- **By phone, for people without a smartphone.** A caller is asked the same
+  questions by voice and types numbers on the keypad; a missed call is called
+  back. The form goes to their WhatsApp. Needs a telephony account
+  (`TELEPHONY_PROVIDER`); see the limitations below.
+- **Installed on a phone or a shared computer.** The site installs as an app
+  and opens without a network (answers still need the server).
+  `/desk?kiosk=1` is for a shared computer at a service centre: a large
+  microphone, and after a form is done it clears itself for the next person.
+- **Bigger text and a slower voice** from the desk's menu, or `?a11y=1`.
+- **The QR on an Aadhaar card** can be scanned to offer the name, date of birth
+  and address exactly as the card spells them. Each is still read out and
+  confirmed. The Aadhaar number is never taken from it.
+- **Form Studio** (admin page): a curator reviews an uploaded form and saves it
+  as a pack on disk. Refused in production without `STUDIO_TOKEN`. Every box
+  stays unverified.
+- **Marathi** is built as a fourth language: the spoken sentences, the answer
+  parsers, the savings form's labels and the screens. Like Hindi it is hidden
+  from the language switch until a native speaker has reviewed the wording; add
+  `"mr"` to `VISIBLE_LANGS` in `frontend/src/i18n/index.tsx` to show it.
+
+Set `PUBLIC_BASE_URL` to an address a phone can reach. The QR link is built
+from it, and the default `http://localhost:8080` opens only on the same machine.
+
 ---
 
 ## What it refuses to do
@@ -190,6 +349,8 @@ and what a minor cannot have is not offered. The rule lives in a JSON file:
 | Move or hold money | Document photos deleted the moment they are read |
 | Sign on the citizen's behalf | Every stated figure with its date and source |
 | Give advice or rank products | Every field map unverified until a human checks it |
+| Say an Aadhaar number aloud in full | Aadhaar confirmed by its last four digits only |
+| Keep an OTP that was read out | A warning and the 1930 helpline when an OTP, a PIN or a password is mentioned |
 
 The bank's own pages are never restyled, re-branded or watermarked. We add a
 text layer and nothing else.
@@ -203,14 +364,17 @@ Full list: **[docs/design-rules.md](docs/design-rules.md)**.
 ```
 backend/
   app/
-    agent/         the deterministic state machine, intents, extraction
-    forms/         field maps, the PDF filler, preflight checks, the cover sheet
+    agent/         the deterministic state machine, intents, extraction,
+                   the scam guard, confirmation by risk and the read-back parts
+    forms/         field maps, the PDF filler, preflight checks, the cover sheet,
+                   the form scanner, uploaded-form packs, the Verify QR
     form_packs/    one directory per form: PDF + fieldmap + services + rules
     products/      bank product facts, with dates and sources
     language/      Gujarati/Hindi/English parsers, transliteration, detection
     validators/    Aadhaar (Verhoeff), PAN, IFSC, mobile, PIN, dates
     providers/     speech chains: Sarvam → OpenAI → browser
     api/  ws/      REST endpoints and the voice WebSocket
+    demo_seed.py   makes one finished form as a fallback for a live demo
   scripts/
     ingest_form.py scans a bank PDF and proposes a field map
     make_pack.py   curates a proposal into a form pack
@@ -234,6 +398,38 @@ cd frontend && npm install && npm run typecheck && npm test && npm run build
 BOLO_API=http://127.0.0.1:8000 npm run dev
 ```
 
+### Settings
+
+Everything runs with none of these set.
+
+| Variable | Default | What it does |
+|---|---|---|
+| `PUBLIC_BASE_URL` | `http://localhost:8080` | The address in the Verify QR link. Set it to one a phone can reach. |
+| `VERIFY_SIGNING_KEY` | empty (public demo key) | Base64 Ed25519 private key that signs the Verify QR. Make one with `python -c "from app.forms.verify_qr import new_key_b64; print(new_key_b64())"`. |
+| `CONFIRM_MODE` | `tiered` | `all_explicit` asks for a spoken yes on every box. |
+| `WHATSAPP_PROVIDER`, `EMAIL_PROVIDER` | `mock` (nothing is sent) | Sending the form and the WhatsApp chat. See [docs/whatsapp-setup.md](docs/whatsapp-setup.md) and [docs/email-setup.md](docs/email-setup.md). |
+| `TELEPHONY_PROVIDER` | `mock` (no phone line) | `exotel` for the phone line; needs `TELEPHONY_WEBHOOK_SECRET` and the Exotel settings. |
+| `STUDIO_TOKEN` | empty | Lets Form Studio save a pack when `APP_ENV` is not a development name. |
+| `AADHAAR_QR_CERT_PATH` | empty | A certificate to check the signature of an Aadhaar QR. Without it every QR is "not verified". |
+| `ALLOWED_ORIGINS` | empty | Other addresses whose pages may open the voice socket. |
+
+The speech and model keys, and every other setting, are listed in `.env.example`.
+
+Lookup data in `backend/app/data/` is built once with
+`python scripts/build_lookups.py pincodes <csv>` (India Post's directory from
+data.gov.in) and `... ifsc <directory of the RBI's .xlsx files>`. Each output
+records its source, the file's SHA-256 and the build date.
+
+### For a live demo
+
+```bash
+# Straight to the bank's savings form: no bank or service question.
+http://localhost:8080/desk?demo=1        # three quick taps on the logo start a fresh customer
+
+# One finished, confirmed form with an invented customer, as a fallback.
+docker compose exec backend python -m app.demo_seed --out /tmp/demo.pdf
+```
+
 ### Adding a bank form
 
 This is the whole cost of supporting a new bank — no new code:
@@ -252,10 +448,11 @@ the map.
 
 ## Status and honest limitations
 
-**Works today:** Gujarati voice and typing · three real bank forms · bank product
+**Works today:** Gujarati voice and typing · six real forms · bank product
 facts with their dates · service-aware filling · validation in code ·
 digit-by-digit confirmation · read-back and a spoken yes · a downloadable filled
-PDF with a summary sheet · one command, no keys.
+PDF with a summary sheet · one command, no keys · upload of any PDF form · a
+signed Branch Verify QR · a scam guard · a shorter conversation.
 
 **Not yet proved, and we would rather say so:**
 
@@ -266,6 +463,47 @@ PDF with a summary sheet · one command, no keys.
 - **Some bank forms are image-only scans** with no text layer. Those need OCR
   before they can be mapped; we found one and said so rather than faking it.
 - **Branch acceptance** of a printed pre-fill is not yet validated at scale.
+- **An uploaded form is mapped by the scanner alone.** A dense bank form still
+  gives some wrong questions (a caption read as a box). Tick boxes on an
+  uploaded form are left empty, its questions use the form's own English
+  labels, and a photo or an image-only scan is refused. The review screen and
+  the read-back are there for this.
+- **Uploads need the Docker application.** The serverless deployment refuses
+  them with a clear message.
+- **The "carry these documents" list** for the savings account is the usual
+  KYC list, written by us. It is not taken from the bank's own page, and the
+  sheet says the branch may ask for more.
+- **WhatsApp and email are built but not proven against the real services.**
+  The Meta, Evolution and SMTP code is tested against stand-ins only. Nobody
+  has yet sent a form through a real WhatsApp number or mail server from this
+  repository.
+- **The phone line is built but has never taken a call.** The call logic is
+  tested against a stand-in provider. The Exotel adapter is written from
+  Exotel's public documentation and was never run against Exotel; its docstring
+  lists what is confirmed and what is assumed.
+- **Voice over the WebSocket is off by default.** The server side is tested;
+  the browser side (microphone capture, playback) has never run with a real
+  microphone. Open the desk with `?voice=ws` to try it; anything that fails
+  falls back to the ordinary voice path.
+- **An Aadhaar QR is always shown as "not verified".** No signing certificate
+  for the Secure QR could be obtained from an official UIDAI address, so the
+  signature is not checked unless an operator installs one
+  (`AADHAAR_QR_CERT_PATH`). The details are offered and still confirmed aloud.
+- **No IFSC lookup file is shipped.** The Reserve Bank's site refuses automated
+  downloads. `scripts/build_lookups.py ifsc` builds the file from the bank-wise
+  spreadsheets once a person has downloaded them; until then the IFSC check
+  knows 20 large banks by name.
+- **The PIN code directory is old.** It is India Post's file from data.gov.in
+  and predates Telangana and Ladakh. Where the state may have changed, the
+  lookup says nothing and the box is asked.
+- **The benchmark's 100% is not an accuracy figure.** The rules were corrected
+  against the same written answers they are scored on. There are no recordings
+  yet, so there is no speech accuracy number at all. See
+  [docs/benchmark.md](docs/benchmark.md).
+- **The installable app, kiosk mode, accessibility mode, Form Studio and the
+  QR scanner have never been opened in a real browser.** They pass their
+  automated tests and the build.
+- **Photo uploads of a form** are not built.
 
 ---
 

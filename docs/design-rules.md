@@ -24,6 +24,13 @@ These are not aspirations. Each one is enforced somewhere, and most have a test.
   A paying slip is filled on paper; the user signs it and hands it over.
 - Signature, thumb-impression and photo boxes are **always left empty**. The
   citizen signs the printed form.
+- **Scam guard.** If the customer mentions an OTP, a card or UPI PIN, a CVV, a
+  password or a scam call, the agent stops, says that Bolo Seva never asks for
+  these, names the 1930 cyber-crime helpline, and then repeats its question.
+  Six bare digits where six digits cannot be the answer are treated as an OTP:
+  they are never stored, and that turn's words are kept out of the record.
+- On an uploaded form, a box that asks for an OTP, a PIN, a CVV or a password
+  is never asked and never filled.
 
 ## 3. Nothing is produced without an explicit yes
 
@@ -38,6 +45,11 @@ These are not aspirations. Each one is enforced somewhere, and most have a test.
 - Aadhaar is masked everywhere — interface, transcripts, logs, database dumps
   and our summary sheet — except the one box on the form that legitimately needs
   it. Validated with the Verhoeff checksum.
+- **Aadhaar is never spoken in full.** The agent's words go to a speech
+  provider and out of a loudspeaker, so it confirms the last four digits only.
+  Every outgoing sentence is also checked for the session's own Aadhaar.
+- The Branch Verify QR holds the masked Aadhaar and PAN, never the full value.
+  The QR is checked in the browser; a code is never sent to a server.
 - PAN follows the same masking policy.
 - An uploaded document image is deleted immediately after extraction, in a
   `finally` block, on success and on failure alike. Only the extracted fields

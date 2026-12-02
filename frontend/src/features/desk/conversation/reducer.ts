@@ -40,7 +40,7 @@ export interface ConversationState {
   corrected: boolean;
   explainOn: boolean;
   /** Box labels of the form on screen, from the form pack. Live forms are not the demo's four boxes. */
-  labels: Record<string, { gu: string; en: string; hi?: string }>;
+  labels: Record<string, { gu: string; en: string; hi?: string; mr?: string }>;
   fetch: FetchPhase;
   justFilled: string | null;
   log: LogEntry[];

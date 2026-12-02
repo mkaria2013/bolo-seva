@@ -8,7 +8,8 @@
       "label": {
         "en": "First name",
         "gu": "પહેલું નામ",
-        "hi": "पहला नाम"
+        "hi": "पहला नाम",
+        "mr": "पहिले नाव"
       },
       "placement": {
         "type": "comb",
@@ -38,7 +39,8 @@
       "label": {
         "en": "Middle name",
         "gu": "વચલું નામ",
-        "hi": "मध्य नाम"
+        "hi": "मध्य नाम",
+        "mr": "मधले नाव"
       },
       "placement": {
         "type": "comb",
@@ -68,7 +70,8 @@
       "label": {
         "en": "Surname",
         "gu": "અટક",
-        "hi": "उपनाम"
+        "hi": "उपनाम",
+        "mr": "आडनाव"
       },
       "placement": {
         "type": "comb",
@@ -98,7 +101,8 @@
       "label": {
         "en": "Father's or spouse's first name",
         "gu": "પિતા અથવા પતિ-પત્નીનું પહેલું નામ",
-        "hi": "पिता या जीवनसाथी का पहला नाम"
+        "hi": "पिता या जीवनसाथी का पहला नाम",
+        "mr": "वडिलांचे किंवा पती-पत्नीचे पहिले नाव"
       },
       "placement": {
         "type": "comb",
@@ -128,7 +132,8 @@
       "label": {
         "en": "Father's or spouse's surname",
         "gu": "પિતા અથવા પતિ-પત્નીની અટક",
-        "hi": "पिता या जीवनसाथी का उपनाम"
+        "hi": "पिता या जीवनसाथी का उपनाम",
+        "mr": "वडिलांचे किंवा पती-पत्नीचे आडनाव"
       },
       "placement": {
         "type": "comb",
@@ -158,7 +163,8 @@
       "label": {
         "en": "Mother's first name",
         "gu": "માતાનું પહેલું નામ",
-        "hi": "माता का पहला नाम"
+        "hi": "माता का पहला नाम",
+        "mr": "आईचे पहिले नाव"
       },
       "placement": {
         "type": "comb",
@@ -188,7 +194,8 @@
       "label": {
         "en": "Mother's surname",
         "gu": "માતાની અટક",
-        "hi": "माता का उपनाम"
+        "hi": "माता का उपनाम",
+        "mr": "आईचे आडनाव"
       },
       "placement": {
         "type": "comb",
@@ -213,12 +220,14 @@
     },
     {
       "id": "dob",
+      "section": "personal",
       "page": 2,
       "type": "date",
       "label": {
         "en": "Date of birth",
         "gu": "જન્મ તારીખ",
-        "hi": "जन्म तिथि"
+        "hi": "जन्म तिथि",
+        "mr": "जन्मतारीख"
       },
       "placement": {
         "type": "comb",
@@ -243,28 +252,33 @@
     },
     {
       "id": "gender",
+      "section": "personal",
       "page": 2,
       "type": "enum",
       "label": {
         "en": "Gender",
         "gu": "જાતિ",
-        "hi": "लिंग"
+        "hi": "लिंग",
+        "mr": "लिंग"
       },
       "options": {
         "M": {
           "en": "Male",
           "gu": "પુરુષ",
-          "hi": "पुरुष"
+          "hi": "पुरुष",
+          "mr": "पुरुष"
         },
         "F": {
           "en": "Female",
           "gu": "સ્ત્રી",
-          "hi": "महिला"
+          "hi": "महिला",
+          "mr": "स्त्री"
         },
         "T": {
           "en": "Third Gender",
           "gu": "તૃતીય લિંગ",
-          "hi": "तृतीय लिंग"
+          "hi": "तृतीय लिंग",
+          "mr": "तृतीयपंथी"
         }
       },
       "placement": {
@@ -296,23 +310,27 @@
     },
     {
       "id": "marital_status",
+      "section": "personal",
       "page": 2,
       "type": "enum",
       "label": {
         "en": "Marital status",
         "gu": "વૈવાહિક સ્થિતિ",
-        "hi": "वैवाहिक स्थिति"
+        "hi": "वैवाहिक स्थिति",
+        "mr": "वैवाहिक स्थिती (विवाहित की अविवाहित)"
       },
       "options": {
         "single": {
           "en": "Single",
           "gu": "અપરિણીત",
-          "hi": "अविवाहित"
+          "hi": "अविवाहित",
+          "mr": "अविवाहित"
         },
         "married": {
           "en": "Married",
           "gu": "પરિણીત",
-          "hi": "विवाहित"
+          "hi": "विवाहित",
+          "mr": "विवाहित"
         }
       },
       "placement": {
@@ -344,7 +362,8 @@
       "label": {
         "en": "Country code",
         "gu": "દેશનો કોડ",
-        "hi": "देश का कोड"
+        "hi": "देश का कोड",
+        "mr": "देशाचा कोड"
       },
       "placement": {
         "type": "comb",
@@ -368,12 +387,14 @@
     },
     {
       "id": "mobile",
+      "section": "personal",
       "page": 2,
       "type": "mobile_in",
       "label": {
         "en": "Mobile number",
         "gu": "મોબાઇલ નંબર",
-        "hi": "मोबाइल नंबर"
+        "hi": "मोबाइल नंबर",
+        "mr": "मोबाईल नंबर"
       },
       "placement": {
         "type": "comb",
@@ -402,7 +423,8 @@
       "label": {
         "en": "Email address",
         "gu": "ઈમેલ સરનામું",
-        "hi": "ईमेल पता"
+        "hi": "ईमेल पता",
+        "mr": "ईमेल पत्ता"
       },
       "placement": {
         "type": "line",
@@ -422,12 +444,14 @@
     },
     {
       "id": "address_line_1",
+      "section": "current_address",
       "page": 2,
       "type": "text",
       "label": {
         "en": "Current address",
         "gu": "વર્તમાન સરનામું",
-        "hi": "वर्तमान पता"
+        "hi": "वर्तमान पता",
+        "mr": "सध्याचा पत्ता"
       },
       "placement": {
         "type": "line",
@@ -456,7 +480,8 @@
       "label": {
         "en": "Current address (line 2)",
         "gu": "વર્તમાન સરનામું (લીટી ૨)",
-        "hi": "वर्तमान पता (पंक्ति 2)"
+        "hi": "वर्तमान पता (पंक्ति 2)",
+        "mr": "सध्याचा पत्ता (ओळ २)"
       },
       "placement": {
         "type": "line",
@@ -480,7 +505,8 @@
       "label": {
         "en": "Current address (line 3)",
         "gu": "વર્તમાન સરનામું (લીટી ૩)",
-        "hi": "वर्तमान पता (पंक्ति 3)"
+        "hi": "वर्तमान पता (पंक्ति 3)",
+        "mr": "सध्याचा पत्ता (ओळ ३)"
       },
       "placement": {
         "type": "line",
@@ -499,12 +525,15 @@
     },
     {
       "id": "city_state",
+      "derive_from": "address_pincode",
+      "section": "current_address",
       "page": 2,
       "type": "text",
       "label": {
         "en": "City and state",
         "gu": "શહેર અને રાજ્ય",
-        "hi": "शहर और राज्य"
+        "hi": "शहर और राज्य",
+        "mr": "शहर आणि राज्य"
       },
       "placement": {
         "type": "line",
@@ -529,7 +558,8 @@
       "label": {
         "en": "Country",
         "gu": "દેશ",
-        "hi": "देश"
+        "hi": "देश",
+        "mr": "देश"
       },
       "placement": {
         "type": "line",
@@ -549,12 +579,14 @@
     },
     {
       "id": "address_pincode",
+      "section": "current_address",
       "page": 2,
       "type": "pincode",
       "label": {
         "en": "PIN code",
         "gu": "પિન કોડ",
-        "hi": "पिन कोड"
+        "hi": "पिन कोड",
+        "mr": "पिन कोड"
       },
       "placement": {
         "type": "line",
@@ -573,12 +605,14 @@
     },
     {
       "id": "perm_line_1",
+      "section": "permanent_address",
       "page": 2,
       "type": "text",
       "label": {
         "en": "Permanent address",
         "gu": "કાયમી સરનામું",
-        "hi": "स्थायी पता"
+        "hi": "स्थायी पता",
+        "mr": "कायमचा पत्ता"
       },
       "placement": {
         "type": "line",
@@ -608,7 +642,8 @@
       "label": {
         "en": "Permanent address (line 2)",
         "gu": "કાયમી સરનામું (લીટી ૨)",
-        "hi": "स्थायी पता (पंक्ति २)"
+        "hi": "स्थायी पता (पंक्ति २)",
+        "mr": "कायमचा पत्ता (ओळ २)"
       },
       "placement": {
         "type": "line",
@@ -632,7 +667,8 @@
       "label": {
         "en": "Permanent address (line 3)",
         "gu": "કાયમી સરનામું (લીટી ૩)",
-        "hi": "स्थायी पता (पंक्ति ३)"
+        "hi": "स्थायी पता (पंक्ति ३)",
+        "mr": "कायमचा पत्ता (ओळ ३)"
       },
       "placement": {
         "type": "line",
@@ -651,12 +687,15 @@
     },
     {
       "id": "perm_city_state",
+      "derive_from": "perm_pincode",
+      "section": "permanent_address",
       "page": 2,
       "type": "text",
       "label": {
         "en": "City and state (permanent)",
         "gu": "શહેર અને રાજ્ય (કાયમી)",
-        "hi": "शहर और राज्य (स्थायी)"
+        "hi": "शहर और राज्य (स्थायी)",
+        "mr": "शहर आणि राज्य (कायमचा पत्ता)"
       },
       "placement": {
         "type": "line",
@@ -677,12 +716,14 @@
     },
     {
       "id": "perm_country",
+      "section": "permanent_address",
       "page": 2,
       "type": "text",
       "label": {
         "en": "Country (permanent)",
         "gu": "દેશ (કાયમી)",
-        "hi": "देश (स्थायी)"
+        "hi": "देश (स्थायी)",
+        "mr": "देश (कायमचा पत्ता)"
       },
       "placement": {
         "type": "line",
@@ -703,12 +744,14 @@
     },
     {
       "id": "perm_pincode",
+      "section": "permanent_address",
       "page": 2,
       "type": "pincode",
       "label": {
         "en": "PIN code (permanent)",
         "gu": "પિન કોડ (કાયમી)",
-        "hi": "पिन कोड (स्थायी)"
+        "hi": "पिन कोड (स्थायी)",
+        "mr": "पिन कोड (कायमचा पत्ता)"
       },
       "placement": {
         "type": "line",
@@ -728,12 +771,14 @@
     },
     {
       "id": "comm_line_1",
+      "section": "communication_address",
       "page": 2,
       "type": "text",
       "label": {
         "en": "Address for letters (communication)",
         "gu": "પત્રવ્યવહારનું સરનામું",
-        "hi": "पत्र-व्यवहार का पता"
+        "hi": "पत्र-व्यवहार का पता",
+        "mr": "पत्रव्यवहाराचा पत्ता"
       },
       "placement": {
         "type": "line",
@@ -763,7 +808,8 @@
       "label": {
         "en": "Address for letters (communication) (line 2)",
         "gu": "પત્રવ્યવહારનું સરનામું (લીટી ૨)",
-        "hi": "पत्र-व्यवहार का पता (पंक्ति २)"
+        "hi": "पत्र-व्यवहार का पता (पंक्ति २)",
+        "mr": "पत्रव्यवहाराचा पत्ता (ओळ २)"
       },
       "placement": {
         "type": "line",
@@ -787,7 +833,8 @@
       "label": {
         "en": "Address for letters (communication) (line 3)",
         "gu": "પત્રવ્યવહારનું સરનામું (લીટી ૩)",
-        "hi": "पत्र-व्यवहार का पता (पंक्ति ३)"
+        "hi": "पत्र-व्यवहार का पता (पंक्ति ३)",
+        "mr": "पत्रव्यवहाराचा पत्ता (ओळ ३)"
       },
       "placement": {
         "type": "line",
@@ -806,12 +853,15 @@
     },
     {
       "id": "comm_city_state",
+      "derive_from": "comm_pincode",
+      "section": "communication_address",
       "page": 2,
       "type": "text",
       "label": {
         "en": "City and state (communication)",
         "gu": "શહેર અને રાજ્ય (પત્રવ્યવહાર)",
-        "hi": "शहर और राज्य (पत्र-व्यवहार)"
+        "hi": "शहर और राज्य (पत्र-व्यवहार)",
+        "mr": "शहर आणि राज्य (पत्रव्यवहार)"
       },
       "placement": {
         "type": "line",
@@ -832,12 +882,14 @@
     },
     {
       "id": "comm_country",
+      "section": "communication_address",
       "page": 2,
       "type": "text",
       "label": {
         "en": "Country (communication)",
         "gu": "દેશ (પત્રવ્યવહાર)",
-        "hi": "देश (पत्र-व्यवहार)"
+        "hi": "देश (पत्र-व्यवहार)",
+        "mr": "देश (पत्रव्यवहार)"
       },
       "placement": {
         "type": "line",
@@ -858,12 +910,14 @@
     },
     {
       "id": "comm_pincode",
+      "section": "communication_address",
       "page": 2,
       "type": "pincode",
       "label": {
         "en": "PIN code (communication)",
         "gu": "પિન કોડ (પત્રવ્યવહાર)",
-        "hi": "पिन कोड (पत्र-व्यवहार)"
+        "hi": "पिन कोड (पत्र-व्यवहार)",
+        "mr": "पिन कोड (पत्रव्यवहार)"
       },
       "placement": {
         "type": "line",
@@ -888,7 +942,8 @@
       "label": {
         "en": "Occupation",
         "gu": "વ્યવસાય",
-        "hi": "व्यवसाय"
+        "hi": "व्यवसाय",
+        "mr": "व्यवसाय (काय काम करता)"
       },
       "placement": {
         "type": "checkbox_group",
@@ -935,32 +990,38 @@
         "salaried": {
           "en": "Salaried",
           "gu": "નોકરી (પગારદાર)",
-          "hi": "नौकरी (वेतनभोगी)"
+          "hi": "नौकरी (वेतनभोगी)",
+          "mr": "नोकरी (पगारदार)"
         },
         "self_employed": {
           "en": "Self Employed",
           "gu": "પોતાનો ધંધો કે ખેતી",
-          "hi": "अपना काम या खेती"
+          "hi": "अपना काम या खेती",
+          "mr": "स्वतःचा धंदा किंवा शेती"
         },
         "professional": {
           "en": "Professional",
           "gu": "વ્યાવસાયિક (ડૉક્ટર, વકીલ)",
-          "hi": "पेशेवर (डॉक्टर, वकील)"
+          "hi": "पेशेवर (डॉक्टर, वकील)",
+          "mr": "व्यावसायिक (डॉक्टर, वकील)"
         },
         "housewife": {
           "en": "Housewife",
           "gu": "ગૃહિણી",
-          "hi": "गृहिणी"
+          "hi": "गृहिणी",
+          "mr": "गृहिणी"
         },
         "student": {
           "en": "Student",
           "gu": "વિદ્યાર્થી",
-          "hi": "विद्यार्थी"
+          "hi": "विद्यार्थी",
+          "mr": "विद्यार्थी"
         },
         "others": {
           "en": "Others",
           "gu": "અન્ય",
-          "hi": "अन्य"
+          "hi": "अन्य",
+          "mr": "इतर"
         }
       }
     },
@@ -971,7 +1032,8 @@
       "label": {
         "en": "Yearly income",
         "gu": "વર્ષની આવક",
-        "hi": "सालाना आय"
+        "hi": "सालाना आय",
+        "mr": "वर्षाचे उत्पन्न"
       },
       "placement": {
         "type": "line",
@@ -995,23 +1057,27 @@
       "label": {
         "en": "Title (Mr / Mrs / Ms)",
         "gu": "સંબોધન (શ્રી / શ્રીમતી / કુમારી)",
-        "hi": "संबोधन (श्री / श्रीमती / कुमारी)"
+        "hi": "संबोधन (श्री / श्रीमती / कुमारी)",
+        "mr": "संबोधन (श्री / श्रीमती / कुमारी)"
       },
       "options": {
         "mr": {
           "en": "Mr",
           "gu": "શ્રી",
-          "hi": "श्री"
+          "hi": "श्री",
+          "mr": "श्री"
         },
         "mrs": {
           "en": "Mrs",
           "gu": "શ્રીમતી",
-          "hi": "श्रीमती"
+          "hi": "श्रीमती",
+          "mr": "श्रीमती"
         },
         "ms": {
           "en": "Ms",
           "gu": "કુમારી",
-          "hi": "कुमारी"
+          "hi": "कुमारी",
+          "mr": "कुमारी"
         }
       },
       "placement": {
@@ -1048,7 +1114,8 @@
       "label": {
         "en": "Nationality",
         "gu": "રાષ્ટ્રીયતા",
-        "hi": "राष्ट्रीयता"
+        "hi": "राष्ट्रीयता",
+        "mr": "राष्ट्रीयत्व"
       },
       "placement": {
         "type": "line",
@@ -1073,7 +1140,8 @@
       "label": {
         "en": "Passport number",
         "gu": "પાસપોર્ટ નંબર",
-        "hi": "पासपोर्ट नंबर"
+        "hi": "पासपोर्ट नंबर",
+        "mr": "पासपोर्ट नंबर"
       },
       "placement": {
         "type": "line",
@@ -1098,7 +1166,8 @@
       "label": {
         "en": "Other identity proof number",
         "gu": "બીજા ઓળખપત્રનો નંબર",
-        "hi": "दूसरे पहचान पत्र का नंबर"
+        "hi": "दूसरे पहचान पत्र का नंबर",
+        "mr": "दुसऱ्या ओळखपत्राचा नंबर"
       },
       "placement": {
         "type": "line",
@@ -1123,23 +1192,27 @@
       "label": {
         "en": "Residential status",
         "gu": "રહેઠાણની સ્થિતિ",
-        "hi": "निवास की स्थिति"
+        "hi": "निवास की स्थिति",
+        "mr": "कुठे राहता (भारतात की परदेशात)"
       },
       "options": {
         "resident": {
           "en": "Resident Indian",
           "gu": "ભારતમાં રહેતા ભારતીય",
-          "hi": "भारत में रहने वाले भारतीय"
+          "hi": "भारत में रहने वाले भारतीय",
+          "mr": "भारतात राहणारे भारतीय"
         },
         "nri": {
           "en": "Non-resident Indian (NRI)",
           "gu": "વિદેશમાં રહેતા ભારતીય (NRI)",
-          "hi": "विदेश में रहने वाले भारतीय (NRI)"
+          "hi": "विदेश में रहने वाले भारतीय (NRI)",
+          "mr": "परदेशात राहणारे भारतीय (NRI)"
         },
         "pio_oci": {
           "en": "PIO / OCI",
           "gu": "PIO / OCI",
-          "hi": "PIO / OCI"
+          "hi": "PIO / OCI",
+          "mr": "PIO / OCI"
         }
       },
       "placement": {
@@ -1176,7 +1249,8 @@
       "label": {
         "en": "Landline or other phone",
         "gu": "લેન્ડલાઇન કે બીજો ફોન",
-        "hi": "लैंडलाइन या दूसरा फ़ोन"
+        "hi": "लैंडलाइन या दूसरा फ़ोन",
+        "mr": "लँडलाइन किंवा दुसरा फोन"
       },
       "placement": {
         "type": "comb",
@@ -1202,28 +1276,33 @@
       "label": {
         "en": "Education",
         "gu": "અભ્યાસ",
-        "hi": "पढ़ाई"
+        "hi": "पढ़ाई",
+        "mr": "शिक्षण"
       },
       "options": {
         "under_graduate": {
           "en": "Under graduate",
           "gu": "સ્નાતકથી ઓછું (૧૦, ૧૨ પાસ)",
-          "hi": "स्नातक से कम (१०वीं, १२वीं)"
+          "hi": "स्नातक से कम (१०वीं, १२वीं)",
+          "mr": "पदवीपेक्षा कमी (१०वी, १२वी)"
         },
         "graduate": {
           "en": "Graduate",
           "gu": "સ્નાતક (ગ્રેજ્યુએટ)",
-          "hi": "स्नातक"
+          "hi": "स्नातक",
+          "mr": "पदवीधर"
         },
         "post_graduate": {
           "en": "Post graduate",
           "gu": "અનુસ્નાતક",
-          "hi": "स्नातकोत्तर"
+          "hi": "स्नातकोत्तर",
+          "mr": "पदव्युत्तर"
         },
         "others": {
           "en": "Others",
           "gu": "અન્ય",
-          "hi": "अन्य"
+          "hi": "अन्य",
+          "mr": "इतर"
         }
       },
       "placement": {
@@ -1265,7 +1344,8 @@
       "label": {
         "en": "Designation at work",
         "gu": "નોકરીમાં હોદ્દો",
-        "hi": "नौकरी में पद"
+        "hi": "नौकरी में पद",
+        "mr": "नोकरीतील पद"
       },
       "placement": {
         "type": "line",
@@ -1290,7 +1370,8 @@
       "label": {
         "en": "Purpose of opening the account",
         "gu": "ખાતું ખોલવાનો હેતુ",
-        "hi": "खाता खोलने का उद्देश्य"
+        "hi": "खाता खोलने का उद्देश्य",
+        "mr": "खाते उघडण्याचे कारण"
       },
       "placement": {
         "type": "line",
@@ -1315,7 +1396,8 @@
       "label": {
         "en": "Source of funds",
         "gu": "પૈસાનો સ્ત્રોત",
-        "hi": "पैसे का स्रोत"
+        "hi": "पैसे का स्रोत",
+        "mr": "पैसे कुठून येतात"
       },
       "placement": {
         "type": "line",
@@ -1340,7 +1422,8 @@
       "label": {
         "en": "PAN number",
         "gu": "PAN નંબર",
-        "hi": "PAN नंबर"
+        "hi": "PAN नंबर",
+        "mr": "PAN नंबर"
       },
       "placement": {
         "type": "comb",
@@ -1366,18 +1449,21 @@
       "label": {
         "en": "Internet banking",
         "gu": "ઇન્ટરનેટ બેંકિંગ",
-        "hi": "इंटरनेट बैंकिंग"
+        "hi": "इंटरनेट बैंकिंग",
+        "mr": "इंटरनेट बँकिंग"
       },
       "options": {
         "yes": {
           "en": "Yes",
           "gu": "હા",
-          "hi": "हाँ"
+          "hi": "हाँ",
+          "mr": "हो"
         },
         "no": {
           "en": "No",
           "gu": "ના",
-          "hi": "नहीं"
+          "hi": "नहीं",
+          "mr": "नाही"
         }
       },
       "placement": {
@@ -1409,18 +1495,21 @@
       "label": {
         "en": "SMS alerts",
         "gu": "SMS એલર્ટ",
-        "hi": "SMS अलर्ट"
+        "hi": "SMS अलर्ट",
+        "mr": "SMS अलर्ट"
       },
       "options": {
         "yes": {
           "en": "Yes",
           "gu": "હા",
-          "hi": "हाँ"
+          "hi": "हाँ",
+          "mr": "हो"
         },
         "no": {
           "en": "No",
           "gu": "ના",
-          "hi": "नहीं"
+          "hi": "नहीं",
+          "mr": "नाही"
         }
       },
       "placement": {

@@ -8,7 +8,7 @@ import { useSyncExternalStore } from "react";
 export interface CallEntry {
   id: number;
   at: number;
-  method: "GET" | "POST";
+  method: "GET" | "POST" | "PATCH" | "DELETE";
   /** The path only; session ids are shortened. */
   path: string;
   status: number | "network";

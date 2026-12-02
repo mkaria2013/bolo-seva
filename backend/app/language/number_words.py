@@ -1,4 +1,4 @@
-"""Number words, 0-100, in Gujarati, Hindi and English.
+"""Number words, 0-100, in Gujarati, Hindi, Marathi and English.
 
 Gujarati and Hindi number words are irregular (21 is not "twenty-one" in any
 regular way), so this is a table, not a rule. Common spelling variants are
@@ -32,6 +32,18 @@ GU_NUMBERS: dict[str, int] = {
     "એકાણું": 91, "બાણું": 92, "ત્રાણું": 93, "ચોરાણું": 94, "પંચાણું": 95,
     "છન્નું": 96, "સત્તાણું": 97, "અઠ્ઠાણું": 98, "નવ્વાણું": 99,
     "ઝીરો": 0,
+    # Zero as people say it: "મીંડું" is the everyday word, "શૂન્ય" the school word.
+    "મીંડું": 0, "મીંડુ": 0, "મીંડો": 0, "મીડું": 0, "જીરો": 0, "ઝિરો": 0,
+    # Spellings a recogniser also writes. The parsers also try a looser match
+    # (vowel length, a doubled consonant, શ/સ, ળ/લ: see ``numbers.loose_key``),
+    # so only the variants that rule cannot reach are listed.
+    "અગ્યાર": 11, "ઈગ્યાર": 11, "પાચ": 5, "અઠ્યાવીસ": 28, "તેંત્રીસ": 33, "અડત્રીસ": 38,
+    "ત્રેતાલીસ": 43, "તેંતાલીસ": 43, "ચુમ્માલીસ": 44, "ચુમાલીસ": 44, "છેંતાલીસ": 46,
+    "સુડતાળીસ": 47, "અઠ્યાવન": 58, "ઇકોતેર": 71, "બોંતેર": 72, "તોંતેર": 73,
+    "ચુમ્મોતેર": 74, "ચુમોતેર": 74, "છોંતેર": 76, "સિત્તોતેર": 77, "ઈઠ્યોતેર": 78,
+    "અઠ્યોતેર": 78, "ઇઠોતેર": 78, "ઓગણએંસી": 79, "ઓગણ્યાએંસી": 79, "અગણ્યાએંસી": 79,
+    "ત્ર્યાસી": 83, "ચોરાસી": 84, "પંચ્યાસી": 85, "સત્યાસી": 87, "ઇઠ્યાસી": 88,
+    "અઠ્યાસી": 88, "અઠ્ઠ્યાસી": 88, "નેવ્યાશી": 89, "નવાણું": 99, "એકાણુ": 91,
 }
 
 HI_NUMBERS: dict[str, int] = {
@@ -54,6 +66,57 @@ HI_NUMBERS: dict[str, int] = {
     "सत्तासी": 87, "अट्ठासी": 88, "नवासी": 89, "नब्बे": 90, "इक्यानवे": 91,
     "बानवे": 92, "तिरानवे": 93, "चौरानवे": 94, "पंचानवे": 95, "छियानवे": 96,
     "सत्तानवे": 97, "अट्ठानवे": 98, "निन्यानवे": 99,
+    "सिफर": 0, "ज़ीरो": 0,
+    # Variant spellings the looser match (``numbers.loose_key``) cannot reach.
+    # ("तेरा" is left out on purpose: it is also "yours".)
+    "छ": 6, "ग्यारा": 11, "बारा": 12, "चौदा": 14, "पंद्रा": 15, "सोला": 16,
+    "सतरह": 17, "अठारा": 18, "तेइस": 23, "अठाईस": 28, "उन्तीस": 29,
+    "इकत्तीस": 31, "तैतीस": 33, "चौतीस": 34, "पैतीस": 35, "सैतीस": 37, "अडतीस": 38,
+    "उनचालीस": 39, "बयालिस": 42, "तैतालीस": 43, "चौवालीस": 44, "पैतालीस": 45,
+    "छयालीस": 46, "सैतालीस": 47, "अडतालीस": 48, "तिरपन": 53,
+    "अठावन": 58, "चौसठ": 64, "पैसठ": 65, "छयासठ": 66, "सडसठ": 67, "अडसठ": 68,
+    "उनासी": 79, "पिचासी": 85, "छयासी": 86, "सतासी": 87, "अठासी": 88,
+    "इक्यानबे": 91, "बानबे": 92, "तिरानबे": 93, "चौरानबे": 94,
+    "पंचानबे": 95, "पचानवे": 95, "छियानबे": 96, "सत्तानबे": 97, "अट्ठानबे": 98,
+    "अठानवे": 98, "निन्यानबे": 99,
+}
+
+# Marathi shares the script and a few words with Hindi ("एक", "चार", "सात",
+# "तीस", "साठ", "सत्तर": the same value in both), but most of the table is its
+# own. No word here has another value in the Hindi table, and a test checks it.
+# ("तेरा", thirteen, is left out for the reason given in the Hindi table: it is
+# also the Hindi "yours". The date reader accepts it as a day: see ``dates``.)
+MR_NUMBERS: dict[str, int] = {
+    "शून्य": 0, "झिरो": 0, "झीरो": 0, "एक": 1, "दोन": 2, "तीन": 3, "चार": 4, "पाच": 5,
+    "सहा": 6, "सात": 7, "आठ": 8, "नऊ": 9, "दहा": 10, "अकरा": 11, "बारा": 12,
+    "चौदा": 14, "पंधरा": 15, "सोळा": 16, "सतरा": 17, "अठरा": 18, "एकोणीस": 19,
+    "वीस": 20, "एकवीस": 21, "बावीस": 22, "तेवीस": 23, "चोवीस": 24, "पंचवीस": 25,
+    "सव्वीस": 26, "सत्तावीस": 27, "अठ्ठावीस": 28, "एकोणतीस": 29, "तीस": 30,
+    "एकतीस": 31, "बत्तीस": 32, "तेहतीस": 33, "चौतीस": 34, "पस्तीस": 35, "छत्तीस": 36,
+    "सदतीस": 37, "अडतीस": 38, "एकोणचाळीस": 39, "चाळीस": 40, "एक्केचाळीस": 41,
+    "बेचाळीस": 42, "त्रेचाळीस": 43, "चव्वेचाळीस": 44, "पंचेचाळीस": 45, "सेहेचाळीस": 46,
+    "सत्तेचाळीस": 47, "अठ्ठेचाळीस": 48, "एकोणपन्नास": 49, "पन्नास": 50,
+    "एक्कावन्न": 51, "बावन्न": 52, "त्रेपन्न": 53, "चोपन्न": 54, "पंचावन्न": 55,
+    "छप्पन्न": 56, "सत्तावन्न": 57, "अठ्ठावन्न": 58, "एकोणसाठ": 59, "साठ": 60,
+    "एकसष्ट": 61, "बासष्ट": 62, "त्रेसष्ट": 63, "चौसष्ट": 64, "पासष्ट": 65,
+    "सहासष्ट": 66, "सदुसष्ट": 67, "अडुसष्ट": 68, "एकोणसत्तर": 69, "सत्तर": 70,
+    "एकाहत्तर": 71, "बाहत्तर": 72, "त्र्याहत्तर": 73, "चौऱ्याहत्तर": 74, "पंचाहत्तर": 75,
+    "शहात्तर": 76, "सत्त्याहत्तर": 77, "अठ्ठ्याहत्तर": 78, "एकोणऐंशी": 79, "ऐंशी": 80,
+    "एक्क्याऐंशी": 81, "ब्याऐंशी": 82, "त्र्याऐंशी": 83, "चौऱ्याऐंशी": 84, "पंच्याऐंशी": 85,
+    "शहाऐंशी": 86, "सत्त्याऐंशी": 87, "अठ्ठ्याऐंशी": 88, "एकोणनव्वद": 89, "नव्वद": 90,
+    "एक्क्याण्णव": 91, "ब्याण्णव": 92, "त्र्याण्णव": 93, "चौऱ्याण्णव": 94, "पंच्याण्णव": 95,
+    "शहाण्णव": 96, "सत्त्याण्णव": 97, "अठ्ठ्याण्णव": 98, "नव्व्याण्णव": 99,
+    # Spellings a recogniser also writes, which the looser match
+    # (``numbers.loose_key``: vowel length, a doubled consonant) cannot reach.
+    "तेहेतीस": 33, "अडोतीस": 38, "एकेचाळीस": 41, "शेहेचाळीस": 46, "सेचाळीस": 46,
+    "एकावन": 51, "पंच्याहत्तर": 75, "सत्याहत्तर": 77, "अठ्याहत्तर": 78, "ऐशी": 80, "एंशी": 80,
+    "एकसष्ठ": 61, "बासष्ठ": 62, "त्रेसष्ठ": 63, "चौसष्ठ": 64, "पासष्ठ": 65,
+    "सहासष्ठ": 66, "सदुसष्ठ": 67, "अडुसष्ठ": 68, "अडसष्ट": 68,
+    # "ऱ्य" is also typed as a plain "र्य" (the joiner is dropped by ``fold``).
+    "चौर्याहत्तर": 74, "चौर्याऐंशी": 84, "चौर्याण्णव": 94, "चौऱ्यांशी": 84, "चौर्यांशी": 84,
+    "एक्क्यांशी": 81, "ब्यांशी": 82, "त्र्यांशी": 83, "पंच्यांशी": 85, "शहांशी": 86,
+    "सत्त्यांशी": 87, "अठ्ठ्यांशी": 88, "एकोणऐशी": 79,
+    "एक्याण्णव": 91, "पंचाण्णव": 95, "सत्याण्णव": 97, "अठ्याण्णव": 98, "नव्याण्णव": 99,
 }
 
 EN_NUMBERS: dict[str, int] = {
@@ -65,23 +128,68 @@ EN_NUMBERS: dict[str, int] = {
 }
 
 # Multipliers. "hundred" multiplies the part below a thousand; the others close a group.
-HUNDRED_WORDS = {"સો", "सौ", "hundred"}
+# Marathi: "शंभर" is a hundred, and "शे" is the hundred in a larger number ("पाच शे").
+HUNDRED_WORDS = {"સો", "सौ", "hundred", "शंभर", "शे"}
 MULTIPLIERS: dict[str, int] = {
     "હજાર": 1_000, "हजार": 1_000, "thousand": 1_000,
     "લાખ": 1_00_000, "लाख": 1_00_000, "lakh": 1_00_000, "lakhs": 1_00_000, "lac": 1_00_000,
     "કરોડ": 1_00_00_000, "करोड": 1_00_00_000, "crore": 1_00_00_000, "crores": 1_00_00_000,
+    # Marathi says "कोटी" for a crore; "हजार" and "लाख" are the Hindi words above.
+    "कोटी": 1_00_00_000, "कोटि": 1_00_00_000,
+    # Typed in Latin letters, as on WhatsApp: "pachas hajar", "be lakh".
+    "hajar": 1_000, "hajaar": 1_000, "hazar": 1_000, "hazaar": 1_000, "thousands": 1_000,
+    "lacs": 1_00_000, "lakhh": 1_00_000, "karod": 1_00_00_000, "karor": 1_00_00_000,
+}
+
+# Gujarati and Hindi numbers typed in Latin letters. Many are also English words
+# ("do", "be", "char", "bar", "sat"), so the amount parser reads one only right
+# in front of a multiplier or a hundred word: "do lakh", "panch so", never "to be 500".
+ROMAN_NUMBERS: dict[str, int] = {
+    "ek": 1, "be": 2, "do": 2, "tran": 3, "teen": 3, "tin": 3, "char": 4, "chaar": 4,
+    "panch": 5, "paanch": 5, "chha": 6, "chhah": 6, "chah": 6, "saat": 7, "sat": 7,
+    "aath": 8, "ath": 8, "nav": 9, "nau": 9, "das": 10, "dus": 10, "agiyar": 11,
+    "gyarah": 11, "bar": 12, "baar": 12, "barah": 12, "ter": 13, "terah": 13,
+    "chaud": 14, "chaudah": 14, "pandar": 15, "pandrah": 15, "sol": 16, "solah": 16,
+    "satrah": 17, "adhar": 18, "atharah": 18, "ognis": 19, "unnis": 19, "vis": 20,
+    "bis": 20, "bees": 20, "pachis": 25, "pachchis": 25, "pacchis": 25, "pachees": 25,
+    "tris": 30, "tees": 30, "pantris": 35, "paintis": 35, "chalis": 40, "chaalis": 40,
+    "pistalis": 45, "paintalis": 45, "pachas": 50, "pachaas": 50, "sath": 60, "saath": 60,
+    "sitter": 70, "panchoter": 75, "pachattar": 75, "pachhattar": 75, "ensi": 80,
+    "assi": 80, "nevu": 90, "nabbe": 90,
+}
+# "so" and "sau" are a hundred only right after a number: "panch so", "teen sau".
+ROMAN_HUNDRED_WORDS = {"so", "sau"}
+# Words that may stand right before a bare multiplier ("about a lakh"). Any other
+# Latin word there is most likely a number the tables do not know, typed in
+# Latin letters ("pachattar hajar"): the amount is then refused, not read as 1000.
+BEFORE_BARE_MULTIPLIER = {
+    "about", "around", "approx", "approximately", "nearly", "almost", "is", "income",
+    "salary", "only", "per", "of", "the", "its", "it's", "exactly", "just", "amount",
+    "che", "chhe", "hai",
 }
 
 # Gujarati writes "five hundred" as one word: "પાંચસો". "બસો" is the short form of "બેસો".
 GU_HUNDREDS_SUFFIX = "સો"
 HI_HUNDREDS_SUFFIX = "सौ"
-SPECIAL_HUNDREDS: dict[str, int] = {"બસો": 200}
+# Marathi does the same with "शे": "पाचशे" (500), "एकोणीसशे" (1900, in a year).
+MR_HUNDREDS_SUFFIX = "शे"
+SPECIAL_HUNDREDS: dict[str, int] = {
+    "બસો": 200,
+    # Marathi: a fraction word and "शे" in one word ("दीडशे रुपये" is 150 rupees).
+    "दीडशे": 150, "अडीचशे": 250, "साडेतीनशे": 350, "साडेचारशे": 450, "साडेपाचशे": 550,
+    "साडेसहाशे": 650, "साडेसातशे": 750, "साडेआठशे": 850, "साडेनऊशे": 950,
+}
 
 # Fraction words. A "value" word stands alone; a "modifier" changes the next number.
 FRACTION_VALUES: dict[str, tuple[int, int]] = {
     # word: (numerator, denominator)
-    "દોઢ": (3, 2), "डेढ": (3, 2),
-    "અઢી": (5, 2), "ढाई": (5, 2),
+    "દોઢ": (3, 2), "डेढ": (3, 2), "डेढ़": (3, 2), "देढ": (3, 2),
+    "અઢી": (5, 2), "ढाई": (5, 2), "अढाई": (5, 2),
+    # Marathi: "दीड लाख" (1,50,000), "अडीच हजार" (2,500).
+    "दीड": (3, 2), "दिड": (3, 2), "अडीच": (5, 2), "अडिच": (5, 2),
+    # In Latin letters. None of these is an English word.
+    "dedh": (3, 2), "dodh": (3, 2), "derh": (3, 2), "dedha": (3, 2),
+    "adhi": (5, 2), "adhai": (5, 2), "dhai": (5, 2), "adhee": (5, 2),
 }
 # word: (offset as numerator/denominator, value when a multiplier follows at once)
 FRACTION_MODIFIERS: dict[str, tuple[tuple[int, int], tuple[int, int] | None]] = {
@@ -89,9 +197,22 @@ FRACTION_MODIFIERS: dict[str, tuple[tuple[int, int], tuple[int, int] | None]] = 
     "સાડા": ((1, 2), None), "साढे": ((1, 2), None),
     "પોણા": ((-1, 4), (3, 4)), "પોણો": ((-1, 4), (3, 4)),
     "पौने": ((-1, 4), (3, 4)), "पौना": ((-1, 4), (3, 4)),
+    "साढ़े": ((1, 2), None), "साडे": ((1, 2), None),
+    # Marathi: "सव्वा लाख" (1,25,000), "पावणे दोन लाख" (1,75,000), "पाऊण लाख" (75,000).
+    # "साडे" (above) is also the Marathi word: "साडे तीन हजार" (3,500).
+    "सव्वा": ((1, 4), (5, 4)), "पावणे": ((-1, 4), (3, 4)), "पाऊण": ((-1, 4), (3, 4)),
+    "sava": ((1, 4), (5, 4)), "sawa": ((1, 4), (5, 4)), "savaa": ((1, 4), (5, 4)),
+    "sade": ((1, 2), None), "saade": ((1, 2), None), "sadha": ((1, 2), None),
+    "saadhe": ((1, 2), None), "sadhe": ((1, 2), None),
+    "pona": ((-1, 4), (3, 4)), "pone": ((-1, 4), (3, 4)), "paune": ((-1, 4), (3, 4)),
+    "pauna": ((-1, 4), (3, 4)),
 }
 
 CURRENCY_WORDS = {
     "₹", "રૂ", "રૂપિયા", "રૂપિયો", "रु", "रुपये", "रुपए", "रुपया", "rs", "rupees", "rupee", "inr",
 }
-FILLER_WORDS = {"and", "a", "અને", "और"}
+FILLER_WORDS = {"and", "a", "અને", "और", "आणि"}
+
+# Marathi writes the fraction word and the number as one word: "साडेतीन" (3½),
+# "सव्वादोन" (2¼), "पावणेचार" (3¾). The amount parser splits such a word in two.
+JOINED_FRACTION_PREFIXES = ("साडे", "सव्वा", "पावणे")

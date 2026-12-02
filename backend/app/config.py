@@ -35,7 +35,7 @@ DEFAULT_CHAINS: dict[str, tuple[str, ...]] = {
     "ocr": ("openai", "fixture"),
 }
 
-ALL_LANGUAGES = ("gu-IN", "hi-IN", "en-IN")
+ALL_LANGUAGES = ("gu-IN", "hi-IN", "en-IN", "mr-IN")
 
 
 class Settings(BaseModel):
@@ -65,6 +65,8 @@ class Settings(BaseModel):
     # Keys and secrets. None means "key not set".
     sarvam_api_key: SecretStr | None = None
     openai_api_key: SecretStr | None = None
+    # Signs the Branch Verify QR (base64 Ed25519 private key). None: the public demo key.
+    verify_signing_key: SecretStr | None = None
     meta_wa_token: SecretStr | None = None
     meta_wa_phone_number_id: str | None = None
     smtp_host: str | None = None
@@ -72,6 +74,39 @@ class Settings(BaseModel):
     smtp_user: str | None = None
     smtp_pass: SecretStr | None = None
     email_from: str | None = None
+    email_from_name: str = "Bolo Seva"
+    smtp_security: str = "starttls"  # starttls | ssl | none
+    # WhatsApp through Meta's Cloud API (the official way).
+    meta_wa_api_version: str = "v21.0"
+    meta_wa_template_name: str | None = None
+    # WhatsApp through an Evolution API server (unofficial; for a demo).
+    evolution_api_url: str | None = None
+    evolution_api_key: SecretStr | None = None
+    evolution_instance: str | None = None
+    # The WhatsApp bot: messages that arrive. Each secret proves a webhook call is genuine.
+    meta_wa_app_secret: SecretStr | None = None  # signs Meta's webhook calls
+    meta_wa_verify_token: SecretStr | None = None  # the handshake when the webhook is registered
+    evolution_webhook_secret: SecretStr | None = None
+    # A PDF sent off the device is password-protected. False only for a test bench.
+    delivery_pdf_password: bool = True
+    notify_timeout_s: int = 25
+    default_country_code: str = "91"
+    # The phone channel (app/channels/phone.py). "mock": no telephone number, the channel is off.
+    telephony_provider: str = "mock"  # exotel | mock
+    # Proves a telephony webhook call is genuine. Not set: every such call is refused.
+    telephony_webhook_secret: SecretStr | None = None
+    exotel_api_key: str | None = None
+    exotel_api_token: SecretStr | None = None
+    exotel_account_sid: str | None = None
+    exotel_caller_id: str | None = None  # the Exotel number a callback is placed from
+    exotel_app_id: str | None = None  # the call flow a callback is put into
+    exotel_api_host: str = "api.exotel.com"
+    phone_max_call_minutes: int = 20
+    phone_callback_daily_limit: int = 3  # callbacks to one number in a day
+    # Form Studio writes a pack into the source tree. In production it needs this token.
+    studio_token: SecretStr | None = None
+    # UIDAI's certificate for the Aadhaar Secure QR (a .cer file). None: every QR is "not verified".
+    aadhaar_qr_cert_path: str | None = None
 
     @classmethod
     def from_env(cls, environ: Mapping[str, str] | None = None) -> Settings:
@@ -173,6 +208,7 @@ class Settings(BaseModel):
             email_provider=(text("EMAIL_PROVIDER", "mock") or "mock").lower(),
             sarvam_api_key=secret("SARVAM_API_KEY"),
             openai_api_key=secret("OPENAI_API_KEY"),
+            verify_signing_key=secret("VERIFY_SIGNING_KEY"),
             meta_wa_token=secret("META_WA_TOKEN"),
             meta_wa_phone_number_id=text("META_WA_PHONE_NUMBER_ID", None),
             smtp_host=text("SMTP_HOST", None),
@@ -180,4 +216,31 @@ class Settings(BaseModel):
             smtp_user=text("SMTP_USER", None),
             smtp_pass=secret("SMTP_PASS"),
             email_from=text("EMAIL_FROM", None),
+            email_from_name=text("EMAIL_FROM_NAME", d.email_from_name) or d.email_from_name,
+            smtp_security=(text("SMTP_SECURITY", d.smtp_security) or d.smtp_security).lower(),
+            meta_wa_api_version=text("META_WA_API_VERSION", d.meta_wa_api_version) or d.meta_wa_api_version,
+            meta_wa_template_name=text("META_WA_TEMPLATE_NAME", None),
+            evolution_api_url=text("EVOLUTION_API_URL", None),
+            evolution_api_key=secret("EVOLUTION_API_KEY"),
+            evolution_instance=text("EVOLUTION_INSTANCE", None),
+            meta_wa_app_secret=secret("META_WA_APP_SECRET"),
+            meta_wa_verify_token=secret("META_WA_VERIFY_TOKEN"),
+            evolution_webhook_secret=secret("EVOLUTION_WEBHOOK_SECRET"),
+            delivery_pdf_password=boolean("DELIVERY_PDF_PASSWORD", d.delivery_pdf_password),
+            notify_timeout_s=integer("NOTIFY_TIMEOUT_S", d.notify_timeout_s, minimum=1),
+            default_country_code=text("DEFAULT_COUNTRY_CODE", d.default_country_code) or d.default_country_code,
+            telephony_provider=(text("TELEPHONY_PROVIDER", d.telephony_provider) or d.telephony_provider).lower(),
+            telephony_webhook_secret=secret("TELEPHONY_WEBHOOK_SECRET"),
+            exotel_api_key=text("EXOTEL_API_KEY", None),
+            exotel_api_token=secret("EXOTEL_API_TOKEN"),
+            exotel_account_sid=text("EXOTEL_ACCOUNT_SID", None),
+            exotel_caller_id=text("EXOTEL_CALLER_ID", None),
+            exotel_app_id=text("EXOTEL_APP_ID", None),
+            exotel_api_host=text("EXOTEL_API_HOST", d.exotel_api_host) or d.exotel_api_host,
+            phone_max_call_minutes=integer("PHONE_MAX_CALL_MINUTES", d.phone_max_call_minutes, minimum=1),
+            phone_callback_daily_limit=integer(
+                "PHONE_CALLBACK_DAILY_LIMIT", d.phone_callback_daily_limit, minimum=0
+            ),
+            studio_token=secret("STUDIO_TOKEN"),
+            aadhaar_qr_cert_path=text("AADHAAR_QR_CERT_PATH", None),
         )

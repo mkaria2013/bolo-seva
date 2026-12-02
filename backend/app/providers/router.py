@@ -64,6 +64,10 @@ KEY_ENV: dict[str, str] = {
 
 # Default language list. Override with <PROVIDER>_<CAPABILITY>_LANGUAGES.
 DEFAULT_LANGUAGES: tuple[str, ...] = ("gu-IN", "hi-IN", "en-IN")
+# Marathi was added later. A provider lists it only when it is known to serve
+# Marathi (its own ``default_languages``); for any other provider the router
+# skips to the next one in the chain, and the browser engine is the last.
+LANGUAGES_WITH_MARATHI: tuple[str, ...] = (*DEFAULT_LANGUAGES, "mr-IN")
 
 # Detail text for a skip with reason DISABLED.
 DETAIL_UNHEALTHY = "cooldown"

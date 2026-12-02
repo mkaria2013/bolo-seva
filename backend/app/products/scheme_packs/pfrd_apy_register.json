@@ -1,0 +1,98 @@
+{
+  "product_id": "pfrd_apy_register",
+  "bank_code": "PFRD",
+  "name": {
+    "gu": "અટલ પેન્શન યોજના (APY)",
+    "hi": "अटल पेंशन योजना (APY)",
+    "en": "Atal Pension Yojana (APY)"
+  },
+  "as_of": "2026-12-02",
+  "official_pages": [
+    "https://jansuraksha.gov.in/Files/APY/English/Rules.pdf",
+    "https://www.npscra.proteantech.in/nsdl/scheme-details/APY_Subscriber_Information_Brochure-English.pdf"
+  ],
+  "verified": false,
+  "facts": [
+    {
+      "key": "eligibility",
+      "value": {
+        "age_from": 18,
+        "age_to": 40,
+        "who": "a citizen of India with a savings bank account",
+        "notification": "Ministry of Finance, F. No. 16/1/2015-PR, 16 October 2015"
+      },
+      "say": {
+        "gu": "૧૮ થી ૪૦ વર્ષના ભારતીય નાગરિક, જેમનું બચત ખાતું છે, તે જોડાઈ શકે.",
+        "hi": "१८ से ४० साल के भारतीय नागरिक, जिनका बचत खाता है, जुड़ सकते हैं।",
+        "en": "An Indian citizen aged 18 to 40 with a savings bank account can join."
+      },
+      "source_url": "https://jansuraksha.gov.in/Files/APY/English/Rules.pdf",
+      "as_of": "2026-12-02",
+      "confidence": "official_page",
+      "verified": false
+    },
+    {
+      "key": "income_tax_payer",
+      "value": {
+        "may_join": false,
+        "from": "2022-10-01",
+        "text": "Any citizen who is or has been an income-tax payer (under Income Tax Act, 1961), shall not be eligible to join APY from 1st October 2022"
+      },
+      "say": {
+        "gu": "૧ ઑક્ટોબર ૨૦૨૨ થી, જે ઇન્કમ ટેક્સ ભરે છે કે ભર્યો છે, તે જોડાઈ શકતા નથી.",
+        "hi": "१ अक्तूबर २०२२ से, जो आयकर भरते हैं या भर चुके हैं, वे नहीं जुड़ सकते।",
+        "en": "Since 1 October 2022, a person who pays or has paid income tax cannot join."
+      },
+      "source_url": "https://www.npscra.proteantech.in/nsdl/scheme-details/APY_Subscriber_Information_Brochure-English.pdf",
+      "as_of": "2026-12-02",
+      "confidence": "official_page",
+      "verified": false
+    },
+    {
+      "key": "pension",
+      "value": {
+        "monthly_options_inr": [1000, 2000, 3000, 4000, 5000],
+        "from_age": 60,
+        "guaranteed_by": "Central Government (guaranteed minimum pension)",
+        "after_the_subscriber": "the spouse gets the same pension; after both, the nominee gets the pension wealth accumulated till age 60"
+      },
+      "say": {
+        "gu": "૬૦ વર્ષ પછી દર મહિને ₹૧,૦૦૦ થી ₹૫,૦૦૦ પેન્શન મળે, તમે પસંદ કરો તે પ્રમાણે.",
+        "hi": "६० साल के बाद हर महीने ₹१,००० से ₹५,००० पेंशन मिलती है, जो आप चुनें।",
+        "en": "After 60 you get a pension of ₹1,000 to ₹5,000 a month, as you choose."
+      },
+      "source_url": "https://jansuraksha.gov.in/Files/APY/English/Rules.pdf",
+      "as_of": "2026-12-02",
+      "confidence": "official_page",
+      "verified": false
+    },
+    {
+      "key": "contribution",
+      "value": {
+        "frequency_options": ["monthly", "quarterly", "half_yearly"],
+        "paid_by": "auto-debit from the savings bank account",
+        "until_age": 60,
+        "amount": "depends on the age at joining, the pension chosen and the frequency (Annex 1 of the notification); the bank fills it on the form"
+      },
+      "say": {
+        "gu": "ફાળો ૬૦ વર્ષ સુધી ખાતામાંથી આપમેળે કપાય: દર મહિને, ત્રણ મહિને કે છ મહિને. રકમ બેંક કહેશે.",
+        "hi": "अंशदान ६० साल तक खाते से अपने आप कटता है: हर महीने, तीन महीने या छह महीने पर। राशि बैंक बताएगा।",
+        "en": "The contribution is taken from the account by itself until 60: monthly, quarterly or half-yearly. The bank tells you the amount."
+      },
+      "source_url": "https://jansuraksha.gov.in/Files/APY/English/Rules.pdf",
+      "as_of": "2026-12-02",
+      "confidence": "official_page",
+      "verified": false
+    }
+  ],
+  "absent": [
+    "contribution_amount",
+    "current_form_revision"
+  ],
+  "alternatives": [],
+  "disclaimer": {
+    "gu": "આ માહિતી અટલ પેન્શન યોજનાના સરકારી જાહેરનામા અને PFRDA ની રેકોર્ડ રાખતી એજન્સીની પુસ્તિકા પરથી {as_of} ના રોજ લીધેલી છે. સરકાર તે બદલી શકે છે. શાખામાં ખાતરી કરી લેવી.",
+    "hi": "यह जानकारी अटल पेंशन योजना की सरकारी अधिसूचना और PFRDA की रिकॉर्ड रखने वाली एजेंसी की पुस्तिका से {as_of} को ली गई है। सरकार इसे बदल सकती है। शाखा में पुष्टि कर लें।",
+    "en": "This is from the Government notification for Atal Pension Yojana and the brochure of PFRDA's recordkeeping agency, as read on {as_of}. The Government may change it. Confirm at the branch."
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "form_id": "pfrda_apy_registration",
+  "version": "2018-01",
+  "bank": {
+    "code": "PFRD",
+    "name": {
+      "en": "Atal Pension APY (PFRDA's scheme form, for any bank)",
+      "gu": "અટલ પેન્શન APY (PFRDA નું યોજના ફોર્મ, કોઈ પણ બેંક માટે)",
+      "hi": "अटल पेंशन APY (PFRDA का योजना फॉर्म, किसी भी बैंक के लिए)"
+    }
+  },
+  "title": {
+    "en": "Atal Pension Yojana (APY) subscriber registration form",
+    "gu": "અટલ પેન્શન યોજના (APY) નોંધણી ફોર્મ",
+    "hi": "अटल पेंशन योजना (APY) पंजीकरण फॉर्म"
+  },
+  "official_page": "https://www.npscra.proteantech.in/nsdl-forms.php",
+  "pdf_url": "https://www.npscra.proteantech.in/nsdl/forms/APY_Subscriber_Registration_Form.pdf",
+  "sha256": "7673d3db86008658f8d23ebda80a7709d3f62d0f32c84eb452ecb92cd1df51d7",
+  "downloaded_at": "2026-12-02",
+  "pages": 4,
+  "verified": false,
+  "verification_note": "The PDF is the subscriber registration form published by the Central Recordkeeping Agency for NPS and APY (Protean, appointed by PFRDA), unmodified, downloaded on 2 December 2026. It is not one bank's form: it is the scheme's form, addressed to 'The Branch Manager, ... Bank / Dept. of Post', so the bank code PFRD names the issuer, not a bank. The file's own date is January 2018; we could not confirm from an official page whether a newer revision replaces it, so ask the branch. Page 1 is mapped; pages 2 to 4 (the FATCA/CRS declaration) are not. The box positions were measured from the page's printed rules and set by hand; nobody has compared a print with a branch copy. See README.md in this pack.",
+  "specimen": false
+}

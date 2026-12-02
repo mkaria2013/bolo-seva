@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 
 from app.forms import filler
 from app.forms.models import ErrorResponse, FormDetail, FormSummary, ServiceSummary
@@ -80,9 +80,22 @@ def get_form(request: Request, form_id: str) -> FormDetail:
     response_class=FileResponse,
     responses={200: {"content": {"application/pdf": {}}}, **NOT_FOUND},
 )
-def get_form_pdf(request: Request, form_id: str) -> FileResponse:
-    """The blank official PDF, byte for byte. The form viewer shows this file."""
+def get_form_pdf(request: Request, form_id: str) -> Response:
+    """The blank official PDF, byte for byte. The form viewer shows this file.
+
+    For an uploaded form these are the sanitized bytes held in memory; they
+    are private to whoever holds the upload id, so they are never cached.
+    """
     p = _pack(request, form_id)
+    if p.pdf_bytes is not None:
+        return Response(
+            content=p.pdf_bytes,
+            media_type="application/pdf",
+            headers={
+                "Content-Disposition": f'inline; filename="{p.form_id}.pdf"',
+                "Cache-Control": "no-store",
+            },
+        )
     return FileResponse(
         p.pdf_path,
         media_type="application/pdf",

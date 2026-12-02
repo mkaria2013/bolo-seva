@@ -1,0 +1,43 @@
+{
+  "apy_register": {
+    "label": {
+      "en": "Join Atal Pension Yojana (APY)",
+      "gu": "અટલ પેન્શન યોજના (APY) માં નોંધણી",
+      "hi": "अटल पेंशन योजना (APY) में पंजीकरण"
+    },
+    "require": [
+      "dob",
+      "income_tax_payer",
+      "account_no",
+      "bank_name",
+      "bank_branch",
+      "title",
+      "full_name",
+      "mobile",
+      "aadhaar",
+      "marital_status",
+      "spouse_name",
+      "nominee_name",
+      "nominee_relationship",
+      "other_social_security",
+      "fatca_applicable",
+      "contribution_frequency",
+      "pension_amount",
+      "place"
+    ],
+    "skip": [
+      "guardian_name"
+    ],
+    "optional": [
+      "email",
+      "nominee_dob"
+    ],
+    "ask_only_if": {
+      "spouse_name": "marital_status == 'married'"
+    },
+    "force": {
+      "date": "@today"
+    },
+    "documents": []
+  }
+}

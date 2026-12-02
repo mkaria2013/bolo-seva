@@ -1,7 +1,7 @@
 """A name spelled out letter by letter: "Z A V E R", "ઝેડ એ વી ઈ આર", "ज़ेड ए वी".
 
 When the Gujarati-to-Latin spelling of a name is not the one on the customer's
-ID ("ઝવેરચંદ" -> JHAVERCHAND, the Aadhaar says ZAVERCHAND), saying the name
+ID ("દીપ" -> DIP, the Aadhaar says DEEP), saying the name
 again gives the same result. Spelling it is the way out by voice.
 
 ``spell(text)`` returns the Latin capitals, or None if any word is not a
@@ -30,8 +30,14 @@ _HINDI = {
     "क्यू": "Q", "आर": "R", "एस": "S", "टी": "T", "यू": "U", "वी": "V", "डब्ल्यू": "W",
     "एक्स": "X", "वाई": "Y", "ज़ेड": "Z", "जेड": "Z",
 }
+# Marathi writes most letter names as Hindi does. These are the ones it spells
+# its own way: "आय" (I), "व्ही" (V), "वाय" (Y), "झेड" (Z).
+_MARATHI = {
+    "आय": "I", "क्यु": "Q", "यु": "U", "व्ही": "V", "व्हि": "V", "डब्ल्यु": "W", "डब्लू": "W",
+    "वाय": "Y", "झेड": "Z", "झेड्": "Z", "एच्": "H",
+}
 LETTERS: dict[str, str] = {}
-for table in (_LATIN, _ENGLISH, _GUJARATI, _HINDI):
+for table in (_LATIN, _ENGLISH, _GUJARATI, _HINDI, _MARATHI):
     for name, letter in table.items():
         folded = tokens(name)
         if folded:

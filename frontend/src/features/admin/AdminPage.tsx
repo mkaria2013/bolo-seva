@@ -1,4 +1,6 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useState, type FormEvent, type ReactNode } from "react";
+
+const FormStudio = lazy(() => import("@/features/admin/FormStudio"));
 
 import { api, ApiError } from "@/lib/api";
 import { clearCalls, lastSessionId, useCallLog } from "@/lib/callLog";
@@ -9,6 +11,7 @@ import { Link } from "@/app/router";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { LangSwitch } from "@/components/ui/LangSwitch";
+import { ImpactStrip } from "@/components/status/ImpactStrip";
 import { Logo } from "@/components/ui/Logo";
 import { Pill } from "@/components/ui/Pill";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
@@ -52,9 +55,14 @@ export default function AdminPage() {
           <h1 className="text-[clamp(2rem,4vw,3rem)] font-bold leading-tight">{a.title}</h1>
           <p className="max-w-[60ch] text-ink-2">{a.lede}</p>
         </div>
+        <ImpactStrip always className="!px-0" />
         <Providers />
         <Calls />
         <SessionLookup />
+        {/* Form Studio (plan item N5): a curator saves a reviewed upload as a form pack. Loaded when shown: it draws PDF pages. */}
+        <Suspense fallback={<p className="text-ink-3">{m.common.loading}</p>}>
+          <FormStudio />
+        </Suspense>
       </main>
     </div>
   );

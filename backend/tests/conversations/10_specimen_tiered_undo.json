@@ -1,0 +1,35 @@
+{
+  "name": "Specimen form, tiered: 'no' takes the last box back, 'no, <value>' replaces it",
+  "description": "In tiered mode a date is written without a yes. The price of that shortcut is that the next turn must be able to undo it: a bare 'no' empties the box and asks it again, and 'no' with a new value replaces it while the open question stays open.",
+  "form_id": "mock_demo_form",
+  "service_id": null,
+  "language": "gu-IN",
+  "confirm_mode": "tiered",
+  "today": "2026-12-02",
+  "turns": [
+    {"say": "હા", "state": "FILLING", "current_field": "full_name"},
+    {"say": "રમેશ પટેલ", "needs_confirm": true},
+    {"say": "હા", "current_field": "dob"},
+    {"say": "17/04/1991", "current_field": "gender", "needs_confirm": false, "updates": ["dob"],
+     "agent_contains": ["૧૭ એપ્રિલ ૧૯૯૧", "લખી લીધું", "ખોટું હોય તો 'ના' કહો", "જાતિ કહો"], "values": {"dob": "1991-04-17"}},
+    {"say": "ના", "state": "FILLING", "current_field": "dob", "updates": ["dob"], "agent_contains": ["ફરીથી લઈએ", "જન્મ તારીખ કહો"],
+     "values": {"dob": null}, "note": "the bare no is about the echo, not the gender question"},
+    {"say": "18/04/1991", "current_field": "gender", "agent_contains": ["૧૮ એપ્રિલ ૧૯૯૧"], "agent_not_contains": ["ખોટું હોય તો"],
+     "values": {"dob": "1991-04-18"}},
+    {"say": "ના, 19 એપ્રિલ 1991", "current_field": "gender", "needs_confirm": false,
+     "agent_contains": ["૧૯ એપ્રિલ ૧૯૯૧", "લખી લીધું", "જાતિ કહો"], "values": {"dob": "1991-04-19", "gender": null},
+     "note": "replaced in one turn; the gender question is asked again, unanswered"},
+    {"say": "પુરુષ", "current_field": "mobile", "values": {"gender": "M", "dob": "1991-04-19"}},
+    {"say": "9876543210", "needs_confirm": true},
+    {"say": "હા", "state": "SECTION_READ_BACK", "agent_contains": ["૧૯/૦૪/૧૯૯૧"]},
+    {"say": "હા", "state": "FINAL_CONFIRM"},
+    {"say": "હા", "state": "RENDER_PDF"}
+  ],
+  "expect": {
+    "state": "RENDER_PDF",
+    "confirmed": true,
+    "turns": 12,
+    "values": {"full_name": "RAMESH PATEL", "dob": "1991-04-19", "gender": "M", "mobile": "9876543210"},
+    "pdf": true
+  }
+}

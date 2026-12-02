@@ -1,0 +1,35 @@
+{
+  "name": "Specimen form: 'later', then 'I don't have it'",
+  "description": "A customer who does not know a value is never stuck on its box. 'Ask me later' moves the box to the end. Asked again and still not known, it stays empty: the form prints, and the summary sheet tells the customer to write it by hand at the bank.",
+  "form_id": "mock_demo_form",
+  "service_id": null,
+  "language": "en-IN",
+  "confirm_mode": "all_explicit",
+  "today": "2026-12-02",
+  "answers": {"full_name": "Ramesh Patel", "gender": "male", "mobile": "9876543210"},
+  "rules": {"confirm": "yes"},
+  "turns": [
+    {"say": "yes", "state": "FILLING", "current_field": "full_name"},
+    {"answer_until": "FILLING", "field": "dob"},
+    {"say": "ask me later", "state": "FILLING", "current_field": "gender", "deferred": ["dob"], "blank_by_choice": [],
+     "agent_contains": ["I will ask for the Date of Birth later"], "updates": []},
+    {"answer_until": "FILLING", "field": "dob", "agent_contains": ["Date of Birth"], "deferred": ["dob"],
+     "note": "every other box is filled: the one put off comes again"},
+    {"say": "I don't have it", "state": "SECTION_READ_BACK", "deferred": [], "blank_by_choice": ["dob"],
+     "agent_contains": ["leaving the Date of Birth empty", "Write it by hand at the bank", "RAMESH PATEL"],
+     "agent_not_contains": ["Date of Birth:"], "values": {"dob": null},
+     "note": "the read-back lists what has a value; the empty box is not read out as if it had one"},
+    {"say": "yes", "state": "FINAL_CONFIRM"},
+    {"say": "yes, make the form", "state": "RENDER_PDF"}
+  ],
+  "expect": {
+    "state": "RENDER_PDF",
+    "confirmed": true,
+    "turns": 11,
+    "deferred": [],
+    "blank_by_choice": ["dob"],
+    "values": {"full_name": "RAMESH PATEL", "gender": "M", "mobile": "9876543210"},
+    "pdf": true,
+    "pdf_cover_contains": ["You left 1 box(es) empty", "Write them by hand at the bank"]
+  }
+}

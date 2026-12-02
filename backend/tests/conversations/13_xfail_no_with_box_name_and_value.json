@@ -1,0 +1,18 @@
+{
+  "name": "KNOWN BUG: 'no, my mobile number is ...' throws the new number away",
+  "description": "While the mobile number is read back, 'ના, 9876543211' replaces it (scenario 07). The same sentence with the name of the box in it, 'ના, મારો મોબાઇલ નંબર 9876543211 છે', is taken for a correction command: the box is emptied and the number the customer just said is lost, so they must say it a third time. Correct: the new number is read back.",
+  "form_id": "mock_demo_form",
+  "service_id": null,
+  "language": "gu-IN",
+  "confirm_mode": "all_explicit",
+  "today": "2026-12-02",
+  "answers": {"full_name": "રમેશ પટેલ", "dob": "17/04/1991", "gender": "પુરુષ"},
+  "turns": [
+    {"answer_until": "FILLING", "field": "mobile"},
+    {"say": "9876543210", "needs_confirm": true},
+    {"say": "ના, મારો મોબાઇલ નંબર 9876543211 છે", "current_field": "mobile", "needs_confirm": true,
+     "agent_contains": ["૯ ૮ ૭ ૬ ૫ ૪ ૩ ૨ ૧ ૧"],
+     "note": "Fixed: a correction that names the box and gives the new value uses that value."}
+  ],
+  "expect": {"state": "FILLING", "confirmed": false}
+}

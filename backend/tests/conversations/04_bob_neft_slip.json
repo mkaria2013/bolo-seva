@@ -1,0 +1,62 @@
+{
+  "name": "NEFT / RTGS slip: today's date by itself, an IFSC of another bank, the same account twice",
+  "description": "Through the bank and the service question. There are no words for the 'date' box in 'answers': if the engine ever asks for it, the replay fails there. The IFSC code is HDFC's while the customer named State Bank of India: a warning, and the conversation goes on. The beneficiary account equal to the sender's cannot be right: the box is emptied and asked again at once.",
+  "form_id": null,
+  "service_id": null,
+  "language": "gu-IN",
+  "confirm_mode": "all_explicit",
+  "today": "2026-12-02",
+  "answers": {
+    "sender_name": "રમેશ પટેલ",
+    "sender_account_no": "1234567890",
+    "beneficiary_name": "મહેશ પટેલ",
+    "beneficiary_bank": "State Bank of India",
+    "beneficiary_branch": "આણંદ",
+    "beneficiary_ifsc": "HDFC0001234",
+    "beneficiary_account_no": "99887766554",
+    "amount": "પાંચ હજાર",
+    "mobile": "9876543210"
+  },
+  "rules": {"bank": "બરોડા", "service": "NEFT"},
+  "turns": [
+    {"say": "હા", "state": "BANK_PICK"},
+    {"say": "બરોડા", "state": "SERVICE_PICK", "agent_contains": ["NEFT કે RTGS થી પૈસા મોકલો"]},
+    {"say": "NEFT", "state": "FILLING", "current_field": "sender_name", "agent_contains": ["૯ ખાના"],
+     "values": {"date": "2026-12-02"}, "note": "no product talk for a slip; the date is today's, injected"},
+    {"answer_until": "FILLING", "field": "beneficiary_ifsc"},
+    {"say": "HDFC0001234", "needs_confirm": true, "agent_not_contains": ["નથી લાગતો"]},
+    {"say": "હા", "current_field": "beneficiary_account_no",
+     "agent_contains": ["આ IFSC કોડ તમે કહેલી બેંકનો નથી લાગતો"], "values": {"beneficiary_ifsc": "HDFC0001234"},
+     "note": "a warning only: the customer may be right, so the code stays"},
+    {"say": "1234567890", "needs_confirm": true},
+    {"say": "હા", "current_field": "beneficiary_account_no", "needs_confirm": false,
+     "agent_contains": ["બંને ખાતા નંબર એક જ છે"], "values": {"beneficiary_account_no": null},
+     "note": "a blocker: emptied and asked again now, not found at the download"},
+    {"say": "99887766554", "needs_confirm": true},
+    {"say": "હા", "current_field": "amount", "agent_not_contains": ["એક જ છે"], "values": {"beneficiary_account_no": "99887766554"}},
+    {"say": "પાંચ હજાર", "needs_confirm": true, "agent_contains": ["₹૫,૦૦૦"]},
+    {"answer_until": "SECTION_READ_BACK", "agent_contains": ["ભાગ ૧ / ૨"], "agent_not_contains": ["તારીખ"],
+     "note": "the date was not asked and is not read back as a question"},
+    {"answer_until": "FINAL_CONFIRM"},
+    {"say": "હા", "state": "RENDER_PDF"}
+  ],
+  "expect": {
+    "state": "RENDER_PDF",
+    "confirmed": true,
+    "turns": 26,
+    "service_id": "neft_transfer",
+    "values": {
+      "sender_name": "RAMESH PATEL",
+      "sender_account_no": "1234567890",
+      "beneficiary_name": "MAHESH PATEL",
+      "beneficiary_bank": "STATE BANK OF INDIA",
+      "beneficiary_branch": "ANAND",
+      "beneficiary_ifsc": "HDFC0001234",
+      "beneficiary_account_no": "99887766554",
+      "amount": 5000,
+      "mobile": "9876543210",
+      "date": "2026-12-02"
+    },
+    "pdf": true
+  }
+}

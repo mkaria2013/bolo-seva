@@ -14,12 +14,14 @@
       "beneficiary_ifsc",
       "beneficiary_account_no",
       "amount",
-      "mobile",
-      "date"
+      "mobile"
     ],
     "skip": [
       "pan"
     ],
-    "ask_only_if": {}
+    "ask_only_if": {},
+    "force": {
+      "date": "@today"
+    }
   }
 }

@@ -1,0 +1,25 @@
+{
+  "form_id": "bob_pmjjby_consent",
+  "version": "2026-11",
+  "bank": {
+    "code": "BARB",
+    "name": {
+      "en": "Bank of Baroda",
+      "gu": "બેંક ઓફ બરોડા",
+      "hi": "बैंक ऑफ़ बड़ौदा"
+    }
+  },
+  "title": {
+    "en": "PMJJBY consent-cum-declaration form (life insurance enrolment)",
+    "gu": "PMJJBY સંમતિ-સહ-ઘોષણા ફોર્મ (જીવન વીમામાં નોંધણી)",
+    "hi": "PMJJBY सहमति-सह-घोषणा प्रपत्र (जीवन बीमा में नामांकन)"
+  },
+  "official_page": "https://bankofbaroda.bank.in/download-forms",
+  "pdf_url": "https://bankofbaroda.bank.in/-/media/project/bob/countrywebsites/india/content/download-forms/personal/you-can-see-below-links-also/pmjjby-consent-merged-form-22-28.pdf",
+  "sha256": "41effe57cd0cb4196d7970f5cf61a0da2bb5883bc0f680930016631b78d9e0e7",
+  "downloaded_at": "2026-12-02",
+  "pages": 7,
+  "verified": false,
+  "verification_note": "The PDF is Bank of Baroda's own published file, unmodified, downloaded on 2 December 2026 from the link on its download-forms page. The file holds the form twice: pages 1 to 4 in Hindi, pages 5 to 7 in English. Only the English pages are mapped. The box positions were measured from the page's printed table rules and set by hand; nobody has compared a print with a branch copy. See README.md in this pack.",
+  "specimen": false
+}

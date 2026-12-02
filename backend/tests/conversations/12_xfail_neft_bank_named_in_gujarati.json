@@ -1,0 +1,22 @@
+{
+  "name": "KNOWN BUG: a bank named in Gujarati gets a false 'IFSC of another bank' warning",
+  "description": "The customer says 'સ્ટેટ બેંક ઓફ ઇન્ડિયા' and gives a State Bank IFSC code. The name is written letter by letter as 'STET BENK OF INDIYA', the cross-check looks for 'state bank' in it, finds nothing and warns about a code that is right. Correct: no warning (and 'STATE BANK OF INDIA' on the slip).",
+  "form_id": "bob_neft_rtgs_slip",
+  "service_id": "neft_transfer",
+  "language": "gu-IN",
+  "confirm_mode": "all_explicit",
+  "today": "2026-12-02",
+  "answers": {
+    "sender_name": "રમેશ પટેલ",
+    "sender_account_no": "1234567890",
+    "beneficiary_name": "મહેશ પટેલ",
+    "beneficiary_bank": "સ્ટેટ બેંક ઓફ ઇન્ડિયા",
+    "beneficiary_branch": "આણંદ"
+  },
+  "turns": [
+    {"answer_until": "FILLING", "field": "beneficiary_ifsc"},
+    {"say": "SBIN0001234", "needs_confirm": true},
+    {"say": "હા", "current_field": "beneficiary_account_no", "agent_not_contains": ["નથી લાગતો"]}
+  ],
+  "expect": {"state": "FILLING", "confirmed": false}
+}

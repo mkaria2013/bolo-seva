@@ -5,7 +5,9 @@ import { cx } from "@/lib/cx";
 import { canListen, listen, speak, stopSpeaking, type Listener } from "@/lib/speech";
 import { startRecording, type RecordError, type Recording } from "@/lib/recorder";
 import { api } from "@/lib/api";
-import type { FormDetail, LanguageCode } from "@/lib/contracts";
+import type { FormDetail, LanguageCode, TurnResponse } from "@/lib/contracts";
+import { readVoiceTransport } from "@/lib/voiceSocket";
+import { useWsMic } from "@/features/desk/useWsMic";
 import { CombCells } from "@/components/ui/CombCells";
 import { Icon } from "@/components/ui/Icon";
 import { useI18n } from "@/i18n";
@@ -16,7 +18,7 @@ import { liveSuggestions } from "@/features/desk/conversation/live";
 import { DownloadPdf } from "@/features/desk/DownloadPdf";
 
 /** Each language in its own script, so the badge reads correctly for anyone. */
-const LANGUAGE_NAME: Record<LanguageCode, string> = { "gu-IN": "ગુજરાતી", "en-IN": "English", "hi-IN": "हिन्दी" };
+const LANGUAGE_NAME: Record<LanguageCode, string> = { "gu-IN": "ગુજરાતી", "en-IN": "English", "hi-IN": "हिन्दी", "mr-IN": "मराठी" };
 
 const LABEL: Record<string, { gu: string; en: string }> = {
   full_name: { gu: "પૂરું નામ", en: "Full Name" }, dob: { gu: "જન્મ તારીખ", en: "Date of Birth" },
@@ -67,7 +69,7 @@ function ChatCard({ msg, conv, form }: { msg: Message; conv: ConversationState; 
         <div className="grid gap-1.5 rounded-2xl bg-[#FFF3EC] p-4 text-navy shadow-card">
           <div className="flex items-center justify-between gap-2">
             <b className="inline-flex items-center gap-1.5"><Icon name="info" size={18} />{label(msg.field)}</b>
-            <button type="button" onClick={() => speak(`${label(msg.field!)}. ${pick(info.what)} ${pick(info.why)}`, lang === "gu" ? "gu-IN" : lang === "hi" ? "hi-IN" : "en-IN")} aria-label={m.common.readAloud} className="grid h-8 w-8 place-items-center rounded-full bg-white text-[#B4432A]"><Icon name="speaker" size={16} /></button>
+            <button type="button" onClick={() => speak(`${label(msg.field!)}. ${pick(info.what)} ${pick(info.why)}`, lang === "gu" ? "gu-IN" : lang === "hi" ? "hi-IN" : lang === "mr" ? "mr-IN" : "en-IN")} aria-label={m.common.readAloud} className="grid h-8 w-8 place-items-center rounded-full bg-white text-[#B4432A]"><Icon name="speaker" size={16} /></button>
           </div>
           <p>{pick(info.what)}</p>
           <p className="text-sm text-[#4B4F6B]">{pick(info.why)}</p>
@@ -144,7 +146,8 @@ function ChatCard({ msg, conv, form }: { msg: Message; conv: ConversationState; 
   }
 }
 
-type MicProblem = "nosupport" | "denied" | "nospeech" | "fallback" | null;
+/** "paused" and "dropped" come only from the opt-in socket microphone (`?voice=ws`, useWsMic.ts). */
+type MicProblem = "nosupport" | "denied" | "nospeech" | "fallback" | "paused" | "dropped" | null;
 
 /** A press shorter than this is a tap: the mic keeps listening and stops by itself. */
 const TAP_MS = 350;
@@ -363,6 +366,8 @@ export function ChatPanel({
   form,
   sttProvider = null,
   onSttFallback,
+  voiceSession,
+  onVoiceTurn,
 }: {
   conv: ConversationState;
   busy: boolean;
@@ -375,6 +380,10 @@ export function ChatPanel({
   sttProvider?: string | null;
   /** The server could not listen after all: use the browser from now on. */
   onSttFallback?: () => void;
+  /** Only with `?voice=ws`: the live session id, for the voice socket. */
+  voiceSession?: { readonly current: string | null };
+  /** Only with `?voice=ws`: a turn that ran on the voice socket, to show and apply. */
+  onVoiceTurn?: (heard: string, res: TurnResponse) => void;
   big: boolean;
   centered?: boolean;
 }) {
@@ -388,8 +397,25 @@ export function ChatPanel({
   const micOn = live && !busy && !isDone(conv);
   const lang = conv.language ?? code;
   const browserMic = useLiveMic(micOn && !sttProvider, lang, (t) => send?.(t, "voice"));
-  const serverMic = useServerMic(micOn && !!sttProvider, lang, (t) => send?.(t, "voice"), () => onSttFallback?.());
-  const liveMic = sttProvider ? serverMic : { ...browserMic, working: false };
+  // Opt-in (`?voice=ws`): the microphone over /ws/voice. Without the flag `wsMic` is inert
+  // (active, working and dropped stay false), so every line below gives what it gave before.
+  const [wsFlag] = useState(() => readVoiceTransport() === "ws");
+  const wsSpoken = useRef(false);
+  const wsMic = useWsMic({
+    enabled: wsFlag && live && !!sttProvider && !isDone(conv),
+    busy,
+    lang,
+    session: voiceSession,
+    onTurn: (heard, res, spokenBySocket) => {
+      wsSpoken.current = spokenBySocket; // the socket's audio speaks this reply: not a second time below
+      onVoiceTurn?.(heard, res);
+    },
+  });
+  const serverMic = useServerMic(micOn && !!sttProvider && !wsMic.active && !wsMic.working, lang, (t) => send?.(t, "voice"), () => onSttFallback?.());
+  const restMic = sttProvider ? serverMic : { ...browserMic, working: false };
+  // The socket path was given up a moment ago: say so once, on the microphone that took over.
+  const saysDropped = wsMic.dropped && !restMic.listening && !restMic.working && !restMic.problem;
+  const liveMic = wsMic.active ? wsMic : saysDropped ? { ...restMic, problem: "dropped" as MicProblem } : restMic;
   const mic = live ? liveMic : { ...demoMic, problem: null as MicProblem, working: false };
   const [draft, setDraft] = useState("");
   const input = useRef<HTMLInputElement>(null);
@@ -419,7 +445,9 @@ export function ChatPanel({
     if (!live || lastAgent === undefined || lastAgent === spoken.current) return;
     spoken.current = lastAgent;
     const msg = conv.messages.find((x) => x.id === lastAgent);
-    if (msg && !msg.card) speak(pick(msg.text), conv.language ?? code);
+    const bySocket = wsSpoken.current; // true only for a reply the voice socket speaks itself (`?voice=ws`)
+    wsSpoken.current = false;
+    if (msg && !msg.card && !bySocket) speak(pick(msg.text), conv.language ?? code);
   }, [live, lastAgent, conv.messages, conv.language, code, pick]);
 
   // The engine offers typing after two failed answers: bring the keyboard up.
@@ -469,6 +497,7 @@ export function ChatPanel({
         }
       }}
       aria-label={d.holdToSpeak}
+      data-mic={inline ? "inline" : "big"}
       className={cx(
         "relative grid shrink-0 touch-none select-none place-items-center rounded-full transition-[colors,transform] active:scale-95",
         inline ? "h-11 w-11" : "h-14 w-14 shadow-[0_12px_30px_-12px_rgb(var(--c-coral))] sm:h-[84px] sm:w-[84px]",
@@ -616,7 +645,7 @@ export function ChatPanel({
             </form>
           )}
           <div className={cx("grid grid-cols-[minmax(0,1fr)] justify-items-center gap-1.5 sm:gap-2", live && !micStatus && "max-sm:hidden")}>
-            <p className={cx("text-center text-sm font-semibold sm:min-h-[1.25rem] sm:text-base", mic.listening ? "text-now" : "text-danger", !micStatus && "max-sm:hidden")} aria-live="polite">{mic.listening ? mic.partial || d.listening : mic.working ? d.micWorking : mic.problem === "nosupport" ? d.micNoSupport : mic.problem === "denied" ? d.micDenied : mic.problem === "nospeech" ? d.micNoSpeech : mic.problem === "fallback" ? d.micFallback : ""}</p>
+            <p className={cx("text-center text-sm font-semibold sm:min-h-[1.25rem] sm:text-base", mic.listening ? "text-now" : "text-danger", !micStatus && "max-sm:hidden")} aria-live="polite">{mic.listening ? mic.partial || d.listening : mic.working ? d.micWorking : mic.problem === "nosupport" ? d.micNoSupport : mic.problem === "denied" ? d.micDenied : mic.problem === "nospeech" ? d.micNoSpeech : mic.problem === "fallback" ? d.micFallback : mic.problem === "paused" ? m.voiceWs.paused : mic.problem === "dropped" ? m.voiceWs.dropped : ""}</p>
             {micButton(live ? "max-sm:hidden" : "")}
             <span className={cx("text-center text-[.8125rem] font-semibold leading-snug text-band-fg sm:text-[.95rem]", live && "max-sm:hidden")}>{conv.state === "FORM_FETCH" ? d.formOnItsWay : d.holdToSpeak}</span>
           </div>

@@ -13,11 +13,14 @@ from __future__ import annotations
 import re
 
 from app.language.normalize import fold, tokens
-from app.language.numbers import WORD_VALUES
+from app.language.numbers import WORD_VALUES, word_value
 
 _REPEAT = {
     fold(w): n
-    for words, n in ((("double", "ડબલ", "डबल"), 2), (("triple", "ટ્રિપલ", "ट्रिपल"), 3))
+    for words, n in (
+        (("double", "ડબલ", "ડબ્બલ", "डबल"), 2),
+        (("triple", "ટ્રિપલ", "ટ્રીપલ", "ત્રિપલ", "ट्रिपल", "ट्रीपल"), 3),
+    )
     for w in words
 }
 _EN_TENS = {"twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"}
@@ -37,8 +40,7 @@ def collect_digits(text: str) -> str:
             continue
         if tok.isdigit():
             chunk = tok
-        elif tok in WORD_VALUES and WORD_VALUES[tok] < 100:
-            value = WORD_VALUES[tok]
+        elif (value := word_value(tok)) is not None and value < 100:
             nxt = toks[i + 1] if i + 1 < len(toks) else None
             if tok in _EN_TENS and nxt in WORD_VALUES and 1 <= WORD_VALUES[nxt] <= 9:
                 value += WORD_VALUES[nxt]
@@ -67,3 +69,17 @@ def parse_mobile(text: str) -> str | None:
     """10 digits, or None. ``validators.validate_mobile`` does the final check."""
     digits = strip_mobile_prefix(collect_digits(text))
     return digits if len(digits) == 10 else None
+
+
+def to_e164_digits(text: str, country_code: str = "91") -> str | None:
+    """A mobile number as WhatsApp wants it: country code and number, digits only.
+
+    ``"98765 43210"`` and ``"+91 98765-43210"`` both give ``"919876543210"``.
+    None when the words do not hold a 10-digit Indian mobile number.
+    """
+    from app.validators.mobile_in import validate_mobile
+
+    number = parse_mobile(text)
+    if number is None or not validate_mobile(number).ok:
+        return None
+    return f"{country_code}{number}"

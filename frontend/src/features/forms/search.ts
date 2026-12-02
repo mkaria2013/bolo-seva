@@ -42,16 +42,16 @@ export const UPCOMING_BANKS: UpcomingEntry[] = [
 
 /** How people name a bank we have forms for, besides its name. */
 const BANK_KEYWORDS: Record<string, string[]> = {
-  BARB: ["bob", "baroda", "bank of baroda", "બરોડા", "બડૌદા", "बड़ौदा", "बड़ोदा", "बडौदा"],
+  BARB: ["bob", "baroda", "bank of baroda", "બરોડા", "બડૌદા", "बड़ौदा", "बड़ोदा", "बडौदा", "बडोदा", "बरोडा"],
   DEMO: ["demo", "ડેમો", "डेमो", "test"],
 };
 
-/** How people name a service, besides its label. */
+/** How people name a service, besides its label. The last words of each list are Marathi. */
 const SERVICE_KEYWORDS: Record<string, string[]> = {
-  savings_regular: ["savings", "saving", "account", "open", "bachat", "khatu", "બચત", "ખાતું", "ખાતુ", "બચત ખાતું", "बचत", "खाता", "खोलना"],
-  savings_minor_guardian: ["minor", "child", "kid", "daughter", "son", "સગીર", "બાળક", "દીકરી", "દીકરો", "નાબાલિગ", "नाबालिग", "बच्चा", "बेटी", "बेटा", "બચત", "बचत", "ખાતું", "खाता"],
-  ckyc_declaration: ["ckyc", "kyc", "કેવાયસી", "केवाईसी", "declaration", "ઘોષણા", "घोषणा"],
-  neft_transfer: ["neft", "rtgs", "transfer", "send money", "money", "પૈસા", "મોકલો", "મોકલવા", "ટ્રાન્સફર", "पैसे", "भेजना", "भेजें", "ट्रांसफर"],
+  savings_regular: ["savings", "saving", "account", "open", "bachat", "khatu", "બચત", "ખાતું", "ખાતુ", "બચત ખાતું", "बचत", "खाता", "खोलना", "खाते", "उघडायचे"],
+  savings_minor_guardian: ["minor", "child", "kid", "daughter", "son", "સગીર", "બાળક", "દીકરી", "દીકરો", "નાબાલિગ", "नाबालिग", "बच्चा", "बेटी", "बेटा", "બચત", "बचत", "ખાતું", "खाता", "खाते", "मूल", "मुलगा", "मुलगी", "लहान"],
+  ckyc_declaration: ["ckyc", "kyc", "કેવાયસી", "केवाईसी", "declaration", "ઘોષણા", "घोषणा", "केवायसी"],
+  neft_transfer: ["neft", "rtgs", "transfer", "send money", "money", "પૈસા", "મોકલો", "મોકલવા", "ટ્રાન્સફર", "पैसे", "भेजना", "भेजें", "ट्रांसफर", "पाठवा", "पाठवायचे", "ट्रान्सफर"],
   demo: ["demo", "ડેમો", "डेमो", "savings", "બચત"],
 };
 
@@ -59,6 +59,7 @@ const SERVICE_KEYWORDS: Record<string, string[]> = {
 const IGNORE = new Set(
   ["મારે", "મને", "છે", "માં", "નું", "ની", "નો", "ના", "કરવું", "ખોલવું", "ભરવું", "ફોર્મ", "જોઈએ", "બેંક", "બેન્ક",
     "मुझे", "है", "में", "का", "की", "के", "करना", "फॉर्म", "फ़ॉर्म", "चाहिए", "बैंक",
+    "मला", "आहे", "मध्ये", "चा", "ची", "चे", "भरायचा", "भरायचे", "पाहिजे", "हवे", "बँक", "बॅंक", // Marathi
     "i", "want", "to", "a", "the", "in", "of", "for", "form", "bank", "please", "my", "need", "fill"].map(norm),
 );
 

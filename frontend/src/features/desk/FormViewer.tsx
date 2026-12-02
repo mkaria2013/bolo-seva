@@ -24,7 +24,7 @@ function loadDoc(url: string) {
 }
 
 /** Renders one PDF page into a canvas that tracks its container's width. */
-function PdfPage({ url, page, onError }: { url: string; page: number; onError: () => void }) {
+export function PdfPage({ url, page, onError }: { url: string; page: number; onError: () => void }) {
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [width, setWidth] = useState(0);

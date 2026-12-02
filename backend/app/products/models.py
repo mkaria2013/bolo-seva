@@ -34,11 +34,16 @@ class Confidence(StrEnum):
 
 
 class SayText(Contract):
-    """A short spoken sentence in all three languages. The date is inside it."""
+    """A short spoken sentence in Gujarati, Hindi and English. The date is inside it.
+
+    Marathi (``mr``) is optional: it was added later and only some packs have
+    it. Where it is missing the agent says the English sentence.
+    """
 
     gu: str = Field(min_length=1)
     hi: str = Field(min_length=1)
     en: str = Field(min_length=1)
+    mr: str | None = Field(default=None, min_length=1)
 
 
 class CardVariant(Contract):

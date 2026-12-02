@@ -1,0 +1,40 @@
+{
+  "name": "Specimen form: repeat, correction after the read-back, language change, restart",
+  "description": "The four things a customer does besides answering. 'Say it again' changes nothing. A correction after the read-back asks one box again and re-reads. A language change keeps the place. 'Change form' at the very end throws every answer away and starts at the bank question.",
+  "form_id": "mock_demo_form",
+  "service_id": null,
+  "language": "gu-IN",
+  "confirm_mode": "all_explicit",
+  "today": "2026-12-02",
+  "answers": {"full_name": "રમેશ પટેલ", "dob": "17/04/1991", "gender": "પુરુષ", "mobile": "9876543210"},
+  "turns": [
+    {"say": "હા", "state": "FILLING", "current_field": "full_name", "agent_contains": ["૪ ખાના", "પૂરું નામ કહો"]},
+    {"say": "ફરી બોલો", "state": "FILLING", "current_field": "full_name", "agent_contains": ["પૂરું નામ કહો"], "updates": [],
+     "note": "a repeat: the same sentence, nothing stored"},
+    {"answer_until": "SECTION_READ_BACK", "agent_contains": ["૯૮૭૬૫૪૩૨૧૦"]},
+    {"say": "ના, મોબાઇલ નંબર ખોટો છે", "state": "FILLING", "current_field": "mobile", "agent_contains": ["ફરીથી લઈએ"],
+     "values": {"mobile": null, "full_name": "RAMESH PATEL"}, "updates": ["mobile"],
+     "note": "one box is cleared; the others keep their value"},
+    {"say": "9876543211", "needs_confirm": true, "agent_contains": ["૯ ૮ ૭ ૬ ૫ ૪ ૩ ૨ ૧ ૧"]},
+    {"say": "હા", "state": "SECTION_READ_BACK", "agent_contains": ["૯૮૭૬૫૪૩૨૧૧"], "values": {"mobile": "9876543211"}},
+    {"say": "हिंदी में बोलो", "language": "hi-IN", "state": "SECTION_READ_BACK",
+     "agent_contains": ["अब हम हिंदी में बात करेंगे", "पूरा नाम: RAMESH PATEL"], "note": "the place is kept: the read-back comes again, in Hindi"},
+    {"say": "हाँ", "state": "FINAL_CONFIRM"},
+    {"say": "change form", "state": "BANK_PICK", "language": "hi-IN", "agent_contains": ["फिर से बैंक और फ़ॉर्म चुनते हैं"],
+     "values": {"full_name": null, "dob": null, "gender": null, "mobile": null},
+     "note": "the answers were for the other form: none of them may survive"},
+    {"say": "ડેમો બેંક", "state": "FILLING", "current_field": "full_name", "language": "hi-IN",
+     "note": "the language was chosen by the customer, so Gujarati words do not switch it back"},
+    {"say": "ગુજરાતીમાં બોલો", "language": "gu-IN", "current_field": "full_name", "agent_contains": ["હવે આપણે ગુજરાતીમાં વાત કરીશું"]},
+    {"answer_until": "FINAL_CONFIRM"},
+    {"say": "હા", "state": "RENDER_PDF"}
+  ],
+  "expect": {
+    "state": "RENDER_PDF",
+    "confirmed": true,
+    "turns": 28,
+    "language": "gu-IN",
+    "values": {"full_name": "RAMESH PATEL", "dob": "1991-04-17", "gender": "M", "mobile": "9876543210"},
+    "pdf": true
+  }
+}

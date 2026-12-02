@@ -41,8 +41,11 @@ CheckCode = Literal[
     "unknown_option",
     "signature_marked",
     "unverified_field_map",
+    "auto_mapped",
+    "left_blank",
     "no_values",
     "render_issue",
+    "cross_field",
 ]
 
 
@@ -226,6 +229,20 @@ def _check_verified(report: Report, pack: FormPack, required_ids: Sequence[str])
         )
 
 
+# The one sentence for a form nobody curated. The cover sheet prints the same words.
+AUTO_MAPPED_NOTE = "Auto-mapped form — check every box before you submit."
+
+
+def _check_auto_mapped(report: Report, pack: FormPack) -> None:
+    """An uploaded form is a warning, never a blocker.
+
+    The scanner placed every box and no human compared the map with the
+    paper. The user may still print it; they must know to read it first.
+    """
+    if pack.auto_mapped:
+        report.add("auto_mapped", "warning", AUTO_MAPPED_NOTE)
+
+
 # ---------------------------------------------------------------------------
 # The public entry point
 # ---------------------------------------------------------------------------
@@ -238,13 +255,28 @@ def run(
     required_ids: Sequence[str] = (),
     confirmed: bool,
     language: Language = Language.EN,
+    service_id: str | None = None,
+    today: dt.date | None = None,
+    left_blank: Sequence[str] = (),
 ) -> Report:
     """Check everything. The caller renders only when ``report.ok`` is True.
 
+    ``service_id`` is the service the plan settled on; the check that a
+    minor's account has a minor's date of birth needs it. ``left_blank`` are
+    boxes the customer had no value for and chose to leave empty: the form
+    still prints, and the sheet tells them to write those by hand.
     Never log ``values``. It holds the full Aadhaar and PAN.
     """
     report = Report()
     _check_confirmed(report, confirmed)
+    _check_auto_mapped(report, pack)
+    names = [f.label.en for i in left_blank if (f := pack.fieldmap.get(i)) is not None]
+    if names:
+        report.add(
+            "left_blank",
+            "warning",
+            f"You left {len(names)} box(es) empty: {', '.join(names)}. Write them by hand at the bank.",
+        )
 
     if not values:
         report.add("no_values", "blocker", "The form has no values yet.")
@@ -253,6 +285,12 @@ def run(
     _check_required(report, pack, values, required_ids)
     _check_signatures(report, pack, values)
     _check_verified(report, pack, required_ids)
+
+    # Answers that do not agree with each other (app.forms.crosscheck).
+    from app.forms import crosscheck
+
+    for finding in crosscheck.run(pack, values, service_id=service_id, today=today):
+        report.add("cross_field", finding.severity, finding.message, finding.field_ids[0])
 
     for fld in pack.fieldmap.fields:
         raw = values.get(fld.id)
@@ -278,6 +316,130 @@ def run(
         len(report.warnings),
     )
     return report
+
+
+# ---------------------------------------------------------------------------
+# The bank-ready checklist
+# ---------------------------------------------------------------------------
+#
+# The findings above say what is wrong. The checklist also says what is right:
+# a person holding the print cannot see that the checksum ran or that every
+# value was measured against its box. Each line is one of those facts.
+
+CheckStatus = Literal["pass", "fail", "warn", "todo"]
+
+# English text of each line, for the cover sheet and as the API's fallback.
+# The interface has its own words in three languages, keyed by the id.
+CHECK_LABELS: dict[str, str] = {
+    "required_filled": "All {n} required boxes are filled",
+    "numbers_valid": "{n} number(s) pass their checks (checksum and format)",
+    "values_fit": "Every value fits its box on the form",
+    "answers_agree": "The answers agree with each other (PIN and state, IFSC and bank, dates)",
+    "signature_blank": "{n} signature / photo box(es) left empty for you",
+    "customer_confirmed": "Read back and confirmed by the customer",
+    "left_blank": "{n} box(es) left empty by the customer: write them by hand at the bank",
+    "map_verified": "Box positions checked against a branch copy",
+    "auto_mapped": "Boxes found by the scanner, not reviewed by a person",
+}
+
+# The same lines when they did not pass. A line without an entry keeps its text.
+CHECK_NOT_PASSED: dict[str, str] = {
+    "required_filled": "Some of the {n} required boxes are still empty",
+    "numbers_valid": "A number does not pass its check",
+    "values_fit": "A value does not fit its box on the form",
+    "answers_agree": "Two answers do not agree with each other: check them on the print",
+    "signature_blank": "A signature / photo box is not empty",
+    "customer_confirmed": "Not yet confirmed by the customer",
+    "map_verified": "Box positions are not yet checked against a branch copy: read the print",
+}
+
+_NUMBER_CHECKS = {
+    FieldType.AADHAAR: "validate_aadhaar",
+    FieldType.PAN: "validate_pan",
+    FieldType.IFSC: "validate_ifsc",
+    FieldType.MOBILE_IN: "validate_mobile",
+    FieldType.PINCODE: "validate_pincode",
+}
+
+
+@dataclass(frozen=True)
+class Check:
+    id: str
+    status: CheckStatus
+    count: int | None = None
+
+    @property
+    def label(self) -> str:
+        # A line that did not pass must not read like one that did.
+        text = CHECK_NOT_PASSED.get(self.id) if self.status in ("warn", "fail", "todo") else None
+        return (text or CHECK_LABELS[self.id]).format(n=self.count if self.count is not None else "")
+
+    def as_detail(self) -> dict[str, str | int | None]:
+        return {"id": self.id, "status": self.status, "count": self.count, "label": self.label}
+
+
+def _numbers(pack: FormPack, values: Mapping[str, FieldValue]) -> tuple[int, int]:
+    """How many identity and contact numbers the form holds, and how many fail their check.
+
+    The same validators the conversation used. Running them again here means
+    the line on the checklist is a fact about this print, not a memory.
+    """
+    from app import validators
+
+    total = bad = 0
+    for fld in pack.fieldmap.fields:
+        name = _NUMBER_CHECKS.get(fld.type) if fld.type is not None else None
+        raw = values.get(fld.id)
+        if name is None or raw in (None, ""):
+            continue
+        total += 1
+        if not getattr(validators, name)(str(raw)).ok:
+            bad += 1
+    return total, bad
+
+
+def checklist(
+    report: Report,
+    pack: FormPack,
+    values: Mapping[str, FieldValue],
+    required_ids: Sequence[str],
+    *,
+    confirmed: bool,
+) -> list[Check]:
+    """The visible checklist for a report from ``run``. Never log ``values``."""
+    codes = {f.code for f in report.blockers}
+    required = [i for i in required_ids if (f := pack.fieldmap.get(i)) is not None and not f.render.leave_blank]
+    checks = [
+        Check(
+            "required_filled",
+            "fail" if codes & {"missing_required", "no_values"} else "pass",
+            len(required),
+        )
+    ]
+    total, bad = _numbers(pack, values)
+    if total:
+        checks.append(Check("numbers_valid", "fail" if bad else "pass", total))
+    checks.append(
+        Check("values_fit", "fail" if codes & {"overflow", "bad_value", "unknown_option", "render_issue"} else "pass")
+    )
+    cross = [f for f in report.findings if f.code == "cross_field"]
+    if any(f.severity == "blocker" for f in cross):
+        checks.append(Check("answers_agree", "fail"))
+    else:
+        checks.append(Check("answers_agree", "warn" if cross else "pass"))
+    blanks = sum(1 for f in pack.fieldmap.fields if f.render.leave_blank)
+    if blanks:
+        checks.append(Check("signature_blank", "fail" if "signature_marked" in codes else "pass", blanks))
+    checks.append(Check("customer_confirmed", "pass" if confirmed else "todo"))
+    if any(f.code == "left_blank" for f in report.warnings):
+        message = next(f.message for f in report.warnings if f.code == "left_blank")
+        checks.append(Check("left_blank", "warn", int(message.split()[2])))
+    if pack.auto_mapped:
+        checks.append(Check("auto_mapped", "warn"))
+    else:
+        unverified = any(f.code == "unverified_field_map" for f in report.warnings)
+        checks.append(Check("map_verified", "warn" if unverified else "pass"))
+    return checks
 
 
 def merge_render_issues(report: Report, issues: Sequence[filler.FillIssue]) -> Report:

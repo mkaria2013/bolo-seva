@@ -1,6 +1,7 @@
 @import "./tokens.css";
 @import "lenis/dist/lenis.css";
 @import "./paper.css";
+@import "./modes.css";
 
 @tailwind base;
 @tailwind components;
@@ -31,7 +32,7 @@
   }
   /* Small labels: letter-spaced capitals in Latin script, plain in Gujarati and Hindi. */
   .label-caps { @apply font-mono text-[.75rem] font-semibold uppercase tracking-[.1em] text-ink-3; }
-  :lang(gu) .label-caps, :lang(hi) .label-caps { @apply font-body text-[.85rem] normal-case tracking-normal; }
+  :lang(gu) .label-caps, :lang(hi) .label-caps, :lang(mr) .label-caps { @apply font-body text-[.85rem] normal-case tracking-normal; }
 }
 
 /*

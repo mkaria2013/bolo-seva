@@ -1,0 +1,25 @@
+{
+  "form_id": "bob_pmsby_consent",
+  "version": "2026-11",
+  "bank": {
+    "code": "BARB",
+    "name": {
+      "en": "Bank of Baroda",
+      "gu": "બેંક ઓફ બરોડા",
+      "hi": "बैंक ऑफ़ बड़ौदा"
+    }
+  },
+  "title": {
+    "en": "PMSBY consent-cum-declaration form (accident insurance enrolment)",
+    "gu": "PMSBY સંમતિ-સહ-ઘોષણા ફોર્મ (અકસ્માત વીમામાં નોંધણી)",
+    "hi": "PMSBY सहमति-सह-घोषणा प्रपत्र (दुर्घटना बीमा में नामांकन)"
+  },
+  "official_page": "https://bankofbaroda.bank.in/download-forms",
+  "pdf_url": "https://bankofbaroda.bank.in/-/media/project/bob/countrywebsites/india/content/download-forms/personal/you-can-see-below-links-also/pmsby-consent-merged-form-22-28.pdf",
+  "sha256": "2e5e6083bd0528490375b2a53328a529c2555eb935e73aa29569bddaf08412d3",
+  "downloaded_at": "2026-12-02",
+  "pages": 7,
+  "verified": false,
+  "verification_note": "The PDF is Bank of Baroda's own published file, unmodified, downloaded on 2 December 2026 from the link on its download-forms page. The file holds the form twice: pages 1 to 4 in Hindi, pages 5 to 7 in English. Only the English pages are mapped. The box positions were measured from the page's printed table rules and set by hand; nobody has compared a print with a branch copy. See README.md in this pack.",
+  "specimen": false
+}

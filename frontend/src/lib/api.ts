@@ -1,10 +1,40 @@
 import type {
   ApiErrorBody, CreateSessionRequest, FormDetail, FormSummary, LanguageCode, SessionCreated, SessionView, StatusResponse, TurnRequest, TurnResponse,
+  UploadDetail, UploadFieldPatch, UploadResult,
 } from "@/lib/contracts";
 import { recordCall } from "@/lib/callLog";
 import { sealedFetch } from "@/lib/sealedSession";
 
 /** An error from the API, carrying the backend's {"error": {code, message}} body. */
+export type DeliveryChannel = "whatsapp" | "email";
+
+/** GET /api/sessions/{id}/delivery (backend app/api/delivery.py). */
+export interface DeliveryStatus {
+  /** channel -> can it send now. False means "not set up here". */
+  channels: Record<DeliveryChannel, boolean>;
+  deliveries: { channel: string; masked_to: string; ok: boolean; code: string | null; password_rule: string | null }[];
+}
+
+/** POST /api/sessions/{id}/send. */
+export interface SendOutcome {
+  ok: boolean;
+  channel: string;
+  masked_to: string;
+  code: string | null;
+  /** "dob" or "mobile6": how the customer opens the file. */
+  password_rule: string | null;
+  repeated: boolean;
+}
+
+/** One line of the bank-ready checklist (backend app/forms/preflight.py, checklist). */
+export interface PreflightCheck {
+  id: string;
+  status: "pass" | "fail" | "warn" | "todo";
+  count: number | null;
+  /** English text, used when the interface has no words of its own for this id. */
+  label: string;
+}
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -180,6 +210,56 @@ async function textToSpeech(text: string, language: LanguageCode, signal?: Abort
   return { audio: await res.blob(), provider: res.headers.get("x-provider") ?? "server" };
 }
 
+/**
+ * One call to the upload endpoints (/api/forms/upload...). There is no demo copy:
+ * without a backend this throws network_error. A refusal keeps its HTTP status even
+ * when the body is not ours (nginx answers 413 in HTML for a file over its limit).
+ */
+export async function uploadCall<T>(method: "GET" | "POST" | "PATCH" | "DELETE", path: string, init: { headers?: Record<string, string>; body?: BodyInit } = {}, signal?: AbortSignal): Promise<T> {
+  const t0 = performance.now();
+  let res: Response;
+  try {
+    res = await sealedFetch(path, { ...init, method, headers: { Accept: "application/json", ...init.headers }, signal });
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") throw err;
+    recordCall({ method, path, status: "network", ms: Math.round(performance.now() - t0), by: "none" });
+    throw new ApiError(0, "network_error", "The server cannot be reached.");
+  }
+  const json = (res.headers.get("content-type") ?? "").includes("application/json");
+  recordCall({ method, path, status: res.status, ms: Math.round(performance.now() - t0), by: json || res.status === 204 ? "backend" : "none" });
+  if (res.ok && res.status === 204) return undefined as T;
+  if (!res.ok) {
+    let body: { error?: ApiErrorBody } = {};
+    if (json) {
+      try {
+        body = await res.json();
+      } catch {
+        /* keep the status text */
+      }
+    }
+    throw new ApiError(res.status, body.error?.code ?? "http_error", body.error?.message ?? res.statusText);
+  }
+  // A static host answers any path with its HTML page: that is not our backend.
+  if (!json) throw new ApiError(0, "network_error", "The server cannot be reached.");
+  return (await res.json()) as T;
+}
+
+const uploadPath = (id: string) => `/api/forms/upload/${encodeURIComponent(id)}`;
+
+/** POST /api/forms/upload: a PDF we have never seen. The server maps it and answers with a temporary form id (up_...). */
+function uploadForm(file: Blob, language?: LanguageCode, signal?: AbortSignal): Promise<UploadResult> {
+  const form = new FormData();
+  // A fixed name: the customer's own file name may say who they are, and the server does not need it.
+  form.append("file", file, "form.pdf");
+  if (language) form.append("language", language);
+  return uploadCall<UploadResult>("POST", "/api/forms/upload", { body: form }, signal);
+}
+
+/** PATCH /api/forms/upload/{id}/fields: the helper's changes from the review screen. */
+function patchUploadFields(id: string, fields: UploadFieldPatch[], signal?: AbortSignal): Promise<UploadResult> {
+  return uploadCall<UploadResult>("PATCH", `${uploadPath(id)}/fields`, { headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fields }) }, signal);
+}
+
 export const api = {
   status: (signal?: AbortSignal) => getJson<StatusResponse>("/api/status", signal),
   forms: (signal?: AbortSignal) => getJson<FormSummary[]>("/api/forms", signal, "forms/index.json"),
@@ -193,14 +273,47 @@ export const api = {
   textToSpeech,
   /** Is the form ready to print? The same checks as the render, without rendering. */
   preflight: (id: string, signal?: AbortSignal) =>
-    getJson<{ ok: boolean; findings: { code: string; severity: "blocker" | "warning"; field_id: string | null; message: string }[] }>(
+    getJson<{
+      ok: boolean;
+      findings: { code: string; severity: "blocker" | "warning"; field_id: string | null; message: string }[];
+      /** The bank-ready checklist: what the server checked, line by line. */
+      checks?: PreflightCheck[];
+      passed?: number;
+    }>(
       `/api/sessions/${encodeURIComponent(id)}/render/preflight`,
       signal,
     ),
   /** The filled PDF for a confirmed session (the forms and PDF side's render path). */
   renderPdf,
+  /** Which ways of sending the form work here, and what was already sent (addresses masked). */
+  delivery: (id: string, signal?: AbortSignal) =>
+    uploadCall<DeliveryStatus>("GET", `/api/sessions/${encodeURIComponent(id)}/delivery`, {}, signal),
+  /**
+   * Send the finished form by WhatsApp or email. `to` null: the customer's own
+   * number from the form. The same `key` twice is one send (a double tap).
+   */
+  sendForm: (id: string, channel: DeliveryChannel, to: string | null, key: string) =>
+    uploadCall<SendOutcome>("POST", `/api/sessions/${encodeURIComponent(id)}/send`, {
+      headers: { "Content-Type": "application/json", "Idempotency-Key": key },
+      body: JSON.stringify({ channel, to }),
+    }),
+  /**
+   * Delete a finished customer's session and answers on the server, now. The
+   * summary sheet promises this when the next customer starts. Best effort:
+   * the server deletes it by itself after 12 hours in any case.
+   */
+  deleteSession: (id: string): Promise<void> =>
+    fetch(`/api/sessions/${encodeURIComponent(id)}`, { method: "DELETE" }).then(
+      () => undefined,
+      () => undefined,
+    ),
   /** A session as the engine sees it. Aadhaar and PAN come back masked. */
   session: (id: string, signal?: AbortSignal) => getJson<SessionView>(`/api/sessions/${encodeURIComponent(id)}`, signal),
+  /** "Fill any form": upload a PDF, read its boxes, change them, throw it away. */
+  uploadForm,
+  getUpload: (id: string, signal?: AbortSignal) => uploadCall<UploadDetail>("GET", uploadPath(id), {}, signal),
+  patchUploadFields,
+  deleteUpload: (id: string, signal?: AbortSignal) => uploadCall<void>("DELETE", uploadPath(id), {}, signal),
   /** The blank official PDF. The form viewer renders it with pdf.js. */
   formPdfUrl: (id: string) => (demoCopy ? `${DEMO_BASE}forms/${encodeURIComponent(id)}.pdf` : `/api/forms/${encodeURIComponent(id)}/pdf`),
 };

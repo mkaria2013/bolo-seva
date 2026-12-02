@@ -2,11 +2,11 @@
 
 The orchestrator checks them before it reads an answer, in this order:
 
-    language change -> stop -> correction -> repeat -> help
+    language change -> scam signal -> stop -> correction -> repeat -> help
 
 * Language change: a language name plus a speech word.
-  "हिंदी में बोलो", "ગુજરાતીમાં વાત કરો", "speak in English".
-* Stop: "બંધ કરો", "रुको", "stop".
+  "हिंदी में बोलो", "ગુજરાતીમાં વાત કરો", "मराठीत बोला", "speak in English".
+* Stop: "બંધ કરો", "रुको", "थांबा", "stop".
 * Correction: a "wrong / change" word plus the label of a field.
   "ના, મોબાઇલ નંબર ખોટો છે" -> the mobile field. "ના" alone is a plain "no",
   not a correction. If two fields match equally, ``field_id`` is None and the
@@ -33,6 +33,11 @@ class IntentKind(StrEnum):
     CHANGE_FORM = "change_form"
     REPEAT = "repeat"
     HELP = "help"
+    # The customer mentions an OTP, a card PIN, a password or a scam call.
+    SCAM_SIGNAL = "scam_signal"
+    # "I don't have it" / "ask me later", said instead of the value of a box.
+    DONT_HAVE = "dont_have"
+    LATER = "later"
 
 
 @dataclass(frozen=True)
@@ -53,8 +58,13 @@ def _phrases(words: Sequence[str]) -> list[list[str]]:
 _LANGUAGE_NAMES: dict[Language, list[str]] = {
     Language.HI: ["હિન્દી", "હિંદી", "हिंदी", "हिन्दी", "hindi"],
     Language.GU: ["ગુજરાતી", "गुजराती", "gujarati"],
-    Language.EN: ["અંગ્રેજી", "ઇંગ્લિશ", "ઈંગ્લીશ", "अंग्रेजी", "इंग्लिश", "english"],
+    Language.EN: ["અંગ્રેજી", "ઇંગ્લિશ", "ઈંગ્લીશ", "अंग्रेजी", "इंग्लिश", "इंग्रजी", "english"],
+    Language.MR: ["मराठी", "મરાઠી", "marathi"],
 }
+# Marathi is not in the language switch on the screen by default, so its name
+# said alone ("मराठी") is a request too. The other languages keep their rule:
+# the name needs a speech word or an ending ("हिंदी में", "ગુજરાતીમાં").
+_BARE_NAME_SWITCHES = {Language.MR}
 _LANGUAGE_NAMES_FOLDED = {
     lang: [tokens(n)[0] for n in names] for lang, names in _LANGUAGE_NAMES.items()
 }
@@ -66,6 +76,8 @@ _SPEECH_WORDS = {
         "speak", "talk", "in", "language", "switch", "change", "please",
         # Hinglish and Gujlish typed in Latin letters
         "bolo", "boliye", "bolie", "mein", "me", "ma", "maa", "baat", "vaat", "karo", "bhasha",
+        # Marathi: "मराठीत बोला", "हिंदी मध्ये बोला", "भाषा बदला"
+        "बोला", "बोलू", "बोलूया", "मध्ये", "करा", "बदला",
     ])
 }
 
@@ -77,26 +89,44 @@ _SPEECH_VERBS = {
     for t in _phrases([
         "બોલો", "બોલ", "બોલજો", "વાત", "ભાષા", "बोलो", "बोलिए", "बात", "भाषा",
         "speak", "talk", "language", "switch", "bolo", "boliye", "bolie", "baat", "vaat", "bhasha",
+        "बोला", "बोलू", "बोलूया",
     ])
 }
 # "ના" is also the Gujarati genitive ("શાળા ના સામે") and "no" is in "House no 12":
 # while answering, these alone never make a correction.
-_WEAK_CHANGE = {t[0] for t in _phrases(["ના", "नहीं", "no", "na"])}
+_WEAK_CHANGE = {t[0] for t in _phrases(["ના", "नहीं", "no", "na", "नाही"])}
 # While answering, a command is a short sentence; an address is not a command.
 _ANSWER_COMMAND_MAX = 5
 
 # "બેંક બદલો", "બીજું ફોર્મ", "change form": back to the bank question.
-_FORM_WORDS = {t[0] for t in _phrases(["બેંક", "બેન્ક", "ફોર્મ", "સેવા", "बैंक", "फॉर्म", "फ़ॉर्म", "सेवा", "bank", "form", "service"])}
-_OTHER_WORDS = {t[0] for t in _phrases(["બીજી", "બીજું", "બીજો", "દૂસરા", "दूसरा", "दूसरी", "another", "other", "different"])}
+_FORM_WORDS = {
+    t[0]
+    for t in _phrases([
+        "બેંક", "બેન્ક", "ફોર્મ", "સેવા", "बैंक", "फॉर्म", "फ़ॉर्म", "सेवा", "bank", "form", "service",
+        "बँक", "बॅंक", "अर्ज",  # Marathi
+    ])
+}
+_OTHER_WORDS = {
+    t[0]
+    for t in _phrases([
+        "બીજી", "બીજું", "બીજો", "દૂસરા", "दूसरा", "दूसरी", "another", "other", "different",
+        "दुसरा", "दुसरी", "दुसरे", "दुसरं", "वेगळा", "वेगळे",  # Marathi
+    ])
+}
 
-_STOP = _phrases(["બંધ કરો", "બંધ", "અટકો", "થોભો", "रुको", "बंद करो", "बंद", "ठहरो", "stop", "pause", "wait"])
+_STOP = _phrases([
+    "બંધ કરો", "બંધ", "અટકો", "થોભો", "रुको", "बंद करो", "बंद", "ठहरो", "stop", "pause", "wait",
+    "थांबा", "थांब", "बंद करा",  # Marathi
+])
 _REPEAT = _phrases([
     "ફરી બોલો", "ફરીથી", "ફરી", "શું કહ્યું", "फिर से", "दोबारा", "फिर बोलो", "क्या कहा",
     "repeat", "again", "say again", "pardon",
+    "पुन्हा सांगा", "पुन्हा बोला", "पुन्हा", "परत सांगा", "परत एकदा", "काय म्हणालात", "काय म्हणाला",  # Marathi
 ])
 _HELP = _phrases([
     "મદદ", "સમજાયું નહીં", "સમજ ન પડી", "ખબર નથી", "मदद", "समझ नहीं", "समझा नहीं", "पता नहीं",
     "help", "dont understand", "don't understand", "samajh nahi",
+    "मदत", "समजले नाही", "समजलं नाही", "कळले नाही", "कळलं नाही", "माहीत नाही", "माहित नाही",  # Marathi
 ])
 _CHANGE = {
     t[0]
@@ -104,12 +134,112 @@ _CHANGE = {
         "ના", "ખોટો", "ખોટું", "ખોટુ", "ખોટી", "બદલો", "બદલવો", "બદલવું", "સુધારો",
         "नहीं", "गलत", "बदलो", "बदलना", "सुधारो",
         "no", "wrong", "change", "fix", "edit", "incorrect",
+        # Marathi: "चुकीचे" (wrong), "बदला" (change), "दुरुस्त करा" (correct it)
+        "नाही", "चूक", "चुक", "चुकीचे", "चुकीचं", "चुकीचा", "चुकीची", "चुकला", "चुकले", "चुकली",
+        "बदला", "बदलायचे", "बदलायचं", "बदलायचा", "बदलायची", "दुरुस्त", "सुधारा",
     ])
 }
 # Label words that say nothing about which field is meant.
 _GENERIC_LABEL_WORDS = {
-    t[0] for t in _phrases(["નંબર", "नंबर", "number", "no", "of", "the", "(inr)", "inr", "₹", "કા", "का"])
+    t[0]
+    for t in _phrases([
+        "નંબર", "नंबर", "number", "no", "of", "the", "(inr)", "inr", "₹", "કા", "का",
+        "क्रमांक", "चा", "ची", "चे",  # Marathi
+    ])
 }
+
+
+# --- Scam guard ---------------------------------------------------------------
+# Words nobody needs to fill a paper form. Hearing one means the customer may
+# be in the middle of a fraud ("someone called and asked for my OTP"), so the
+# agent stops and warns, whatever it was asking.
+_SCAM_STRONG = _phrases([
+    "otp", "o t p", "ઓટીપી", "ઓ ટી પી", "ओटीपी", "ओ टी पी", "one time password",
+    "cvv", "સીવીવી", "सीवीवी", "mpin", "m pin", "upi pin", "atm pin", "card pin",
+    "એટીએમ પિન", "યુપીઆઈ પિન", "एटीएम पिन", "यूपीआई पिन",
+    "password", "પાસવર્ડ", "पासवर्ड",
+    # Marathi spellings. "ओटीपी" and "पासवर्ड" are the Hindi entries above. Never "पिन"
+    # alone: that is the PIN code of an address.
+    "सीव्हीव्ही", "यूपीआय पिन", "युपीआय पिन", "एटीएमचा पिन", "कार्डचा पिन", "एमपिन",
+])
+# Weaker signs. They are ordinary words in an address or a name, so they
+# count only when the customer is not giving the value of a box.
+_SCAM_WEAK = _phrases([
+    "lottery", "લોટરી", "लॉटरी", "लाटरी",
+    "kyc call", "kyc update call", "account block", "account blocked", "account will be blocked",
+    "ખાતું બ્લોક", "ખાતું બંધ થઈ જશે", "खाता ब्लॉक", "खाता बंद हो जाएगा",
+    "કોઈએ ફોન કર્યો", "કોઈનો ફોન આવ્યો", "किसी ने फोन किया", "किसी का फोन आया", "someone called me",
+    "પૈસા માગે છે", "પૈસા માંગે છે", "पैसे मांग रहा", "पैसे माँग रहा", "asking for money", "asked for money",
+    # Marathi
+    "खाते ब्लॉक", "खाते बंद होईल", "खाते बंद होणार", "कोणीतरी फोन केला", "कुणीतरी फोन केला",
+    "कोणाचा तरी फोन आला", "पैसे मागत", "पैसे मागतो", "पैसे मागते", "पैसे मागितले",
+])
+
+
+def is_scam_signal(text: str, *, answering: bool = False) -> bool:
+    """True when the words point at an OTP, a card PIN, a password or a scam call."""
+    toks = tokens(text)
+    if _any_phrase(_SCAM_STRONG, toks):
+        return True
+    return not answering and _any_phrase(_SCAM_WEAK, toks)
+
+
+def looks_like_otp(text: str) -> bool:
+    """True for a bare run of six digits: what an OTP looks like when it is read out."""
+    toks = tokens(text)
+    return bool(toks) and all(tok.isdigit() for tok in toks) and len("".join(toks)) == 6
+
+
+# Said instead of an answer. A customer who does not have a PAN card, or does
+# not remember a PIN code, must not be stuck on that box for ever.
+_DONT_HAVE = _phrases([
+    "નથી", "મારી પાસે નથી", "પાસે નથી", "યાદ નથી", "નથી યાદ", "નથી ખબર",
+    "नहीं है", "मेरे पास नहीं", "पास नहीं है", "याद नहीं", "नहीं पता",
+    "dont have", "don't have", "do not have", "i dont have it", "not with me", "dont remember", "don't remember",
+    # Marathi. Never "नाही" alone: that is a plain no.
+    "नाही आहे", "नाहीये", "माझ्याकडे नाही", "जवळ नाही", "आठवत नाही", "लक्षात नाही", "नाही माहीत", "नाही माहित",
+])
+_LATER = _phrases([
+    "પછી", "પછીથી", "પછી પૂછો", "પછી કહીશ", "બાદમાં", "આગળ વધો",
+    "बाद में", "बाद में पूछो", "बाद में बताऊँगा", "आगे बढ़ो",
+    "later", "ask later", "ask me later", "skip", "skip this", "next", "not now",
+    # Marathi
+    "नंतर", "नंतर विचारा", "नंतर सांगतो", "नंतर सांगते", "नंतर सांगेन", "पुढे चला", "पुढे जा",
+])
+# A real answer of this length is not "I don't have it".
+_SKIP_MAX_WORDS = 5
+
+
+def skip_intent(text: str) -> IntentKind | None:
+    """DONT_HAVE or LATER when these words are that and nothing else; else None."""
+    toks = tokens(text)
+    if not toks or len(toks) > _SKIP_MAX_WORDS:
+        return None
+    for phrases, kind in ((_LATER, IntentKind.LATER), (_DONT_HAVE, IntentKind.DONT_HAVE)):
+        for phrase in sorted(phrases, key=len, reverse=True):
+            if not phrase_in(phrase, toks):
+                continue
+            # The rest may only be filler ("મારી", "અત્યારે", "i", "it"): never part of a value.
+            rest = [tok for tok in toks if tok not in phrase and tok not in _SKIP_FILLER]
+            if not rest:
+                return kind
+    return None
+
+
+_SKIP_FILLER = {
+    t[0]
+    for t in _phrases([
+        "i", "it", "this", "that", "one", "now", "please", "me", "sorry", "ok",
+        "મારી", "મારે", "એ", "આ", "અત્યારે", "હમણાં", "તે", "મને",
+        "मेरे", "मुझे", "यह", "वह", "अभी", "तो", "जी",
+        "माझ्याकडे", "मला", "आत्ता", "आता", "सध्या", "ते", "हे", "आहे",  # Marathi
+    ])
+}
+
+
+def is_change_word(token: str) -> bool:
+    """True for a folded word that says "wrong" or "change": "ખોટું", "गलत", "wrong"."""
+    return token in _CHANGE
 
 
 def _language_target(toks: list[str]) -> Language | None:
@@ -134,7 +264,7 @@ def match_field_by_label(
     scores: dict[str, int] = {}
     for f in fields:
         best = 0
-        for label in (f.label.en, f.label.gu, f.label.hi, f.id.replace("_", " ")):
+        for label in (f.label.en, f.label.gu, f.label.hi, f.label.mr, f.id.replace("_", " ")):
             if not label:
                 continue
             lt = tokens(label)
@@ -172,8 +302,13 @@ def detect_intent(text: str, fields: Sequence[FieldDef] = (), *, answering: bool
         names = _LANGUAGE_NAMES_FOLDED[target]
         attached = any(tok.startswith(n) and tok != n for tok in toks for n in names)
         asked = (_SPEECH_VERBS & set(toks)) if answering else (_SPEECH_WORDS & set(toks))
-        if (attached and (short or not answering)) or asked:
+        bare = target in _BARE_NAME_SWITCHES and not answering and len(toks) == 1
+        if (attached and (short or not answering)) or asked or bare:
             return Intent(IntentKind.LANGUAGE_CHANGE, language=target)
+
+    # Before everything but the language: a warning about fraud cannot wait.
+    if is_scam_signal(text, answering=answering):
+        return Intent(IntentKind.SCAM_SIGNAL)
 
     if _any_phrase(_STOP, toks) and len(toks) <= 3:
         return Intent(IntentKind.STOP)

@@ -18,6 +18,19 @@ let playing: HTMLAudioElement | null = null;
 let playingUrl: string | null = null;
 let turn = 0;
 
+/** How fast the agent speaks. "slow" is for accessibility mode (lib/a11y.ts). */
+export const SPEECH_RATE = { normal: 0.95, slow: 0.75 } as const;
+let rate: number = SPEECH_RATE.normal;
+
+/** Change the speaking rate for every reply from now on (kept between 0.5 and 1.5). */
+export function setSpeechRate(next: number): void {
+  rate = Number.isFinite(next) ? Math.min(1.5, Math.max(0.5, next)) : SPEECH_RATE.normal;
+  // A server reply that is playing right now slows down too.
+  if (playing) playing.playbackRate = rate / SPEECH_RATE.normal;
+}
+
+export const speechRate = (): number => rate;
+
 /** Called by the desk once it knows whether the server has a voice provider. */
 export function setServerVoice(on: boolean): void {
   serverVoice = on;
@@ -39,6 +52,8 @@ async function speakViaServer(text: string, lang: LanguageCode, mine: number): P
   }
   playingUrl = URL.createObjectURL(res.audio);
   playing = new Audio(playingUrl);
+  // The server's recording is at normal speed; 1 keeps it as it is.
+  playing.playbackRate = rate / SPEECH_RATE.normal;
   playing.onended = stopServerAudio;
   await playing.play().catch(() => browserSpeak(text, lang)); // autoplay blocked: use the browser voice
 }
@@ -58,13 +73,40 @@ export function speak(text: string, lang: LanguageCode): boolean {
   return browserSpeak(text, lang);
 }
 
+/** The part of a voice the choice below reads. A real SpeechSynthesisVoice fits it. */
+interface VoiceLike { lang: string }
+
+/**
+ * Which voice and language tag the browser should speak `lang` with.
+ *
+ * Many computers have no Marathi voice, and a browser then stays silent or
+ * reads Devanagari with an English voice. Hindi is written in the same script,
+ * so a Hindi voice reads Marathi text understandably: it stands in when no
+ * Marathi voice is installed. Every other language keeps the browser's own choice.
+ */
+export function browserVoiceFor<V extends VoiceLike>(lang: LanguageCode, voices: readonly V[]): { lang: string; voice: V | null } {
+  if (lang !== "mr-IN") return { lang, voice: null };
+  const find = (prefix: string) => voices.find((v) => v.lang.toLowerCase().replace("_", "-").startsWith(prefix)) ?? null;
+  const marathi = find("mr");
+  if (marathi) return { lang, voice: marathi };
+  const hindi = find("hi");
+  return hindi ? { lang: "hi-IN", voice: hindi } : { lang, voice: null };
+}
+
+/** Set the language (and, for Marathi, the voice) of one utterance. */
+export function applyBrowserVoice(u: SpeechSynthesisUtterance, lang: LanguageCode): void {
+  const choice = browserVoiceFor(lang, window.speechSynthesis.getVoices?.() ?? []);
+  u.lang = choice.lang;
+  if (choice.voice) u.voice = choice.voice;
+}
+
 function browserSpeak(text: string, lang: LanguageCode): boolean {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return false;
   try {
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = lang;
-    u.rate = 0.95;
+    applyBrowserVoice(u, lang);
+    u.rate = rate;
     window.speechSynthesis.speak(u);
     return true;
   } catch {

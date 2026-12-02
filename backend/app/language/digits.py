@@ -25,9 +25,12 @@ def to_ascii_digits(text: str) -> str:
 
 
 def localize_digits(text: str, lang: str) -> str:
-    """ASCII digits -> the script of ``lang`` ("gu-IN" or "hi-IN"). English keeps ASCII."""
+    """ASCII digits -> the script of ``lang`` ("gu-IN", "hi-IN" or "mr-IN"). English keeps ASCII.
+
+    Marathi is written in Devanagari, so it shares the Hindi digits.
+    """
     if lang.startswith("gu"):
         return text.translate(_TO_GU)
-    if lang.startswith("hi"):
+    if lang.startswith(("hi", "mr")):
         return text.translate(_TO_HI)
     return text

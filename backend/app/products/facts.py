@@ -259,10 +259,21 @@ def load_all(packs_dir: Path = PACKS_DIR) -> ProductRegistry:
     return registry
 
 
+# Facts about Government schemes a bank enrols people in (insurance, pension):
+# the same format, in their own folder next to this module.
+SCHEME_PACKS_DIR = Path(__file__).resolve().parent / "scheme_packs"
+
+
 @lru_cache(maxsize=1)
 def default_registry() -> ProductRegistry:
-    """Return the registry for the bundled packs. The result is cached."""
-    return load_all()
+    """Return the registry for the bundled packs: bank accounts and schemes. The result is cached."""
+    registry = load_all()
+    if SCHEME_PACKS_DIR.is_dir():
+        schemes = load_all(SCHEME_PACKS_DIR)
+        for product_id, pack in schemes.packs.items():
+            registry.packs.setdefault(product_id, pack)
+        registry.errors.extend(schemes.errors)
+    return registry
 
 
 def reload_default_registry() -> ProductRegistry:

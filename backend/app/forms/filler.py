@@ -329,7 +329,7 @@ def with_absolute_positions(pack: FormPack) -> list[FieldDef]:
     if not anchored or not have_plumber:
         _ABSOLUTE_CACHE[key] = fields
         return fields
-    anchors = _anchor_index(pack.pdf_path.read_bytes())
+    anchors = _anchor_index(pack.read_pdf())
 
     def absolute(placement: Positioned, field_id: str, page: int) -> Positioned | None:
         if placement.anchor is None:
@@ -353,6 +353,16 @@ def with_absolute_positions(pack: FormPack) -> list[FieldDef]:
         out.append(f)
     _ABSOLUTE_CACHE[key] = out
     return out
+
+
+def forget_positions(pack: FormPack) -> None:
+    """Drop the cached positions of a pack.
+
+    An uploaded form's map can change under the same id and the same PDF (the
+    review screen turns a box on or off), and an upload must leave nothing
+    behind when it expires.
+    """
+    _ABSOLUTE_CACHE.pop(f"{pack.form_id}:{pack.source.sha256}", None)
 
 
 def _is_anchored(f: FieldDef) -> bool:
@@ -511,7 +521,7 @@ def fill(
     the live-fetch path.
     """
     fonts.ensure_fonts()
-    source = pdf_bytes if pdf_bytes is not None else pack.pdf_path.read_bytes()
+    source = pdf_bytes if pdf_bytes is not None else pack.read_pdf()
     reader = PdfReader(io.BytesIO(source))
 
     try:

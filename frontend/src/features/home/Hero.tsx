@@ -184,6 +184,13 @@ export function Hero() {
               {m.hero.secondary}
               <ArrowDown size={18} aria-hidden="true" className="transition-transform group-hover:translate-y-0.5" />
             </button>
+            <Link
+              to="/upload"
+              className="inline-flex min-h-[48px] items-center gap-2 text-lg font-semibold underline decoration-ink/30 decoration-2 underline-offset-[6px] transition hover:decoration-coral"
+            >
+              <Icon name="upload" size={18} />
+              {m.upload.entry}
+            </Link>
           </div>
         </div>
 

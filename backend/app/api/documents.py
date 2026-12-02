@@ -8,9 +8,13 @@ The agent confirms each value aloud before the engine stores it.
 
 from __future__ import annotations
 
+import logging
 from typing import Annotated
 
-from fastapi import APIRouter, File, Form, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
+from pydantic import Field
+
+from app.api.limits import limit
 from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 
@@ -22,7 +26,11 @@ from app.ocr.document_reader import (
     DocumentReader,
     sniff_image_mime,
 )
-from app.ocr.models import DocumentResponse
+from app.forms.models import Contract
+from app.ocr import aadhaar_qr
+from app.ocr.models import DocumentResponse, ExtractedField
+
+log = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/sessions", tags=["documents"])
 
@@ -53,7 +61,13 @@ def _engine(request: Request) -> ConversationEngine:
     return request.app.state.engine
 
 
-@router.post("/{session_id}/documents", response_model=DocumentResponse, responses=RESPONSES)
+@router.post(
+    "/{session_id}/documents",
+    response_model=DocumentResponse,
+    responses=RESPONSES,
+    # A photo goes to OCR, which is slow and may cost money.
+    dependencies=[Depends(limit("documents", 12))],
+)
 async def upload_document(
     request: Request,
     session_id: str,
@@ -83,3 +97,77 @@ async def upload_document(
     hint = doc_type_hint if doc_type_hint in ("aadhaar", "pan") else "aadhaar"
     # The reader deletes its temp file in a finally block.
     return await run_in_threadpool(reader.read, data, mime, hint)
+
+
+# ---------------------------------------------------------------------------
+# The Secure QR code on an Aadhaar card (plan F-6)
+# ---------------------------------------------------------------------------
+
+QR_NOT_CHECKED = (
+    "The signature of this QR code was not checked: no UIDAI certificate is installed. "
+    "Check these details against the card."
+)
+QR_FORGED = "The signature of this QR code does not match. Its details are not used."
+
+
+class AadhaarQrRequest(Contract):
+    """The text a QR scanner read. It is decoded in memory and then dropped."""
+
+    qr_text: str = Field(min_length=1, max_length=aadhaar_qr.MAX_QR_DIGITS + 64)
+
+
+class AadhaarQrResponse(DocumentResponse):
+    """The document reader's body, plus the signature result.
+
+    ``verified``: true = signed by the installed UIDAI certificate; false = the
+    signature does not match (no value is returned); null = not checked.
+    ``prefill``: field id of the session's form -> the answer to offer. The
+    desk sends each one as a typed answer when the engine asks that box, so
+    the customer hears it and says yes like any other answer.
+    """
+
+    verified: bool | None
+    prefill: dict[str, str] = Field(default_factory=dict)
+
+
+@router.post(
+    "/{session_id}/documents/aadhaar-qr",
+    response_model=AadhaarQrResponse,
+    responses={404: RESPONSES[404], 422: {"model": ErrorResponse, "description": "Not a readable Aadhaar Secure QR."}},
+    dependencies=[Depends(limit("aadhaar_qr", 12))],
+)
+def read_aadhaar_qr(request: Request, session_id: str, body: AadhaarQrRequest) -> AadhaarQrResponse | JSONResponse:
+    try:
+        session = _engine(request).get(session_id)
+    except SessionNotFound:
+        return _error(404, "not_found", f"No session {session_id!r}.")
+    try:
+        qr = aadhaar_qr.decode(body.qr_text)
+    except aadhaar_qr.AadhaarQrError as exc:
+        return _error(413 if exc.code == "too_large" else 422, exc.code, exc.message)
+
+    settings = request.app.state.settings
+    verified = aadhaar_qr.verify(qr, aadhaar_qr.load_certificate(settings.aadhaar_qr_cert_path))
+    # The layout version and the result only. Never a value, never the payload.
+    log.info("Aadhaar QR read: layout=%s verified=%s", qr.version or "2019", verified)
+    if verified is False:
+        return AadhaarQrResponse(
+            doc_type="aadhaar", readable=False, fields={}, issues=[QR_FORGED],
+            provider="aadhaar_qr", keyless=True, verified=False,
+        )  # fmt: skip
+
+    pack = request.app.state.packs.get(session.form_id) if session.form_id else None
+    ids = None if pack is None else [f.id for f in pack.fieldmap.fields if not f.render.leave_blank]
+    # The code is read exactly, so the reading is certain. Whether the card is
+    # genuine is a different question: ``verified`` answers it, not the confidence.
+    fields = {k: ExtractedField(value=v, confidence=1.0) for k, v in aadhaar_qr.document_fields(qr).items()}
+    return AadhaarQrResponse(
+        doc_type="aadhaar",
+        readable=True,
+        fields=fields,
+        issues=[] if verified else [QR_NOT_CHECKED],
+        provider="aadhaar_qr",
+        keyless=True,
+        verified=verified,
+        prefill=aadhaar_qr.prefill_for(qr, ids),
+    )

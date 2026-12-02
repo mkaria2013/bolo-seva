@@ -1,0 +1,36 @@
+{
+  "name": "Specimen form: an OTP is mentioned in the middle of the form",
+  "description": "Nobody needs an OTP to fill a paper form. Six bare digits at the name question, an OTP mentioned at the date question and again while a read-back waits for its yes: each time the agent warns, asks the same thing again, stores nothing and keeps the words out of the audit trail.",
+  "form_id": "mock_demo_form",
+  "service_id": null,
+  "language": "gu-IN",
+  "confirm_mode": "all_explicit",
+  "today": "2026-12-02",
+  "answers": {"full_name": "રમેશ પટેલ", "dob": "17/04/1991", "gender": "પુરુષ", "mobile": "9876543210"},
+  "turns": [
+    {"say": "હા", "state": "FILLING", "current_field": "full_name"},
+    {"say": "482913", "state": "FILLING", "current_field": "full_name", "needs_confirm": false, "updates": [],
+     "agent_contains": ["OTP", "1930", "પૂરું નામ કહો"], "values": {"full_name": null}, "audit_not_contains": ["482913"],
+     "note": "six bare digits where six digits cannot be the answer"},
+    {"say": "રમેશ પટેલ", "needs_confirm": true},
+    {"say": "હા", "current_field": "dob"},
+    {"say": "કોઈએ ફોન કરીને OTP માગ્યો છે, 482913", "state": "FILLING", "current_field": "dob", "needs_confirm": false,
+     "updates": [], "agent_contains": ["1930", "જન્મ તારીખ કહો"], "values": {"dob": null},
+     "audit_not_contains": ["482913", "માગ્યો"], "note": "a date box may take six digits, but not with the word OTP"},
+    {"answer_until": "FILLING", "field": "mobile"},
+    {"say": "9876543210", "needs_confirm": true},
+    {"say": "મારો OTP 482913 છે", "needs_confirm": true, "current_field": "mobile", "updates": [],
+     "agent_contains": ["1930", "૯ ૮ ૭ ૬ ૫ ૪ ૩ ૨ ૧ ૦"], "values": {"mobile": null}, "audit_not_contains": ["482913"],
+     "note": "while a read-back is open: the warning, then the same read-back; the number is still not written"},
+    {"say": "હા", "state": "SECTION_READ_BACK", "values": {"mobile": "9876543210"}},
+    {"answer_until": "FINAL_CONFIRM"},
+    {"say": "હા", "state": "RENDER_PDF", "audit_not_contains": ["482913"]}
+  ],
+  "expect": {
+    "state": "RENDER_PDF",
+    "confirmed": true,
+    "turns": 14,
+    "values": {"full_name": "RAMESH PATEL", "dob": "1991-04-17", "gender": "M", "mobile": "9876543210"},
+    "pdf": true
+  }
+}

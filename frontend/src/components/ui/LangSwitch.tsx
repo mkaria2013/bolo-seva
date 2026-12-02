@@ -10,6 +10,7 @@ const LABELS: Record<Lang, { full: string; short: string }> = {
   gu: { full: "ગુજરાતી", short: "ગુ" },
   hi: { full: "हिन्दी", short: "हि" },
   en: { full: "English", short: "EN" },
+  mr: { full: "मराठी", short: "म" },
 };
 
 /** Language switch for dark bands. A thumb slides to the chosen language. */
@@ -26,6 +27,7 @@ export function LangSwitch({ compact = false, className }: { compact?: boolean; 
             type="button"
             lang={k}
             aria-pressed={active}
+            aria-label={LABELS[k].full}
             onClick={() => setLang(k)}
             className={cx("relative rounded-full px-3 py-1 text-sm transition-colors", active ? "font-semibold text-band" : "text-band-muted hover:text-band-fg")}
           >

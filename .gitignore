@@ -65,3 +65,8 @@ desktop.ini
 
 # TypeScript incremental build cache: a build artifact, not source.
 *.tsbuildinfo
+
+# Demo videos: too large for GitHub (100 MB limit). Upload them to YouTube and
+# link from the README instead.
+docs/demo-video/*.mp4
+docs/demo-video/*.webm

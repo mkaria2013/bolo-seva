@@ -13,6 +13,8 @@ import { NotFoundPage } from "@/app/NotFoundPage";
 const DeskPage = lazy(() => import("@/features/desk/DeskPage"));
 const AdminPage = lazy(() => import("@/features/admin/AdminPage"));
 const FormSearchPage = lazy(() => import("@/features/forms/FormSearchPage"));
+const UploadForm = lazy(() => import("@/features/desk/UploadForm"));
+const VerifyPage = lazy(() => import("@/features/verify/VerifyPage"));
 
 function Routes() {
   const { path } = useRouter();
@@ -35,6 +37,20 @@ function Routes() {
     return (
       <Suspense fallback={<div className="grid min-h-screen place-items-center bg-bg text-ink-3">…</div>}>
         <FormSearchPage />
+      </Suspense>
+    );
+  }
+  if (path === "/verify") {
+    return (
+      <Suspense fallback={<div className="grid min-h-screen place-items-center bg-bg text-ink-3">…</div>}>
+        <VerifyPage />
+      </Suspense>
+    );
+  }
+  if (path === "/upload") {
+    return (
+      <Suspense fallback={<div className="grid min-h-screen place-items-center bg-bg text-ink-3">…</div>}>
+        <UploadForm />
       </Suspense>
     );
   }

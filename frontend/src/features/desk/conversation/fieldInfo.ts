@@ -13,6 +13,7 @@ const WHY: LocalizedText = {
   gu: "બેંક ખાતું ખોલવા માટે આ પૂછે છે.",
   en: "The bank asks for this to open the account.",
   hi: "बैंक खाता खोलने के लिए यह पूछता है।",
+  mr: "खाते उघडण्यासाठी बँक हे विचारते.",
 };
 
 /** How a value prints, read from the field's placement on the PDF. */
@@ -24,12 +25,13 @@ function printOf(f: FieldDef): LocalizedText {
         gu: `મોટા અંગ્રેજી અક્ષરે, એક ખાનામાં એક અક્ષર, ${n} ખાના.`,
         en: `Block capitals, one character per box, ${n} boxes.`,
         hi: `बड़े अंग्रेज़ी अक्षरों में, एक खाने में एक अक्षर, ${n} खाने।`,
+        mr: `इंग्रजी मोठ्या अक्षरांत, एका रकान्यात एक अक्षर, ${n} रकाने.`,
       };
     }
     case "checkbox_group":
-      return { gu: "સાચા ખાનામાં X નું નિશાન.", en: "An X in the right box.", hi: "सही खाने में X का निशान।" };
+      return { gu: "સાચા ખાનામાં X નું નિશાન.", en: "An X in the right box.", hi: "सही खाने में X का निशान।", mr: "बरोबर रकान्यात X ची खूण." };
     default:
-      return { gu: "લીટી પર મોટા અંગ્રેજી અક્ષરે.", en: "In block capitals on the line.", hi: "लाइन पर बड़े अंग्रेज़ी अक्षरों में।" };
+      return { gu: "લીટી પર મોટા અંગ્રેજી અક્ષરે.", en: "In block capitals on the line.", hi: "लाइन पर बड़े अंग्रेज़ी अक्षरों में।", mr: "ओळीवर इंग्रजी मोठ्या अक्षरांत." };
   }
 }
 

@@ -1,0 +1,26 @@
+{
+  "age_outside_scheme": {
+    "trigger": "age(dob) < 18 or age(dob) > 50",
+    "effects": [
+      "block:[full_name, father_or_husband_name, address, city, district, state, pincode, mobile, account_no, ifsc, aadhaar, pan, email, nominee_name, nominee_address, nominee_dob, nominee_relationship, nominee_mobile, guardian_name, guardian_address, guardian_relationship]",
+      "say:scheme_age_outside",
+      "refuse:outside_the_age_limits"
+    ],
+    "note": "Eligibility, from the Department of Financial Services' 'Revised rules for PMJJBY (w.e.f. 1.6.2022)', read on 2 December 2026 at https://jansuraksha.gov.in/Files/PMJJBY/ENGLISH/Rules.pdf: account holders 'aged between 18 years (completed) and 50 years (age nearer birthday)'. This trigger counts completed years, so it stops only an applicant who is certainly outside (under 18, or 51 and over). Someone aged 50 years and more than six months is 51 by 'age nearer birthday' and may still be refused by the bank; we do not block that case because a wrong refusal is worse. The limits change by Government notification: change them here and in app/products/scheme_packs/barb_pmjjby_enrol.json, never in code."
+  },
+  "nominee_minor": {
+    "trigger": "age(nominee_dob) < 18",
+    "effects": [
+      "require:guardian_name",
+      "require:guardian_address",
+      "require:guardian_relationship"
+    ],
+    "note": "The form asks for the 'Name and address of Guardian / appointee (if nominee is minor)' and the guardian's relationship with the nominee."
+  },
+  "premium_box_stays_empty": {
+    "note": "Page 5 has 'Rs. ______ (applicable premium)'. The amount depends on the month of enrolment (the form prints the four amounts). The branch writes it; we never print money figures on this form. The dated figures are in app/products/scheme_packs/barb_pmjjby_enrol.json."
+  },
+  "we_never_enrol_anyone": {
+    "note": "Bolo Seva fills this paper and nothing else. The citizen signs it and hands it to the branch. No premium is debited and no bank or insurer system is contacted by this application."
+  }
+}

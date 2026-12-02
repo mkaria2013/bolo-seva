@@ -7,7 +7,7 @@ import { Logo } from "@/components/ui/Logo";
 import { entriesFrom, score, search, UPCOMING_BANKS, type FormEntry } from "@/features/forms/search";
 import { useI18n } from "@/i18n";
 import { api } from "@/lib/api";
-import type { FormSummary } from "@/lib/contracts";
+import type { FormSummary, LanguageCode } from "@/lib/contracts";
 import { canRecord, startRecording, type Recording } from "@/lib/recorder";
 import { useServerSpeech } from "@/lib/serverSpeech";
 import { canListen, listen, speak, stopSpeaking, type Listener } from "@/lib/speech";
@@ -177,6 +177,16 @@ export default function FormSearchPage() {
           </section>
         )}
 
+        {/* A form we do not list: upload its PDF and the boxes are found for you. */}
+        <Link to="/upload" className="group flex min-h-16 items-center gap-3 rounded-2xl border-2 border-dashed border-ink-3 bg-surface p-4 transition hover:border-ink focus-visible:border-ink">
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-coral text-navy"><Icon name="upload" size={22} /></span>
+          <span className="grid min-w-0 gap-0.5">
+            <b className="text-lg leading-snug">{m.upload.entry}</b>
+            <span className="text-sm text-ink-2">{m.upload.entryHint}</span>
+          </span>
+          <Icon name="arrowRight" size={20} className="ml-auto shrink-0 text-ink-3 transition group-hover:translate-x-0.5 group-hover:text-ink" />
+        </Link>
+
         {soon.length > 0 && (
           <section aria-label={f.upcoming} className="grid gap-3">
             <h2 className="label-caps">{f.upcoming}</h2>
@@ -200,7 +210,7 @@ export default function FormSearchPage() {
  * recording stops by itself when you stop speaking; otherwise the browser listens.
  * The words go into the search box, so the customer sees what was heard.
  */
-function useVoiceSearch(lang: "gu-IN" | "hi-IN" | "en-IN", onText: (text: string) => void, onDone: (text: string) => void) {
+function useVoiceSearch(lang: LanguageCode, onText: (text: string) => void, onDone: (text: string) => void) {
   const server = useServerSpeech();
   const [listening, setListening] = useState(false);
   const [working, setWorking] = useState(false);

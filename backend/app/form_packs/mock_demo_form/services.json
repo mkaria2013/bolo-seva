@@ -1,6 +1,6 @@
 {
   "demo": {
-    "label": {"en": "Demo savings account", "gu": "ડેમો બચત ખાતું", "hi": "डेमो बचत खाता"},
+    "label": {"en": "Demo savings account", "gu": "ડેમો બચત ખાતું", "hi": "डेमो बचत खाता", "mr": "डेमो बचत खाते"},
     "require": ["full_name", "dob", "gender", "mobile"],
     "skip": ["pan", "amount"]
   }

@@ -1,0 +1,265 @@
+"""Changing an answer, skipping a box, leaving the form.
+
+Every way the customer can undo or step round something: "that is wrong",
+"which box?", "I don't have it", "ask me later", "another form". Each of them
+has to leave the session consistent (a copy of a changed box is asked again,
+a changed form is read back and sent anew), so the code that forgets things
+is kept in one file, with ``_reset_form_progress`` as the one place that knows
+everything a form owns.
+"""
+
+from __future__ import annotations
+
+from app.agent.extract import extract
+from app.agent.handlers.common import _Turn
+from app.agent.intents import IntentKind, is_change_word, match_field_by_label
+from app.agent.planner import Plan
+from app.agent.readback import open_part
+from app.agent.readback import parts as read_back_parts
+from app.agent.state_machine import Step
+from app.agent.strings import loc, t
+from app.agent.yesno import YesNo, is_yes_or_no_word, read_yes_no
+from app.db.models import Awaiting, SessionState
+from app.forms.models import AgentState, FieldDef, FieldType, FormUpdate, InputSource
+from app.forms.pack import FormPack
+from app.language.normalize import tokens
+
+# Words that only frame a correction ("my ... is ..."), in the tokenizer's folded form.
+_CORRECTION_FILLER = {
+    w
+    for phrase in ("my", "is", "it", "the", "not", "મારો", "મારી", "મારું", "છે", "નથી", "मेरा", "मेरी", "है", "नहीं", "माझा", "माझी", "माझे", "आहे", "नाही")
+    for w in tokens(phrase)
+}
+
+
+class CorrectionMixin:
+    """Corrections, skipped boxes and the change of form. Needs ``self._plan`` and ``self._correctable``."""
+
+    # ---------------------------------------------------------- "which box?"
+
+    def _hear_field_choice(
+        self, s: SessionState, pack: FormPack, p: Plan | None, step: Step, text: str, turn: _Turn
+    ) -> None:
+        """The answer to "which box is wrong?": a box's name, or "all is right after all"."""
+        lang = s.language
+        if read_yes_no(text) is YesNo.YES:
+            # "બધું બરાબર છે": nothing to change after all. Ask the open question again.
+            s.awaiting = Awaiting.NOTHING
+            return
+        field_id = None
+        if step.state is AgentState.SECTION_READ_BACK and p is not None:
+            # The part just read out is where the mistake most likely is: look there first.
+            part = open_part(read_back_parts(pack, p.required), s.read_ok)
+            if part is not None:
+                in_part = [f for f in self._correctable(s, pack, p) if f.id in part[1]]
+                field_id, _ = match_field_by_label(tokens(text), in_part)
+        if field_id is None:
+            field_id, _ = match_field_by_label(tokens(text), self._correctable(s, pack, p))
+        if field_id is None:
+            turn.say(t("correction_which", lang))
+            turn.ask = False
+            return
+        s.awaiting = Awaiting.NOTHING
+        self._clear(s, pack, field_id, turn)
+
+    # ------------------------------------------------------ the refused form
+
+    def _hear_refused(
+        self, s: SessionState, pack: FormPack | None, p: Plan | None, step: Step, text: str, src: InputSource, turn: _Turn
+    ) -> None:
+        """The EXPLAIN_REQUIREMENTS state's answer.
+
+        The form was refused (a scheme's age limit). The only way on is to
+        correct the answer that caused it: name the box, or say "no".
+        """
+        if pack is None:
+            return
+        lang = s.language
+        answered = [f for f in self._correctable(s, pack, p) if s.values.get(f.id) not in (None, "")]
+        field_id, _ = match_field_by_label(tokens(text), answered)
+        wrong = read_yes_no(text) is YesNo.NO or any(is_change_word(w) for w in tokens(text))
+        if field_id is None and wrong and len(answered) == 1:
+            field_id = answered[0].id  # only one answer was given: that is the one
+        if field_id is not None:
+            self._clear(s, pack, field_id, turn)
+        elif wrong:
+            s.awaiting = Awaiting.FIELD_CHOICE
+            turn.say(t("correction_which", lang))
+            turn.ask = False
+
+    def _ask_refused(self, s: SessionState, pack: FormPack | None, p: Plan | None, step: Step) -> str | None:
+        """The EXPLAIN_REQUIREMENTS state's line: the plan refused the form (a scheme's age limit)."""
+        return t("not_eligible_stop", s.language)
+
+    # ------------------------------------------------------------ corrections
+
+    def _correction_with_value(
+        self, s: SessionState, pack: FormPack, field_id: str | None, text: str, src: InputSource, turn: _Turn
+    ) -> bool:
+        """A correction that already says the right value. True when it was used.
+
+        Without this the engine heard "wrong, mobile number", emptied the box
+        and asked again, although the customer had just said the number. The
+        new value passes the same checks and is read back for a yes, like any
+        answer; the old one is gone either way.
+        """
+        target = field_id or (s.pending.field_id if s.pending is not None else None)
+        f = pack.fieldmap.get(target) if target else None
+        if f is None or f.type in (FieldType.BOOL, FieldType.ENUM):
+            return False
+        label_words = {w for label in (f.label.en, f.label.gu, f.label.hi, f.label.mr) if label for w in tokens(label)}
+        rest = " ".join(
+            w
+            for w in tokens(text)
+            if not is_yes_or_no_word(w) and not is_change_word(w) and w not in label_words and w not in _CORRECTION_FILLER
+        )
+        if not rest:
+            return False
+        ex = extract(f, rest, values=s.values, today=self.today())
+        if not ex.ok or self._too_long_for_form(pack, f, ex.value, s.language):
+            return False
+        quiet = _Turn()  # the box is emptied as in any correction, without the "let us take it again" line
+        self._clear(s, pack, f.id, quiet)
+        turn.updates.extend(quiet.updates)
+        self._hold(s, f, ex.value, ex.original, ex.warning, src, turn)
+        return True
+
+    def _correct(self, s: SessionState, pack: FormPack, field_id: str | None, turn: _Turn) -> None:
+        if field_id is None:
+            s.awaiting = Awaiting.FIELD_CHOICE
+            turn.say(t("correction_which", s.language))
+            turn.ask = False
+            return
+        self._clear(s, pack, field_id, turn)
+
+    @staticmethod
+    def _leave_copy_group(s: SessionState, field_id: str) -> None:
+        """Take one box out of the "same as" block it was copied with."""
+        for leader in list(s.copy_groups):
+            members = [m for m in s.copy_groups[leader] if m != field_id]
+            if len(members) == len(s.copy_groups[leader]):
+                continue
+            if members:
+                s.copy_groups[leader] = members
+            else:
+                del s.copy_groups[leader]
+
+    def _clear(self, s: SessionState, pack: FormPack, field_id: str, turn: _Turn) -> None:
+        """Forget one value, so the state machine asks for it again. Nothing else changes."""
+        # Named for a correction: it is asked now, even if it was left empty or put off before.
+        s.blank_by_choice = [i for i in s.blank_by_choice if i != field_id]
+        s.deferred = [i for i in s.deferred if i != field_id]
+        s.values.pop(field_id, None)
+        s.originals.pop(field_id, None)
+        s.retries.pop(field_id, None)
+        s.copied_from.pop(field_id, None)
+        self._leave_copy_group(s, field_id)
+        for copy_id in [c for c, source in s.copied_from.items() if source == field_id]:
+            if copy_id not in s.copied_from:
+                continue  # Already cleared with its block.
+            # A copy of the box being changed: the block copied with it is asked again.
+            # The block is the one recorded at the "same as" yes. Two blocks whose
+            # ids start with the same word are still two blocks.
+            leader = next((lead for lead, members in s.copy_groups.items() if copy_id in members), None)
+            for member_id in s.copy_groups.pop(leader, [copy_id]) if leader else [copy_id]:
+                s.values.pop(member_id, None)
+                s.copied_from.pop(member_id, None)
+                if member_id in s.read_ok:
+                    s.read_ok.remove(member_id)
+                turn.updates.append(FormUpdate(field_id=member_id, value=None, source=InputSource.TYPED))
+        s.pending = None
+        # Only this box leaves the accepted set: the other parts keep their yes.
+        if field_id in s.read_ok:
+            s.read_ok.remove(field_id)
+        s.read_back_ok = False
+        s.confirmed = False
+        s.delivery_stage = s.delivery_channel = s.delivery_to = None  # a changed form is sent anew
+        turn.updates.append(FormUpdate(field_id=field_id, value=None, source=InputSource.TYPED))
+        f = pack.fieldmap.get(field_id)
+        turn.say(t("correction_go", s.language, label=loc(f.label if f else None, s.language)))
+        self._audit(s, "value_cleared", detail={"field_id": field_id})
+
+    # ------------------------------------------------- "don't have", "later"
+
+    def _skip_box(
+        self, s: SessionState, pack: FormPack, f: FieldDef, wish: IntentKind, src: InputSource, turn: _Turn
+    ) -> None:
+        """The customer has no answer for this box now. Never leave them stuck on it.
+
+        * A box they chose to add themselves is simply dropped again.
+        * The first time, the box moves to the end: other boxes may jog the memory,
+          and a helper may find the paper meanwhile.
+        * Asked again at the end and still no answer, the box stays empty. The
+          summary sheet names it, so it is written by hand at the bank. An honest
+          gap is better than a guess, and better than a form that never prints.
+        """
+        lang = s.language
+        label = loc(f.label, lang)
+        if f.id in s.extra_fields:
+            s.extra_fields.remove(f.id)
+            turn.say(t("skip_optional", lang, label=label))
+        elif f.id in s.deferred or (wish is IntentKind.DONT_HAVE and self._only_this_left(s, pack, f.id)):
+            s.deferred = [i for i in s.deferred if i != f.id]
+            if f.id not in s.blank_by_choice:
+                s.blank_by_choice.append(f.id)
+            turn.say(t("skip_left_blank", lang, label=label))
+            self._audit(s, "box_left_blank", detail={"field_id": f.id})
+        else:
+            s.deferred.append(f.id)
+            turn.say(t("skip_later", lang, label=label))
+        s.retries.pop(f.id, None)
+
+    def _only_this_left(self, s: SessionState, pack: FormPack, field_id: str) -> bool:
+        """True when every other required box is filled: "later" would ask it again at once."""
+        p = self._plan(s, pack)
+        return p is not None and all(s.values.get(i) not in (None, "") for i in p.required if i != field_id)
+
+    # -------------------------------------------------------- another form
+
+    def _restart_choice(self, s: SessionState, turn: _Turn) -> None:
+        """ "બેંક બદલો", "change form": back to the bank question. The answers were for
+        the other form, so they go too; nothing of them can reach the new form."""
+        s.bank_code = s.form_id = s.service_id = None
+        self._reset_form_progress(s)
+        self._audit(s, "form_restarted")
+        turn.say(t("form_restarted", s.language))
+
+    @staticmethod
+    def _reset_form_progress(s: SessionState) -> None:
+        """Forget everything that belonged to the form being left.
+
+        One place, used by every path that changes the form. A field left out
+        here leaks into the next form: the product question is skipped, an
+        optional box is never offered, a "same as" copy points at a box that
+        no longer exists. The consent, the language and the audit trail stay:
+        they belong to the customer, not to a form.
+
+        ``tests/test_engine_structure.py`` fails when ``SessionState`` gets a
+        field that is neither reset here nor listed there as the customer's.
+        """
+        s.values.clear()
+        s.originals.clear()
+        s.retries.clear()
+        s.name_noes.clear()
+        s.last_heard.clear()
+        s.copied_from.clear()
+        s.copy_groups.clear()
+        s.deferred.clear()
+        s.blank_by_choice.clear()
+        s.derive_declined.clear()
+        s.forced_by_plan.clear()
+        # The next form is a new form: when it is finished it is counted on its own.
+        s.counted = False
+        s.pending_queue = []
+        s.extra_fields.clear()
+        s.said.clear()
+        s.read_ok.clear()
+        s.pending = None
+        s.awaiting = Awaiting.NOTHING
+        s.spelling_for = None
+        s.last_implicit = None
+        s.product_stage = None
+        s.area = None
+        s.optional_done = False
+        s.explained = s.read_back_ok = s.confirmed = False
+        s.delivery_stage = s.delivery_channel = s.delivery_to = None
