@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="gu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bolo Seva: walkthrough film</title>
+<!--
+  A self-playing walkthrough of Bolo Seva, drawn with the app's own colours and
+  fonts (frontend/src/styles/tokens.css). It is an animation, not a recording of
+  the running app: the customer is invented and the lines are illustrative.
+  Open the file in a browser; it plays by itself. Add ?speed=2 to play faster.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Bhai+2:wght@500;700;800&family=Mukta+Vaani:wght@400;600&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<style>
+:root {
+  --navy: #17234D; --cream: #F5F0E6; --coral: #F05B3A; --surface: #FFFDF8; --surface2: #ECE5D8;
+  --line: #E0D8C7; --ink2: #454C6B; --ink3: #5C6178; --deep: #0B1026;
+  --now: #2F6FD6; --nowsoft: #E3ECFB; --ok: #1D7A4C; --oksoft: #E1F0E6;
+  --danger: #B42318; --dangersoft: #FBE4E1; --warnsoft: #F8ECD2; --sky: #E6ECFA; --pen: #1B3FB0;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--deep); overflow: hidden; }
+#stage {
+  position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px;
+  background: var(--cream); color: var(--navy); overflow: hidden;
+  font-family: 'Mukta Vaani', 'Noto Sans Gujarati', system-ui, sans-serif; font-size: 30px; line-height: 1.4;
+}
+h1, h2, h3 { font-family: 'Baloo Bhai 2', 'Mukta Vaani', system-ui, sans-serif; margin: 0; }
+p { margin: 0; }
+.mono { font-family: 'IBM Plex Mono', Consolas, monospace; }
+
+/* Scenes cross-fade. */
+.scene { position: absolute; left: 0; top: 0; width: 1920px; height: 960px; padding: 80px 110px; opacity: 0; transition: opacity 0.7s var(--ease); }
+.scene.on { opacity: 1; }
+[data-r] { opacity: 0; transform: translateY(26px); transition: opacity 0.6s var(--ease), transform 0.6s var(--ease); }
+[data-r].in { opacity: 1; transform: none; }
+
+/* Caption band: what is happening, in plain English, for every viewer. */
+#band { position: absolute; left: 0; bottom: 0; width: 1920px; height: 120px; background: var(--navy); display: flex; align-items: center; gap: 28px; padding: 0 60px; }
+#chip { font-family: 'IBM Plex Mono', Consolas, monospace; font-size: 20px; font-weight: 600; letter-spacing: 2px; color: var(--navy); background: var(--coral); padding: 8px 16px; border-radius: 8px; white-space: nowrap; }
+#cap { color: var(--cream); font-size: 36px; font-weight: 600; flex: 1; transition: opacity 0.3s; }
+#note { color: #A9AECB; font-size: 20px; white-space: nowrap; }
+#bar { position: absolute; left: 0; bottom: 120px; height: 6px; width: 0; background: var(--coral); }
+
+.eyebrow { font-family: 'IBM Plex Mono', Consolas, monospace; font-size: 22px; font-weight: 600; letter-spacing: 3px; color: #1C3478; }
+.big { font-size: 150px; font-weight: 800; line-height: 1.05; }
+.h { font-size: 72px; font-weight: 700; line-height: 1.1; }
+.lead { font-size: 40px; color: var(--ink2); }
+.underline { width: 220px; height: 12px; border-radius: 12px; background: var(--coral); margin: 14px 0 26px; }
+
+/* The app's top bar. */
+.nav { position: absolute; left: 0; top: 0; width: 1920px; height: 84px; background: var(--surface); border-bottom: 2px solid var(--line); display: flex; align-items: center; padding: 0 60px; gap: 18px; }
+.logo { width: 40px; height: 40px; border: 3px solid var(--navy); border-radius: 6px; display: flex; }
+.logo i { flex: 1; } .logo i + i { background: var(--coral); border-left: 3px solid var(--navy); }
+.brand { font-family: 'Baloo Bhai 2', system-ui, sans-serif; font-weight: 700; font-size: 34px; flex: 1; }
+.lang { display: flex; border: 2px solid var(--line); border-radius: 40px; overflow: hidden; font-size: 22px; font-weight: 600; }
+.lang span { padding: 6px 20px; } .lang .sel { background: var(--navy); color: var(--cream); }
+
+/* Desk: the talk on the left, the bank's form on the right. */
+#desk { padding: 0; }
+.talk { position: absolute; left: 60px; top: 116px; width: 760px; height: 816px; background: var(--surface); border: 2px solid var(--line); border-radius: 14px; display: flex; flex-direction: column; overflow: hidden; }
+.msgs { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 14px; padding: 24px; overflow: hidden; }
+.b { max-width: 600px; padding: 16px 22px; border-radius: 14px; font-size: 30px; line-height: 1.35; background: var(--cream); border: 2px solid var(--line); align-self: flex-start; animation: pop 0.45s var(--ease) both; }
+.b.me { background: var(--sky); border-color: #C9D5F2; align-self: flex-end; }
+.b.stop { background: var(--dangersoft); border-color: #F1B8B1; color: #7A1A12; font-weight: 600; }
+.b small { display: block; font-size: 21px; color: var(--ink3); font-weight: 400; margin-top: 4px; }
+.b.stop small { color: #8E1B12; }
+@keyframes pop { from { opacity: 0; transform: translateY(18px) scale(0.97); } to { opacity: 1; transform: none; } }
+.micbar { height: 150px; border-top: 2px solid var(--line); display: flex; align-items: center; gap: 28px; padding: 0 28px; background: var(--surface); }
+.mic { width: 96px; height: 96px; border-radius: 96px; background: var(--coral); position: relative; flex: none; }
+.mic::before { content: ""; position: absolute; left: 36px; top: 22px; width: 24px; height: 38px; border-radius: 12px; background: var(--navy); }
+.mic::after { content: ""; position: absolute; left: 28px; top: 44px; width: 40px; height: 26px; border: 4px solid var(--navy); border-top: none; border-radius: 0 0 22px 22px; }
+.mic.live { box-shadow: 0 0 0 0 rgba(240, 91, 58, 0.55); animation: ring 1.1s ease-out infinite; }
+@keyframes ring { to { box-shadow: 0 0 0 30px rgba(240, 91, 58, 0); } }
+.wave { display: flex; align-items: center; gap: 6px; height: 70px; flex: 1; }
+.wave i { width: 7px; height: 12px; border-radius: 4px; background: var(--ink3); opacity: 0.45; }
+.wave.live i { background: var(--navy); opacity: 1; animation: bars 0.7s ease-in-out infinite alternate; }
+@keyframes bars { from { height: 10px; } to { height: 62px; } }
+.micnote { font-size: 24px; color: var(--ink3); }
+
+.paper { position: absolute; left: 860px; top: 116px; width: 1000px; height: 816px; background: #fff; border: 2px solid var(--line); border-radius: 14px; box-shadow: 0 12px 32px rgba(23, 35, 77, 0.10); padding: 30px 40px; color: #15171C; font-family: Arial, sans-serif; }
+.paper .head { display: flex; justify-content: space-between; border-bottom: 3px solid #15171C; padding-bottom: 10px; margin-bottom: 14px; font-size: 24px; font-weight: 700; }
+.f { padding: 9px 12px; border-radius: 10px; margin: 0 -12px; transition: background 0.3s; }
+.f.now { background: var(--nowsoft); }
+.f .lab { font-size: 20px; font-weight: 700; margin-bottom: 5px; display: flex; gap: 12px; align-items: center; }
+.f .tag { font-family: 'Mukta Vaani', sans-serif; font-size: 18px; font-weight: 600; color: #14532F; background: var(--oksoft); padding: 0 12px; border-radius: 20px; opacity: 0; transition: opacity 0.4s; }
+.f.done .tag { opacity: 1; }
+.cells { display: flex; }
+.cells i { width: 44px; height: 52px; border: 2px solid #15171C; border-left: none; font: 600 32px/48px 'IBM Plex Mono', Consolas, monospace; text-align: center; color: var(--pen); font-style: normal; }
+.cells i:first-child { border-left: 2px solid #15171C; }
+.pair { display: flex; gap: 40px; }
+.stamp { position: absolute; right: 60px; bottom: 50px; font: 800 44px 'Baloo Bhai 2', sans-serif; color: var(--ok); border: 5px solid var(--ok); border-radius: 14px; padding: 4px 26px; transform: rotate(-8deg) scale(1.6); opacity: 0; transition: all 0.5s var(--ease); background: rgba(255, 255, 255, 0.9); }
+.stamp.in { opacity: 1; transform: rotate(-8deg) scale(1); }
+
+/* Cards used by the feature scenes. */
+.grid { display: grid; gap: 28px; margin-top: 44px; }
+.g3 { grid-template-columns: repeat(3, 1fr); }
+.g2 { grid-template-columns: repeat(2, 1fr); }
+.card { background: var(--surface); border: 2px solid var(--line); border-radius: 14px; padding: 32px 36px; }
+.card h3 { font-size: 40px; font-weight: 700; margin-bottom: 6px; }
+.card p { font-size: 27px; color: var(--ink2); }
+.card .k { font: 600 20px 'IBM Plex Mono', Consolas, monospace; letter-spacing: 2px; color: #1C3478; margin-bottom: 8px; }
+.card.ok { background: var(--oksoft); border-color: #BCDCC8; }
+.card.red { background: var(--dangersoft); border-color: #F1B8B1; }
+.card.navy { background: var(--navy); border-color: var(--navy); } .card.navy h3 { color: var(--cream); } .card.navy p { color: #C9C6D3; }
+.pill { display: inline-block; font-size: 24px; font-weight: 600; padding: 6px 20px; border-radius: 40px; background: var(--oksoft); color: #14532F; }
+.split { display: flex; gap: 60px; margin-top: 44px; align-items: flex-start; }
+.split > * { flex: 1; }
+
+/* Verify scene */
+.page { background: #fff; border: 2px solid var(--line); border-radius: 14px; padding: 34px 40px; box-shadow: 0 12px 32px rgba(23, 35, 77, 0.10); font-family: Arial, sans-serif; color: #15171C; }
+.page h4 { margin: 0 0 14px; font-size: 30px; }
+.chk { display: flex; gap: 14px; align-items: center; font-size: 25px; padding: 7px 0; border-bottom: 1px solid #E6E6E6; }
+.chk b { font: 700 18px Arial; color: #fff; background: var(--ok); border-radius: 6px; padding: 3px 10px; }
+.phone { width: 420px; flex: none; background: var(--deep); border-radius: 44px; padding: 20px; margin: 0 auto; }
+.phone .scr { background: var(--surface); border-radius: 28px; padding: 36px 28px; height: 560px; display: flex; flex-direction: column; gap: 18px; align-items: center; text-align: center; }
+.seal { width: 150px; height: 150px; border-radius: 150px; background: var(--ok); position: relative; margin-top: 30px; }
+.seal::after { content: ""; position: absolute; left: 48px; top: 30px; width: 44px; height: 74px; border: solid #fff; border-width: 0 14px 14px 0; transform: rotate(42deg); }
+
+/* Upload scene */
+.drop { height: 470px; border: 4px dashed var(--now); border-radius: 14px; background: var(--nowsoft); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; font-size: 34px; font-weight: 600; color: #1C3478; }
+.scan { position: relative; height: 470px; background: #fff; border: 2px solid var(--line); border-radius: 14px; padding: 30px; }
+.scan .ln { height: 14px; background: #DADADA; border-radius: 4px; margin: 0 0 14px; width: 55%; }
+.scan .bx { height: 46px; border: 2px solid #15171C; margin-bottom: 26px; position: relative; }
+.scan .bx::after { content: ""; position: absolute; inset: -8px; border: 4px solid var(--now); border-radius: 8px; opacity: 0; transition: opacity 0.4s; }
+.scan .bx.q::after { border-color: var(--coral); }
+.scan .bx.found::after { opacity: 1; }
+
+.wa { background: #E7F3E3; border-radius: 14px; padding: 18px; margin-top: 16px; font-size: 24px; color: #15171C; }
+.wa .doc { background: #fff; border-radius: 10px; padding: 12px 16px; font-weight: 700; display: flex; gap: 12px; align-items: center; }
+.wa .doc i { font: 700 16px Arial; color: #fff; background: var(--danger); padding: 4px 8px; border-radius: 4px; font-style: normal; }
+
+#again { position: absolute; right: 60px; top: 30px; font: 700 26px 'Baloo Bhai 2', sans-serif; background: var(--coral); color: var(--navy); border: none; border-radius: 14px; padding: 12px 28px; cursor: pointer; display: none; }
+.dark { background: var(--navy); color: var(--cream); } .dark .lead { color: #C9C6D3; } .dark .eyebrow { color: #AFC0FF; }
+.code { display: inline-block; font: 400 34px 'IBM Plex Mono', Consolas, monospace; background: var(--deep); color: var(--cream); padding: 18px 28px; border-radius: 14px; margin-top: 40px; }
+</style>
+</head>
+<body>
+<div id="stage">
+
+  <!-- 1 Title -->
+  <div class="scene" id="s-title" style="padding-top:150px">
+    <p class="eyebrow" data-r>FORM BS-01 · A VOICE THAT FILLS BANK FORMS</p>
+    <h1 class="big" data-r>તમે બોલો.<br>ફોર્મ અમે ભરીએ.</h1>
+    <div class="underline" data-r></div>
+    <p class="lead" data-r>You speak in Gujarati. Bolo Seva fills the bank’s own form.</p>
+  </div>
+
+  <!-- The home page, as the app shows it -->
+  <div class="scene" id="s-home" style="padding:0">
+    <div class="nav"><div class="logo"><i></i><i></i></div><div class="brand">બોલો સેવા</div><div class="lang"><span class="sel">ગુ</span><span>EN</span></div></div>
+    <div style="padding:150px 110px 0">
+      <p class="eyebrow" data-r>ફોર્મ BS-01 · ગુજરાતીમાં બોલો</p>
+      <h1 class="big" style="font-size:128px" data-r>તમે બોલો.<br>ફોર્મ અમે ભરીએ.</h1>
+      <p class="lead" style="max-width:1100px;margin-top:20px" data-r>બોલો સેવા ગુજરાતીમાં એક પછી એક પ્રશ્ન પૂછે છે અને બેંકનું ફોર્મ ભરે છે.</p>
+      <div id="start" data-r style="display:inline-flex;align-items:center;gap:18px;margin-top:44px;background:var(--coral);color:var(--navy);font:700 40px 'Baloo Bhai 2',sans-serif;padding:20px 46px;border-radius:14px;transition:transform .25s, box-shadow .25s">ડેમો અજમાવો →</div>
+    </div>
+  </div>
+
+  <!-- 2 The desk -->
+  <div class="scene" id="desk">
+    <div class="nav"><div class="logo"><i></i><i></i></div><div class="brand">બોલો સેવા</div><div class="lang"><span class="sel">ગુ</span><span>EN</span></div></div>
+    <div class="talk">
+      <div class="msgs" id="msgs"></div>
+      <div class="micbar"><div class="mic" id="mic"></div><div class="wave" id="wave"></div><div class="micnote" id="micnote">બોલવા માટે દબાવો</div></div>
+    </div>
+    <div class="paper">
+      <div class="head"><span>SAVINGS ACCOUNT FORM · drawn for this film</span><span>BS-01</span></div>
+      <div id="fields"></div>
+      <div class="stamp" id="stamp">PDF તૈયાર</div>
+    </div>
+  </div>
+
+  <!-- 3 Verify -->
+  <div class="scene" id="s-verify">
+    <p class="eyebrow" data-r>VERIFY</p>
+    <h2 class="h" data-r>Every form carries a signed QR</h2>
+    <div class="split">
+      <div class="page" data-r>
+        <h4>Summary sheet · last page of the PDF</h4>
+        <div class="chk"><b>OK</b> Every required box is filled</div>
+        <div class="chk"><b>OK</b> Mobile number has 10 digits</div>
+        <div class="chk"><b>OK</b> Date of birth is a real date</div>
+        <div class="chk"><b>OK</b> Customer said yes to the read-back</div>
+        <div style="display:flex;gap:24px;align-items:center;margin-top:22px">
+          <svg width="150" height="150" viewBox="0 0 360 360" aria-label="A drawing of a QR code"><rect width="360" height="360" fill="#fff"/><g fill="#17234D"><rect x="30" y="30" width="90" height="90"/><rect x="240" y="30" width="90" height="90"/><rect x="30" y="240" width="90" height="90"/><rect x="150" y="30" width="30" height="30"/><rect x="180" y="60" width="30" height="30"/><rect x="150" y="150" width="60" height="60"/><rect x="30" y="150" width="30" height="30"/><rect x="90" y="180" width="30" height="30"/><rect x="240" y="150" width="30" height="30"/><rect x="300" y="180" width="30" height="30"/><rect x="270" y="240" width="30" height="30"/><rect x="150" y="240" width="30" height="30"/><rect x="180" y="300" width="30" height="30"/><rect x="240" y="300" width="30" height="30"/><rect x="300" y="270" width="30" height="30"/></g><g fill="#fff"><rect x="45" y="45" width="60" height="60"/><rect x="255" y="45" width="60" height="60"/><rect x="45" y="255" width="60" height="60"/></g><g fill="#17234D"><rect x="60" y="60" width="30" height="30"/><rect x="270" y="60" width="30" height="30"/><rect x="60" y="270" width="30" height="30"/></g></svg>
+          <div style="font-size:22px;color:#444">Scan to check that this form was made by Bolo Seva and was not changed.</div>
+        </div>
+      </div>
+      <div class="phone" data-r><div class="scr"><div class="seal"></div><h3 style="font-size:40px;color:#14532F">Signature valid</h3><p style="font-size:25px;color:var(--ink2)">Made by Bolo Seva.<br>4 checks passed.</p><span class="pill">Checked in this browser</span></div></div>
+    </div>
+  </div>
+
+  <!-- 4 Send -->
+  <div class="scene" id="s-send">
+    <p class="eyebrow" data-r>TAKING IT HOME</p>
+    <h2 class="h" data-r>The form reaches the customer</h2>
+    <div class="grid g3">
+      <div class="card" data-r><p class="k">MOST USED</p><h3>WhatsApp</h3><p>One yes sends it to the number on the form.</p><div class="wa"><div class="doc"><i>PDF</i> savings-form.pdf</div><div style="margin-top:8px">તમારું ફોર્મ તૈયાર છે.</div></div></div>
+      <div class="card" data-r><p class="k">OR</p><h3>Email</h3><p>The address can be spoken aloud: “ramesh at the rate gmail dot com”.</p></div>
+      <div class="card" data-r><p class="k">ALWAYS THERE</p><h3>Download</h3><p>Print it on the spot. Works with nothing set up. The PDF can be locked with a password.</p></div>
+    </div>
+  </div>
+
+  <!-- 5 Upload any form -->
+  <div class="scene" id="s-upload">
+    <p class="eyebrow" data-r>FILL ANY FORM</p>
+    <h2 class="h" data-r>Have another form? Upload the PDF.</h2>
+    <div class="split">
+      <div class="drop" data-r><div style="font-size:70px;line-height:1">PDF</div><div>Drop any PDF form here</div></div>
+      <div class="scan" data-r id="scan">
+        <div class="ln"></div><div class="bx"></div><div class="ln" style="width:40%"></div><div class="bx"></div>
+        <div class="ln" style="width:62%"></div><div class="bx q"></div><div class="ln" style="width:35%"></div><div class="bx"></div>
+        <div style="position:absolute;left:30px;bottom:24px;font-size:24px;color:var(--ink2)"><b style="color:var(--now)">Blue</b>: box understood · <b style="color:#B8401F">Orange</b>: a person checks it</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6 Schemes -->
+  <div class="scene" id="s-scheme">
+    <p class="eyebrow" data-r>GOVERNMENT SCHEMES</p>
+    <h2 class="h" data-r>It explains the scheme first</h2>
+    <div class="grid g3">
+      <div class="card" data-r><p class="k">PMJJBY</p><h3>Life insurance</h3><p>Premium, cover and age limits are said aloud.</p></div>
+      <div class="card" data-r><p class="k">PMSBY</p><h3>Accident insurance</h3><p>Every figure has a dated official source.</p></div>
+      <div class="card" data-r><p class="k">APY</p><h3>Pension</h3><p>The pension regulator’s own form.</p></div>
+    </div>
+    <div class="card red" data-r style="margin-top:28px"><h3 style="color:#7A1A12">Not eligible? It says why, and makes no form.</h3><p style="color:#7A1A12">An age outside the scheme’s limits ends the form with the reason.</p></div>
+  </div>
+
+  <!-- 7 More ways in -->
+  <div class="scene" id="s-ways">
+    <p class="eyebrow" data-r>MORE WAYS IN</p>
+    <h2 class="h" data-r>For people without a smartphone, too</h2>
+    <div class="grid g3">
+      <div class="card" data-r><h3>A phone call</h3><p>Questions by voice, numbers on the keypad.</p></div>
+      <div class="card" data-r><h3>A WhatsApp chat</h3><p>Fill the form by sending messages.</p></div>
+      <div class="card" data-r><h3>A shared kiosk</h3><p>Clears itself for the next person.</p></div>
+      <div class="card" data-r><h3>Installs like an app</h3><p>Opens even when the network drops.</p></div>
+      <div class="card" data-r><h3>Bigger text, slower voice</h3><p>One switch.</p></div>
+      <div class="card" data-r><h3>Scan the Aadhaar QR</h3><p>Name and address as the card spells them.</p></div>
+    </div>
+  </div>
+
+  <!-- 8 Close -->
+  <div class="scene dark" id="s-close" style="padding-top:150px">
+    <p class="eyebrow" data-r>TRY IT</p>
+    <h1 class="big" data-r>બોલો.<br>ફોર્મ તૈયાર.</h1>
+    <div class="underline" data-r></div>
+    <p class="lead" data-r>Speak, and the form is ready. No keys, one command:</p>
+    <div class="code" data-r>docker compose up --build</div>
+  </div>
+
+  <div id="bar"></div>
+  <div id="band"><span id="chip">DEMONSTRATION</span><span id="cap"></span><span id="note">Animated walkthrough · invented customer</span></div>
+  <button id="again">Play again</button>
+</div>
+
+<script>
+"use strict";
+const SPEED = 1 / (parseFloat(new URLSearchParams(location.search).get("speed")) || 1);
+const TOTAL_MS = 104000;  // the length of the film at speed 1, for the progress bar
+const $ = (s) => document.querySelector(s);
+const wait = (ms) => new Promise((r) => setTimeout(r, ms * SPEED));
+
+const FIELDS = [
+  ["name", "1. Full Name (in BLOCK CAPITALS)", 20],
+  ["dob", "2. Date of Birth (DD MM YYYY)", 8],
+  ["mobile", "3. Mobile Number", 10],
+  ["pin", "4. PIN Code", 6],
+  ["city", "5. City / District", 10],
+  ["state", "6. State", 8],
+  ["date", "7. Date", 8],
+];
+
+function fit() {
+  const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+  $("#stage").style.transform = `translate(-50%, -50%) scale(${s})`;
+}
+addEventListener("resize", fit);
+
+function build() {
+  $("#msgs").innerHTML = "";
+  $("#stamp").classList.remove("in");
+  $("#fields").innerHTML = FIELDS.map(([id, label, n]) =>
+    `<div class="f" id="f-${id}"><div class="lab">${label}<span class="tag">ભરાયું</span></div><div class="cells">${"<i></i>".repeat(n)}</div></div>`
+  ).join("");
+  $("#wave").innerHTML = Array.from({ length: 34 }, (_, i) => `<i style="animation-delay:${(i * 53) % 600}ms"></i>`).join("");
+  document.querySelectorAll("[data-r]").forEach((el) => el.classList.remove("in"));
+  document.querySelectorAll(".bx").forEach((el) => el.classList.remove("found"));
+}
+
+function cap(text) {
+  const el = $("#cap");
+  el.style.opacity = 0;
+  setTimeout(() => { el.textContent = text; el.style.opacity = 1; }, 220 * SPEED);
+}
+
+async function show(id, hold = 0) {
+  document.querySelectorAll(".scene").forEach((s) => s.classList.toggle("on", s.id === id));
+  await wait(500);
+  for (const el of document.querySelectorAll(`#${id} [data-r]`)) { el.classList.add("in"); await wait(260); }
+  await wait(hold);
+}
+
+function bubble(html, cls = "") {
+  const msgs = $("#msgs");
+  const el = document.createElement("div");
+  el.className = "b " + cls;
+  el.innerHTML = html;
+  msgs.appendChild(el);
+  while (msgs.children.length > 6) msgs.firstChild.remove();
+}
+async function agent(gu, en, cls = "") { bubble(`${gu}<small>${en}</small>`, cls); await wait(2300); }
+async function user(gu, en) {
+  $("#mic").classList.add("live"); $("#wave").classList.add("live"); $("#micnote").textContent = "સાંભળું છું…";
+  await wait(1500);
+  $("#mic").classList.remove("live"); $("#wave").classList.remove("live"); $("#micnote").textContent = "બોલવા માટે દબાવો";
+  bubble(`${gu}<small>${en}</small>`, "me");
+  await wait(1100);
+}
+function ask(id) { document.querySelectorAll(".f").forEach((f) => f.classList.toggle("now", f.id === "f-" + id)); }
+async function fill(id, text) {
+  const cells = document.querySelectorAll(`#f-${id} .cells i`);
+  for (let i = 0; i < text.length; i++) { cells[i].textContent = text[i] === " " ? "" : text[i]; await wait(75); }
+  $("#f-" + id).classList.add("done");
+  await wait(500);
+}
+
+const STEPS = 18;
+/** Name the step in the band, so a viewer always knows where the film is. */
+function step(n, title) {
+  $("#chip").textContent = `STEP ${n} OF ${STEPS} · ${title}`;
+  $("#bar").style.width = (n / STEPS) * 100 + "%";
+}
+
+async function film() {
+  build();
+  $("#again").style.display = "none";
+  $("#bar").style.width = "0";
+  $("#chip").textContent = "DEMONSTRATION";
+
+  cap("Many people cannot fill a bank form: it wants English capital letters.");
+  await show("s-title", 3800);
+
+  step(1, "OPEN THE SITE");
+  cap("The home page, in Gujarati. There is one button to press.");
+  await show("s-home", 2200);
+  $("#start").style.transform = "scale(0.94)"; $("#start").style.boxShadow = "0 0 0 10px rgba(47,111,214,.45)";
+  await wait(700);
+  $("#start").style.transform = ""; $("#start").style.boxShadow = "";
+  await wait(500);
+
+  // ---- The desk: one question at a time.
+  step(2, "CONSENT");
+  cap("First it says what it will do, and asks permission.");
+  await show("desk", 600);
+  await agent("નમસ્તે. હું ફોર્મ ભરવામાં મદદ કરીશ. શરૂ કરીએ?", "Hello. I will help fill the form. Shall we begin?");
+  await user("હા", "Yes");
+
+  step(3, "CHOOSE THE BANK");
+  cap("Which bank? The customer just says its name.");
+  await agent("કઈ બેંકનું ફોર્મ ભરવું છે?", "Which bank’s form do you want?");
+  await user("બેંક ઓફ બરોડા", "Bank of Baroda");
+
+  step(4, "CHOOSE THE WORK");
+  cap("What work? Opening an account, sending money, a scheme…");
+  await agent("શું કામ છે? ખાતું ખોલવું, પૈસા મોકલવા…", "What do you need? Open an account, send money…");
+  await user("બચત ખાતું ખોલવું છે", "I want to open a savings account");
+
+  step(5, "WHAT TO BRING");
+  cap("Before any question, it says which papers to carry to the branch.");
+  await agent("સાથે રાખો: આધાર, PAN અને ફોટો.", "Keep with you: Aadhaar, PAN and a photo.");
+  await wait(600);
+
+  step(6, "NAME");
+  cap("Now the form, one box at a time. The box being asked turns blue.");
+  ask("name");
+  await agent("તમારું પૂરું નામ બોલો.", "Please say your full name.");
+  await user("રમેશભાઈ પટેલ", "Rameshbhai Patel");
+  cap("Spoken in Gujarati, written in the capitals the bank wants.");
+  await agent("RAMESHBHAI PATEL. બરાબર છે?", "It reads the answer back. Is that right?");
+  await user("હા", "Yes");
+  await fill("name", "RAMESHBHAI PATEL");
+
+  step(7, "DATE OF BIRTH");
+  ask("dob");
+  cap("Dates can be said in words.");
+  await agent("તમારી જન્મ તારીખ બોલો.", "Say your date of birth.");
+  await user("સત્તર એપ્રિલ ઓગણીસસો એકાણું", "Seventeen April nineteen ninety-one");
+  await fill("dob", "17041991");
+
+  step(8, "MOBILE NUMBER");
+  ask("mobile");
+  cap("Numbers that matter are read back digit by digit, and need a yes.");
+  await agent("મોબાઈલ નંબર બોલો.", "Say your mobile number.");
+  await user("98765 43210", "98765 43210");
+  await agent("9 8 7 6 5 · 4 3 2 1 0. બરાબર છે?", "Digit by digit. Is that right?");
+  await user("હા", "Yes");
+  await fill("mobile", "9876543210");
+
+  step(9, "PIN CODE, DISTRICT, STATE");
+  ask("pin");
+  cap("The PIN code fills the district and the state. Fewer questions.");
+  await agent("પિન કોડ બોલો.", "Say your PIN code.");
+  await user("380001", "380001");
+  await fill("pin", "380001");
+  await agent("અમદાવાદ, ગુજરાત. બરાબર છે?", "Ahmedabad, Gujarat. Is that right?");
+  await user("હા", "Yes");
+  ask("city"); await fill("city", "AHMEDABAD");
+  ask("state"); await fill("state", "GUJARAT");
+
+  step(10, "TODAY’S DATE");
+  ask("date");
+  cap("Today’s date fills itself. It is never asked.");
+  await fill("date", "02122026");
+  await wait(1200);
+
+  step(11, "A MISTAKE IS FIXED BY SAYING SO");
+  ask("");
+  cap("Wrong answer? Say what is wrong. Only that box is asked again.");
+  await user("ના, મોબાઈલ નંબર ખોટો છે", "No, the mobile number is wrong");
+  ask("mobile");
+  document.querySelectorAll("#f-mobile .cells i").forEach((c) => (c.textContent = ""));
+  $("#f-mobile").classList.remove("done");
+  await agent("ઠીક છે. મોબાઈલ નંબર ફરી બોલો.", "All right. Say the mobile number again.");
+  await user("98765 43211", "98765 43211");
+  await agent("9 8 7 6 5 · 4 3 2 1 1. બરાબર છે?", "Digit by digit. Is that right?");
+  await user("હા", "Yes");
+  await fill("mobile", "9876543211");
+
+  // ---- Safety.
+  step(12, "SAFETY");
+  ask("");
+  cap("Safety: it never asks for an OTP, and stops anyone who starts to say one.");
+  await user("મારો OTP ચાર પાંચ…", "My OTP is four five…");
+  await agent("થોભો. OTP કોઈને ન કહો, મને પણ નહીં.", "Stop. Never tell anyone your OTP, not even me. Fraud helpline: 1930.", "stop");
+  await wait(1800);
+
+  // ---- Read-back and the final yes.
+  step(13, "READ BACK");
+  cap("Everything is read back in small parts. Nothing prints on a guess.");
+  await agent("નામ RAMESHBHAI PATEL, જન્મ 17-04-1991, મોબાઈલ 98765 43211. બરાબર?", "Name, date of birth, mobile. All right?");
+  await user("હા", "Yes");
+  await agent("પિન 380001, અમદાવાદ, ગુજરાત. બરાબર?", "PIN code, district, state. All right?");
+  await user("હા", "Yes");
+
+  step(14, "THE FINAL YES");
+  cap("One last spoken yes, and only then is the form made.");
+  await agent("બધું બરાબર છે. ફોર્મ બનાવું?", "Everything is right. Shall I make the form?");
+  await user("હા, બનાવો", "Yes, make it");
+  $("#stamp").classList.add("in");
+  cap("The bank’s own PDF is ready. Signature boxes stay empty for the customer.");
+  await wait(3200);
+
+  step(15, "SEND IT");
+  cap("It offers to send the form to the number just given.");
+  await agent("ફોર્મ તમારા WhatsApp પર મોકલું?", "Shall I send the form to your WhatsApp?");
+  await user("હા", "Yes");
+  await show("s-send", 4600);
+
+  step(16, "CHECK IT");
+  cap("Anyone can check the form: the QR is signed, and a changed code fails.");
+  await show("s-verify", 5200);
+
+  step(17, "ANY OTHER FORM");
+  cap("Not one of the six bundled forms? Upload any PDF and it finds the boxes.");
+  await show("s-upload", 400);
+  for (const bx of document.querySelectorAll("#scan .bx")) { bx.classList.add("found"); await wait(650); }
+  await wait(2800);
+
+  step(18, "SCHEMES AND OTHER WAYS IN");
+  cap("For a scheme, the customer hears what they are joining before anything is filled.");
+  await show("s-scheme", 4800);
+
+  cap("The same engine answers a phone call, a WhatsApp chat and a shared kiosk.");
+  await show("s-ways", 4600);
+
+  $("#chip").textContent = "BOLO SEVA";
+  cap("Runs with one command and no API keys.");
+  await show("s-close", 5200);
+
+  $("#bar").style.width = "100%";
+  $("#again").style.display = "block";
+  window.FILM_DONE = true;
+}
+
+$("#again").addEventListener("click", () => { window.FILM_DONE = false; film(); });
+fit();
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(film);
+</script>
+</body>
+</html>

@@ -1,5 +1,5 @@
 import { motion } from "motion/react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 
 import { api } from "@/lib/api";
 import { cx } from "@/lib/cx";
@@ -19,15 +19,25 @@ import { LANG_CODE, VISIBLE_LANGS, useI18n } from "@/i18n";
 import type { Lang } from "@/lib/contracts";
 import { ChatPanel } from "@/features/desk/ChatPanel";
 import { FormViewer } from "@/features/desk/FormViewer";
+import { useDocPrefill } from "@/features/desk/aadhaarQr";
 import { DocCapture } from "@/features/desk/DocCapture";
 import { GuidePanel, type GuideTab } from "@/features/desk/GuidePanel";
+import { isUploadedForm } from "@/features/desk/upload";
 import { DEMO_FORM_ID } from "@/features/desk/conversation/script";
 import { filledCount, isDone, requiredCount } from "@/features/desk/conversation/reducer";
 import { useDeskConversation } from "@/features/desk/conversation/useConversation";
 import { useServerSpeech } from "@/lib/serverSpeech";
 import { liveSuggestions } from "@/features/desk/conversation/live";
+import { useA11y } from "@/lib/a11y";
+import { stopSpeaking } from "@/lib/speech";
+import { OfflineBanner } from "@/components/ui/OfflineBanner";
+import { isKioskUrl } from "@/features/desk/kiosk";
+import { KioskBar, KioskCountdown, useKiosk } from "@/features/desk/useKiosk";
 
 /** True at the laptop breakpoint (Tailwind lg, 1024px), where the guide is its own column. */
+/** The form the stage demo (/desk?demo=1) opens on: the bank's real savings form. */
+const DEMO_FORM = { form_id: "bob_aof_individual", service_id: "savings_regular" } as const;
+
 function useWide() {
   const query = "(min-width: 1024px)";
   const [wide, setWide] = useState(() => window.matchMedia(query).matches);
@@ -119,6 +129,7 @@ interface PhoneControls {
 function MoreMenu({ onFullScreen, onScan, phone }: { onFullScreen: () => void; onScan: () => void; phone: PhoneControls }) {
   const { m } = useI18n();
   const { theme, toggle } = useTheme();
+  const a11y = useA11y();
   const [open, setOpen] = useState(false);
   return (
     <div className="relative">
@@ -149,6 +160,11 @@ function MoreMenu({ onFullScreen, onScan, phone }: { onFullScreen: () => void; o
                 {m.desk.nextCustomer}
               </button>
             </div>
+            {/* Accessibility mode: larger text, stronger contrast, a slower voice. Remembered on this device. */}
+            <button role="menuitemcheckbox" aria-checked={a11y.on} type="button" onClick={() => { a11y.toggle(); setOpen(false); }} className="flex min-h-12 items-center gap-3 rounded-xl px-3 text-left hover:bg-surface-2">
+              <span aria-hidden="true" className={cx("grid h-5 w-5 shrink-0 place-items-center rounded border-2", a11y.on ? "border-ok bg-ok text-white" : "border-ink-3")}>{a11y.on ? "✓" : ""}</span>
+              {m.a11y.toggle}
+            </button>
             <button role="menuitem" type="button" onClick={() => { toggle(); setOpen(false); }} className="flex min-h-12 items-center gap-3 rounded-xl px-3 text-left hover:bg-surface-2">
               <span aria-hidden="true" className="text-lg">{theme === "dark" ? "☀" : "☾"}</span>
               {theme === "dark" ? m.theme.toLight : m.theme.toDark}
@@ -182,7 +198,10 @@ function MoreMenu({ onFullScreen, onScan, phone }: { onFullScreen: () => void; o
 export default function DeskPage() {
   const { m, fmt, pick, digits, code, setLang } = useI18n();
   const toast = useToast();
-  const { state: conv, busy, act, send, start, mode, setLanguage, sessionRef } = useDeskConversation();
+  const { state: conv, busy, act, send, start, mode, setLanguage, sessionRef, applyVoiceTurn } = useDeskConversation();
+  // Details read from the Aadhaar QR: each is sent as a typed answer when its box is asked,
+  // so the customer still hears it and says yes (plan item F-6).
+  const offerFromCard = useDocPrefill(conv, busy, () => (mode === "live" ? sessionRef.current : null), send);
   // Sarvam (or another server provider) when its key is set; the browser otherwise.
   const speech = useServerSpeech();
   // The latest state, for the development-only auto-play below.
@@ -192,9 +211,13 @@ export default function DeskPage() {
   // Chosen on the search page (/forms): the desk opens on that bank's form and service.
   const preset = useMemo(() => {
     const q = new URLSearchParams(window.location.search);
-    const form = q.get("form");
-    const service = q.get("service");
-    return form && service ? { form_id: form, service_id: service } : null;
+    // /desk?demo=1 (the stage demo): straight to the bank's savings form, no bank
+    // or service question. Nothing is pre-filled; every answer is still spoken.
+    const demo = q.get("demo") === "1";
+    const form = q.get("form") ?? (demo ? DEMO_FORM.form_id : null);
+    const service = q.get("service") ?? (demo && !q.get("form") ? DEMO_FORM.service_id : null);
+    // An uploaded form (/upload) comes without a service: the engine takes the form's only one, or asks.
+    return form ? { form_id: form, ...(service ? { service_id: service } : {}) } : null;
   }, []);
   const [big, setBig] = useState(false);
   // Phones: a page at full width is about 340 px and its letters about 5 px, so
@@ -219,7 +242,7 @@ export default function DeskPage() {
   // The explanations name boxes by this form's own labels (any bank's form).
   useEffect(() => {
     if (!form) return;
-    const labels = Object.fromEntries(form.fields.map((f) => [f.id, { gu: f.label.gu ?? f.label.en, en: f.label.en, hi: f.label.hi ?? undefined }]));
+    const labels = Object.fromEntries(form.fields.map((f) => [f.id, { gu: f.label.gu ?? f.label.en, en: f.label.en, hi: f.label.hi ?? undefined, mr: f.label.mr ?? undefined }]));
     act({ type: "labels", labels });
     // Only when the form changes: `act` is rebuilt with the conversation, and must not re-run this.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -330,6 +353,22 @@ export default function DeskPage() {
     setAgreed(true);
     void start(false, code, preset);
   };
+  // In the stage demo, three quick taps on the logo start a fresh customer without
+  // a dialog: the presenter can recover from anything without leaving the page.
+  const logoTaps = useRef<number[]>([]);
+  const onLogoTap = (event: ReactMouseEvent) => {
+    if (new URLSearchParams(window.location.search).get("demo") !== "1") return;
+    event.preventDefault(); // In the demo the logo never leaves the desk.
+    const now = Date.now();
+    logoTaps.current = [...logoTaps.current.filter((at) => now - at < 1200), now];
+    if (logoTaps.current.length < 3 || !agreed) return;
+    logoTaps.current = [];
+    inProgress.current = false;
+    void start(false, code, preset);
+    setPicked(null);
+    setTab("guide");
+    setPanel(false);
+  };
   const nextCustomer = () => {
     if (!agreed) return; // the consent dialog decides when a session starts
     if (inProgress.current) {
@@ -339,6 +378,9 @@ export default function DeskPage() {
       });
       return;
     }
+    // The last customer's answers leave the server now, as their summary sheet says.
+    const finished = mode === "live" ? sessionRef.current : null;
+    if (finished) void api.deleteSession(finished);
     void start(false, code, preset);
     setPicked(null);
     setTab("guide");
@@ -370,6 +412,33 @@ export default function DeskPage() {
   const inProgress = useRef(dirty);
   inProgress.current = dirty;
   const [leaving, setLeaving] = useState<(() => void) | null>(null);
+  // Kiosk (/desk?kiosk=1, a shared computer): when a customer is finished and gone, the desk
+  // clears itself. The answers leave the server, the screen empties, and the next person is
+  // asked for consent again. The rules are in kiosk.ts; a form still being filled is never cleared.
+  const kiosk = useMemo(() => isKioskUrl(window.location.search), []);
+  const kioskReset = () => {
+    const finished = mode === "live" ? sessionRef.current : null;
+    if (finished) void api.deleteSession(finished);
+    stopSpeaking();
+    // Empty the conversation that is on screen, then drop the session and any reply still on
+    // its way (start(true) does both, with no call to the server). The next customer's
+    // consent opens a new live session.
+    act({ type: "reset" });
+    void start(true);
+    setPicked(null);
+    setTab("guide");
+    setPanel(false);
+    setPane("chat");
+    setScan(false);
+    setLeaving(null);
+    setAgreed(false);
+  };
+  const kioskStartOver = () => {
+    if (!agreed) return;
+    if (inProgress.current) setLeaving(() => kioskReset);
+    else kioskReset();
+  };
+  const kioskClock = useKiosk({ kiosk, agreed, finished: isDone(conv), busy, onReset: kioskReset });
   const { setGuard } = useRouter();
   useEffect(() => {
     if (!dirty) return;
@@ -395,10 +464,13 @@ export default function DeskPage() {
   const curLabel = conv.current ? pick(form?.fields.find((f) => f.id === conv.current)?.label) : isDone(conv) ? m.desk.formReady : conv.state === "FINAL_CONFIRM" ? m.desk.finalCheck : m.desk.notFillingYet;
 
   return (
-    <div className="fixed inset-x-0 top-0 z-40 grid h-[100dvh] grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden bg-bg text-ink" style={{ height: visibleHeight ?? undefined, padding: "env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)" }}>
-      {/* App bar: only what a helper needs, every button with words. */}
-      <header inert={agreed ? undefined : ""} className="flex items-center gap-x-1.5 border-b border-line bg-band px-3 py-1.5 text-band-fg min-[380px]:gap-x-2 sm:gap-x-2.5 sm:px-4 sm:py-2.5 md:flex-wrap md:gap-y-2">
-        <Link to="/" aria-label={m.nav.home} className="shrink-0"><Logo withWordmark={false} /></Link>
+    <div className="fixed inset-x-0 top-0 z-40 grid h-[100dvh] grid-cols-[minmax(0,1fr)] grid-rows-[auto_auto_minmax(0,1fr)_auto] overflow-hidden bg-bg text-ink" style={{ height: visibleHeight ?? undefined, padding: "env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)" }}>
+      {/* App bar: only what a helper needs, every button with words. The kiosk has its own, smaller one. */}
+      {kiosk ? (
+        <KioskBar title={m.desk.title} progress={formReady ? fmt(m.desk.filledOf, { n: digits(filled), total: digits(total) }) : null} locked={!agreed} onStartOver={kioskStartOver} />
+      ) : (
+      <header inert={agreed ? undefined : ""}className="flex items-center gap-x-1.5 border-b border-line bg-band px-3 py-1.5 text-band-fg min-[380px]:gap-x-2 sm:gap-x-2.5 sm:px-4 sm:py-2.5 md:flex-wrap md:gap-y-2">
+        <Link to="/" aria-label={m.nav.home} className="shrink-0" onClick={onLogoTap}><Logo withWordmark={false} /></Link>
         <div className="mr-auto grid min-w-0 leading-tight">
           <b className="truncate font-display text-base sm:text-lg">{m.desk.title}</b>
           <span className="flex min-w-0 items-center gap-1.5 text-xs text-band-muted sm:gap-2">
@@ -437,6 +509,23 @@ export default function DeskPage() {
         />
         <Link to="/" aria-label={m.desk.exit} title={m.desk.exit} className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-band-fg/20 hover:bg-band-fg/10"><Icon name="x" size={18} /></Link>
       </header>
+      )}
+
+      {/* Always its own row: a warning while the form is an upload nobody has checked, else the way to upload one. */}
+      <div>
+        <OfflineBanner />
+        {isUploadedForm(formId) || (!agreed && isUploadedForm(preset?.form_id)) ? (
+          <p role="status" className="flex items-start gap-2 border-b border-warn bg-warn-soft px-3 py-2 text-sm font-semibold leading-snug text-warn sm:px-4 sm:text-[.95rem]">
+            <Icon name="info" size={18} className="mt-0.5 shrink-0" />
+            <span className="min-w-0">{m.upload.banner}</span>
+          </p>
+        ) : agreed && mode === "live" && !formOpen && !kiosk ? (
+          <Link to="/upload" className="flex min-h-12 items-center justify-center gap-2 border-b border-line bg-surface px-3 py-2 text-center text-[.95rem] font-semibold leading-snug text-ink hover:bg-surface-2 sm:px-4">
+            <Icon name="upload" size={18} />
+            <span className="min-w-0 underline decoration-ink/30 underline-offset-4">{m.upload.entry}</span>
+          </Link>
+        ) : null}
+      </div>
 
       {/* Stage 1: chat alone. Stage 2: chat + form. The side panel floats over both. */}
       <div inert={agreed ? undefined : ""} className={cx("relative grid min-h-0 grid-cols-[minmax(0,1fr)]", formReady && "max-md:grid-rows-[auto_minmax(0,1fr)]", formOpen && "lg:grid-cols-[minmax(300px,380px)_minmax(0,1fr)_minmax(290px,370px)]")}>
@@ -449,7 +538,7 @@ export default function DeskPage() {
           </div>
         )}
         <div className={cx("min-h-0 flex-col", formOpen ? cx("lg:flex", pane === "chat" ? "flex" : "hidden") : "flex")}>
-          <ChatPanel conv={conv} busy={busy} act={act} send={send} big={big} centered={!formOpen} form={form} sttProvider={speech.stt} onSttFallback={speech.dropStt} />
+          <ChatPanel conv={conv} busy={busy} act={act} send={send} big={big} centered={!formOpen} form={form} sttProvider={speech.stt} onSttFallback={speech.dropStt} voiceSession={sessionRef} onVoiceTurn={applyVoiceTurn} />
         </div>
 
         {formOpen && (
@@ -547,9 +636,10 @@ export default function DeskPage() {
         </nav>
       )}
 
-      {scan && <DocCapture onClose={() => setScan(false)} />}
+      {scan && <DocCapture onClose={() => setScan(false)} sessionId={mode === "live" ? sessionRef.current : null} onPrefill={offerFromCard} />}
       {leaving && <ConfirmLeave onStay={() => setLeaving(null)} onLeave={() => { const go = leaving; setLeaving(null); go(); }} />}
       {!agreed && <ConsentGate onAgree={begin} />}
+      {kiosk && agreed && kioskClock.secondsLeft !== null && <KioskCountdown secondsLeft={kioskClock.secondsLeft} onStay={kioskClock.stay} onClearNow={kioskReset} />}
     </div>
   );
 }

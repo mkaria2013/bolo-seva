@@ -1,0 +1,43 @@
+{
+  "name": "CKYC declaration, in Hindi, tiered confirmation",
+  "description": "A short form in the second language. The two names wait for a yes; the two choices and the place of birth are written at once.",
+  "form_id": "bob_ckyc_declaration",
+  "service_id": "ckyc_declaration",
+  "language": "hi-IN",
+  "confirm_mode": "tiered",
+  "today": "2026-12-02",
+  "answers": {
+    "full_name_as_per_id": "रमेश पटेल",
+    "gender": "पुरुष",
+    "marital_status": "शादीशुदा",
+    "mother_name": "सीता पटेल",
+    "place_of_birth": "आणंद"
+  },
+  "rules": {"confirm": "हाँ"},
+  "turns": [
+    {"say": "हाँ", "state": "FILLING", "current_field": "full_name_as_per_id", "language": "hi-IN", "agent_contains": ["५ खाने"]},
+    {"say": "रमेश पटेल", "needs_confirm": true, "agent_contains": ["RAMESH PATEL"]},
+    {"say": "हाँ", "current_field": "gender"},
+    {"say": "पुरुष", "current_field": "marital_status", "needs_confirm": false, "values": {"gender": "M"}},
+    {"say": "शादीशुदा", "current_field": "mother_name", "needs_confirm": false, "values": {"marital_status": "married"}},
+    {"say": "सीता पटेल", "needs_confirm": true, "current_field": "mother_name"},
+    {"say": "हाँ", "current_field": "place_of_birth"},
+    {"say": "आणंद", "state": "SECTION_READ_BACK", "values": {"place_of_birth": "ANAND"}},
+    {"answer_until": "FINAL_CONFIRM"},
+    {"say": "हाँ", "state": "RENDER_PDF"}
+  ],
+  "expect": {
+    "state": "RENDER_PDF",
+    "confirmed": true,
+    "turns": 10,
+    "language": "hi-IN",
+    "values": {
+      "full_name_as_per_id": "RAMESH PATEL",
+      "gender": "M",
+      "marital_status": "married",
+      "mother_name": "SITA PATEL",
+      "place_of_birth": "ANAND"
+    },
+    "pdf": true
+  }
+}

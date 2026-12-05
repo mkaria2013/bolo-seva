@@ -1,0 +1,15 @@
+{
+  "name": "KNOWN BUG: a 23-letter name is refused with 'at most 30 letters'",
+  "description": "The CKYC name box is cut in three parts of 10, 8 and 6 cells. 'RAMESH MAHESHBHAI PATEL' has 23 letters, but its middle part has 10 and that part holds 8. The agent answers 'at most 30 letters, say a shorter one', which is false and gives the customer no way out: every repeat gets the same sentence. Correct: the sentence does not promise 30 letters (it names the part that is too long).",
+  "form_id": "bob_ckyc_declaration",
+  "service_id": "ckyc_declaration",
+  "language": "hi-IN",
+  "confirm_mode": "all_explicit",
+  "today": "2026-12-02",
+  "turns": [
+    {"say": "हाँ", "state": "FILLING", "current_field": "full_name_as_per_id"},
+    {"say": "रमेश महेशभाई पटेल", "state": "FILLING", "current_field": "full_name_as_per_id", "agent_not_contains": ["३० अक्षर"],
+     "note": "Fixed: the agent now says the limit of each part of the name, not the total."}
+  ],
+  "expect": {"state": "FILLING", "confirmed": false}
+}

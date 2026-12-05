@@ -50,6 +50,11 @@ class FormPack:
     services: dict[str, ServiceDef]
     rules: dict[str, RuleDef]
     page_sizes: tuple[PageSize, ...]
+    # The PDF itself, for a pack built from an upload. Such a pack has no
+    # directory: a citizen's file must never be written into the shared packs.
+    pdf_bytes: bytes | None = None
+    # True when no human curated the field map (an uploaded form).
+    auto_mapped: bool = False
 
     @property
     def form_id(self) -> str:
@@ -58,6 +63,10 @@ class FormPack:
     @property
     def pdf_path(self) -> Path:
         return self.path / "form.pdf"
+
+    def read_pdf(self) -> bytes:
+        """The form's PDF bytes, from memory for an upload, else from the pack directory."""
+        return self.pdf_bytes if self.pdf_bytes is not None else self.pdf_path.read_bytes()
 
     def expand(self, ref: str) -> list[str]:
         """Return the field ids that a reference names. "nominee_*" is a prefix match."""
@@ -71,9 +80,21 @@ class FormPack:
 class PackRegistry:
     packs: dict[str, FormPack] = field(default_factory=dict)
     errors: list[PackError] = field(default_factory=list)
+    # The packs built from uploads (app.forms.ephemeral.EphemeralPacks), or None.
+    # They are deliberately not in ``packs``: that dict is the public, reviewed
+    # list (GET /api/forms, the bank question, the status page).
+    ephemeral: Any = None
 
     def get(self, form_id: str) -> FormPack | None:
-        return self.packs.get(form_id)
+        """A reviewed pack, or the pack of a live upload ("up_...").
+
+        Every caller that turns a form id into a pack comes through here, so an
+        uploaded form runs through the same engine, filler and preflight.
+        """
+        pack = self.packs.get(form_id)
+        if pack is None and self.ephemeral is not None and form_id.startswith("up_"):
+            return self.ephemeral.get_pack(form_id)
+        return pack
 
 
 def sha256_of(path: Path) -> str:
@@ -166,7 +187,8 @@ def _check_references(pack: FormPack) -> None:
 
 
 # "note" carries a comment for people and does nothing.
-RULE_VERBS = {"require", "require_section", "block", "say", "switch_service", "note"}
+# "refuse" stops the form: a rule that fires it means this person may not have it.
+RULE_VERBS = {"require", "require_section", "block", "say", "switch_service", "note", "refuse"}
 
 
 def load_pack(path: Path) -> FormPack:

@@ -1,0 +1,40 @@
+{
+  "age_outside_scheme": {
+    "trigger": "age(dob) < 18 or age(dob) > 40",
+    "effects": [
+      "block:[income_tax_payer, account_no, bank_name, bank_branch, title, full_name, mobile, aadhaar, email, marital_status, spouse_name, nominee_name, nominee_relationship, nominee_dob, guardian_name, other_social_security, fatca_applicable, contribution_frequency, pension_amount, place]",
+      "say:scheme_age_outside",
+      "refuse:outside_the_age_limits"
+    ],
+    "note": "Eligibility, from the Ministry of Finance notification F. No. 16/1/2015-PR of 16 October 2015 ('The minimum age of joining APY is 18 years and maximum age is 40 years'), read on 2 December 2026 at https://jansuraksha.gov.in/Files/APY/English/Rules.pdf, and the same limits in the Central Recordkeeping Agency's subscriber brochure at https://www.npscra.proteantech.in/nsdl/scheme-details/APY_Subscriber_Information_Brochure-English.pdf. This trigger counts completed years, so it stops only an applicant who is certainly outside (under 18, or 41 and over). Whether someone past the 40th birthday but not yet 41 may join is the bank's call; we do not block that case. Change the limits here and in app/products/scheme_packs/pfrd_apy_register.json, never in code."
+  },
+  "income_tax_payer_cannot_join": {
+    "trigger": "income_tax_payer == 'yes'",
+    "effects": [
+      "block:[account_no, bank_name, bank_branch, title, full_name, mobile, aadhaar, email, marital_status, spouse_name, nominee_name, nominee_relationship, nominee_dob, guardian_name, other_social_security, fatca_applicable, contribution_frequency, pension_amount, place]",
+      "say:apy_tax_payer_not_eligible",
+      "refuse:income_tax_payer"
+    ],
+    "note": "From the Central Recordkeeping Agency's APY subscriber brochure (file dated November 2022), read on 2 December 2026 at https://www.npscra.proteantech.in/nsdl/scheme-details/APY_Subscriber_Information_Brochure-English.pdf: 'Any citizen who is or has been an income-tax payer (under Income Tax Act, 1961), shall not be eligible to join APY from 1st October 2022'. The form itself asks 'Whether Income Tax Payer'."
+  },
+  "nominee_minor": {
+    "trigger": "age(nominee_dob) < 18",
+    "effects": [
+      "require:guardian_name"
+    ],
+    "note": "The form's block 'Additional Details in case nominee is a Minor' asks for the nominee's date of birth and the guardian's name. The date of birth is an optional box: the citizen adds it when the nominee is a child, and the guardian's name is then asked."
+  },
+  "fatca_needs_the_extra_pages": {
+    "trigger": "fatca_applicable == 'yes'",
+    "effects": [
+      "say:apy_fatca_declaration_by_hand"
+    ],
+    "note": "The form says the FATCA/CRS declaration (pages 2 to 4) 'needs to be submitted if you are an US person or your Country of Birth / Citizenship / Residence for Tax Purpose is a country other than India'. Those pages are not mapped; the agent says so."
+  },
+  "contribution_amount_is_the_banks": {
+    "note": "The 'Contribution Amount (in Rs.)' box says 'To be filled by the Bank'. It depends on the age at joining, the pension chosen and the frequency (the table is Annex 1 of the 2015 notification). We do not compute or print it."
+  },
+  "we_never_enrol_anyone": {
+    "note": "Bolo Seva fills this paper and nothing else. The citizen signs it or gives a thumb impression and hands it to the branch. No contribution is debited and no bank or PFRDA system is contacted by this application."
+  }
+}

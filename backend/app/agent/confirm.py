@@ -1,14 +1,18 @@
 """How a value is spoken back, shown and masked.
 
-* Mobile, Aadhaar and PAN are confirmed digit by digit: the agent says each
-  character and waits for a yes.
-* Aadhaar and PAN are masked everywhere outside the confirmation: the API
-  views, ``form_updates``, the read-back, the audit trail and the logs.
+* Mobile and PAN are confirmed character by character: the agent says each
+  one and waits for a yes.
+* Aadhaar is never said in full. The agent's words go to a speech provider
+  and out of a loudspeaker in a bank branch, so it confirms the last four
+  digits only. The checksum has already caught a misheard digit.
+* Aadhaar and PAN are masked everywhere else: the API views,
+  ``form_updates``, the read-back, the audit trail and the logs.
 """
 
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 
 from app.agent.strings import loc, t
 from app.forms.models import FieldDef, FieldType, FieldValue, Language
@@ -17,7 +21,7 @@ from app.language.digits import localize_digits, to_ascii_digits
 from app.language.numbers import format_inr
 from app.validators import mask_aadhaar, mask_pan
 
-DIGIT_BY_DIGIT = {FieldType.MOBILE_IN, FieldType.AADHAAR, FieldType.PAN}
+DIGIT_BY_DIGIT = {FieldType.MOBILE_IN, FieldType.PAN}
 MASKED = {FieldType.AADHAAR, FieldType.PAN}
 
 
@@ -43,6 +47,26 @@ def mask_text(text: str) -> str:
     text = to_ascii_digits(text)
     text = _AADHAAR_LIKE.sub(lambda m: mask_aadhaar(re.sub(r"\D", "", m.group())), text)
     return _PAN_LIKE.sub(lambda m: mask_pan(re.sub(r"[^A-Za-z0-9]", "", m.group()).upper()), text)
+
+
+_DIGIT_FORMS = {str(d): f"[{d}{localize_digits(str(d), 'gu-IN')}{localize_digits(str(d), 'hi-IN')}]" for d in range(10)}
+
+
+def redact_aadhaar(text: str, numbers: Iterable[str]) -> str:
+    """Mask these Aadhaar numbers wherever they appear in the agent's words.
+
+    The last line of defence before the text goes to a speech provider and a
+    loudspeaker. It looks for the session's own numbers only, in any digit
+    script and with any spacing, so an account number or a mobile number that
+    the agent must read out is never touched.
+    """
+    for number in numbers:
+        digits = re.sub(r"\D", "", to_ascii_digits(str(number)))
+        if len(digits) != 12:
+            continue
+        pattern = _SEP.join(_DIGIT_FORMS[d] for d in digits)
+        text = re.sub(rf"(?<!\d){pattern}(?!\d)", mask_aadhaar(digits), text)
+    return text
 
 
 def spoken_value(field: FieldDef, value: FieldValue, lang: Language) -> str:
@@ -76,6 +100,9 @@ def display_value(field: FieldDef, value: FieldValue, lang: Language) -> str:
 def confirmation_text(
     field: FieldDef, value: FieldValue, lang: Language, original: str | None = None
 ) -> str:
+    if field.type is FieldType.AADHAAR and isinstance(value, str):
+        last4 = " ".join(localize_digits(ch, lang) for ch in value[-4:])
+        return t("confirm_aadhaar_last4", lang, digits=last4)
     if field.type in DIGIT_BY_DIGIT and isinstance(value, str):
         digits = " ".join(localize_digits(ch, lang) for ch in value)
         return t("confirm_digits", lang, digits=digits)

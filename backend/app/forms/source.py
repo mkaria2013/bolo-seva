@@ -147,7 +147,8 @@ def _live(pack: FormPack, timeout_s: float, max_bytes: int) -> PdfSource:
 
 def resolve_pdf(pack: FormPack, settings: Any) -> PdfSource:
     """Return the PDF to serve for a pack. Never raise on a fetch problem."""
-    if not getattr(settings, "form_live_fetch", False):
+    # An uploaded form has no official URL: the bytes the user gave are the form.
+    if not getattr(settings, "form_live_fetch", False) or pack.pdf_bytes is not None:
         return _bundled(pack)
 
     ttl = _env_int("FORM_FETCH_CACHE_TTL_S", DEFAULT_TTL_S, 0)

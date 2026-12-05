@@ -549,7 +549,7 @@ def test_two_noes_on_a_name_ask_for_the_spelling_and_the_spelling_is_saved():
     e = _engine()
     sid, r = _talk(e, TO_NAME + ["ઝવેરચંદ", "ના", "ઝવેરચંદ", "ના"])
     view = e.view(sid)
-    assert view.spelling_field == "applicant_first_name" and view.last_heard == "JHAVERCHAND"
+    assert view.spelling_field == "applicant_first_name" and view.last_heard == "ZAVERCHAND"
     assert "અક્ષર" in r.agent_text and "પહેલું નામ કહો" not in r.agent_text
     r = e.run_turn(sid, "ઝેડ એ વી ઈ આર સી એચ એ એન ડી", None, "voice")
     assert "Z-A-V-E-R-C-H-A-N-D" in r.agent_text and r.needs_confirm

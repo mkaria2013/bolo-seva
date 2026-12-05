@@ -5,10 +5,10 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
  * unknown path (try_files), so deep links like /desk work on reload.
  */
 
-export type Route = "/" | "/desk" | "/admin" | "/forms";
+export type Route = "/" | "/desk" | "/admin" | "/forms" | "/upload" | "/verify";
 /** A route, optionally with a query: "/desk?form=bob_aof_individual&service=savings_regular". */
 export type Target = Route | `${Route}?${string}`;
-const ROUTES: readonly string[] = ["/", "/desk", "/admin", "/forms"];
+const ROUTES: readonly string[] = ["/", "/desk", "/admin", "/forms", "/upload", "/verify"];
 const pathOf = (to: string): string => to.split("?")[0]!;
 
 /** Asked before leaving a page. Return true to hold the navigation; call `go` to leave after all. */

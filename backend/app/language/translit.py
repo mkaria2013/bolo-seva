@@ -45,13 +45,16 @@ _CONSONANTS = {
     0x58: "K", 0x59: "KH", 0x5A: "G", 0x5B: "Z", 0x5C: "R", 0x5D: "RH", 0x5E: "F", 0x5F: "Y",
 }
 # Gujarati names write "ફ" as F: ફાલ્ગુની -> FALGUNI.
-_GU_OVERRIDES = {0x2B: "F"}
+# "ઝ" is Z in Gujarati names and places (ઝવેરી ZAVERI, ઝાલા ZALA, ઝાલોદ ZALOD);
+# Hindi "झ" stays JH (झा JHA, झांसी JHANSI), and Hindi writes Z as "ज़".
+_GU_OVERRIDES = {0x2B: "F", 0x1D: "Z"}
 # A nukta after these consonants changes the sound: ड़ -> R, ज़ -> Z, फ़ -> F.
 _NUKTA = {0x21: "R", 0x22: "RH", 0x1C: "Z", 0x2B: "F", 0x15: "K", 0x16: "KH", 0x17: "G"}
 
 _VOWELS = {  # independent vowels
     0x05: "A", 0x06: "A", 0x07: "I", 0x08: "I", 0x09: "U", 0x0A: "U", 0x0B: "RU",
     0x0D: "E", 0x0E: "E", 0x0F: "E", 0x10: "AI", 0x11: "O", 0x12: "O", 0x13: "O", 0x14: "AU",
+    0x72: "A",  # Devanagari "ॲ", the Marathi letter for the English "a" of "axis", "address"
 }
 _MATRAS = {  # dependent vowel signs
     0x3E: "A", 0x3F: "I", 0x40: "I", 0x41: "U", 0x42: "U", 0x43: "RU", 0x44: "RU",
@@ -83,7 +86,74 @@ EXCEPTIONS: dict[str, str] = {
     "રોડ": "ROAD", "रोड": "ROAD", "સોસાયટી": "SOCIETY", "सोसाइटी": "SOCIETY",
     "ફ્લેટ": "FLAT", "फ्लैट": "FLAT", "એપાર્ટમેન્ટ": "APARTMENT", "स्टेशन": "STATION", "સ્ટેશન": "STATION",
     "મંદિર": "MANDIR", "मंदिर": "MANDIR",
+    # Names where the letter-by-letter spelling is not the one people write.
+    "નહેરુ": "NEHRU", "નેહરુ": "NEHRU", "નહેરૂ": "NEHRU", "મહેતા": "MEHTA",
+    # English words inside an Indian address or a bank name. Spoken, they are
+    # written in Gujarati or Hindi letters; on the form they are English words.
+    "નંબર": "NUMBER", "नंबर": "NUMBER", "नम्बर": "NUMBER",
+    "બસ": "BUS", "बस": "BUS", "સ્ટેન્ડ": "STAND", "સ્ટેંડ": "STAND", "स्टैंड": "STAND", "स्टैण्ड": "STAND",
+    "હાઈવે": "HIGHWAY", "હાઇવે": "HIGHWAY", "हाईवे": "HIGHWAY", "हाइवे": "HIGHWAY",
+    "સ્ટ્રીટ": "STREET", "स्ट्रीट": "STREET", "કોલોની": "COLONY", "कॉलोनी": "COLONY", "कालोनी": "COLONY",
+    "એપાર્ટમેન્ટ્સ": "APARTMENTS", "અપાર્ટમેન્ટ": "APARTMENT", "अपार्टमेंट": "APARTMENT",
+    "બ્લોક": "BLOCK", "ब्लॉक": "BLOCK", "ब्लाक": "BLOCK", "સેક્ટર": "SECTOR", "सेक्टर": "SECTOR",
+    "પ્લોટ": "PLOT", "प्लॉट": "PLOT", "प्लाट": "PLOT", "પોસ્ટ": "POST", "पोस्ट": "POST",
+    "ઓફિસ": "OFFICE", "ઑફિસ": "OFFICE", "ऑफिस": "OFFICE", "आफिस": "OFFICE",
+    "સ્કૂલ": "SCHOOL", "સ્કુલ": "SCHOOL", "स्कूल": "SCHOOL",
+    "હોસ્પિટલ": "HOSPITAL", "हॉस्पिटल": "HOSPITAL",
+    "માર્કેટ": "MARKET", "मार्केट": "MARKET", "ક્રોસ": "CROSS", "क्रॉस": "CROSS",
+    "સર્કલ": "CIRCLE", "सर्कल": "CIRCLE", "ટાવર": "TOWER", "टावर": "TOWER",
+    "કોમ્પ્લેક્ષ": "COMPLEX", "કોમ્પ્લેક્સ": "COMPLEX", "कॉम्प्लेक्स": "COMPLEX",
+    "પાર્ક": "PARK", "पार्क": "PARK", "હાઉસ": "HOUSE", "हाउस": "HOUSE",
+    "રેલવે": "RAILWAY", "રેલ્વે": "RAILWAY", "रेलवे": "RAILWAY",
+    "બિલ્ડિંગ": "BUILDING", "બિલ્ડીંગ": "BUILDING", "बिल्डिंग": "BUILDING",
+    "ફ્લોર": "FLOOR", "फ्लोर": "FLOOR", "વિંગ": "WING", "विंग": "WING",
+    "રિંગ": "RING", "રીંગ": "RING", "रिंग": "RING", "ગેટ": "GATE", "गेट": "GATE",
+    "કોલેજ": "COLLEGE", "कॉलेज": "COLLEGE", "હોટલ": "HOTEL", "હોટેલ": "HOTEL", "होटल": "HOTEL",
+    "નિયર": "NEAR", "नियर": "NEAR", "ઓપોઝિટ": "OPPOSITE", "अपोजिट": "OPPOSITE",
+    "બેંક": "BANK", "બેન્ક": "BANK", "बैंक": "BANK", "बैन्क": "BANK",
+    "ઓફ": "OF", "ઑફ": "OF", "ऑफ": "OF", "ऑफ़": "OF", "आफ": "OF",
+    "ઇન્ડિયા": "INDIA", "ઈન્ડિયા": "INDIA", "इंडिया": "INDIA", "इण्डिया": "INDIA",
+    "સ્ટેટ": "STATE", "स्टेट": "STATE", "નેશનલ": "NATIONAL", "नेशनल": "NATIONAL",
+    "સેન્ટ્રલ": "CENTRAL", "सेंट्रल": "CENTRAL", "યુનિયન": "UNION", "यूनियन": "UNION",
+    "કો-ઓપરેટિવ": "CO-OPERATIVE", "કોઓપરેટિવ": "CO-OPERATIVE", "को-ऑपरेटिव": "CO-OPERATIVE",
+    # --- Marathi -----------------------------------------------------------------
+    # Surnames and first names as Marathi speakers write them on an Aadhaar card.
+    # The rules above give KULAKRNI, PAVAR, CHAVHAN, JNANESHVAR: Marathi keeps the
+    # vowel before a conjunct, writes "व" as W in many names and "ज्ञ" as DNY.
+    "कुलकर्णी": "KULKARNI", "नाडकर्णी": "NADKARNI", "चव्हाण": "CHAVAN", "गायकवाड": "GAIKWAD",
+    "ठाकरे": "THAKARE", "फडणवीस": "FADNAVIS", "पवार": "PAWAR", "सावंत": "SAWANT", "वाघ": "WAGH",
+    "वाघमारे": "WAGHMARE", "वानखेडे": "WANKHEDE", "गोखले": "GOKHALE", "रानडे": "RANADE",
+    "गावस्कर": "GAVASKAR", "सोनावणे": "SONAWANE", "सोनवणे": "SONAWANE", "गवळी": "GAWALI",
+    "सूर्यवंशी": "SURYAWANSHI", "तावडे": "TAWDE", "गडकरी": "GADKARI", "आठवले": "ATHAWALE",
+    "लिमये": "LIMAYE", "सहस्रबुद्धे": "SAHASRABUDDHE", "घोरपडे": "GHORPADE", "राव": "RAO",
+    "ज्ञानेश्वर": "DNYANESHWAR", "ज्ञानदेव": "DNYANDEV", "ज्ञानेश": "DNYANESH", "ज्ञानोबा": "DNYANOBA",
+    "प्रज्ञा": "PRADNYA", "विठ्ठल": "VITTHAL", "यशवंत": "YASHWANT", "चंद्रकांत": "CHANDRAKANT",
+    "प्रथमेश": "PRATHAMESH", "कृष्ण": "KRISHNA", "कृष्णा": "KRISHNA", "बाळकृष्ण": "BALKRISHNA",
+    "अश्विनी": "ASHWINI", "स्वाती": "SWATI", "पल्लवी": "PALLAVI", "शकुंतला": "SHAKUNTALA",
+    "भाग्यश्री": "BHAGYASHRI", "राजश्री": "RAJASHRI", "जयश्री": "JAYASHRI", "ऐश्वर्या": "AISHWARYA",
+    "पार्वती": "PARVATI", "द्रौपदी": "DRAUPADI", "छत्रपती": "CHHATRAPATI",
+    # Places in Maharashtra, as on maps and in bank records.
+    "अहमदनगर": "AHMEDNAGAR", "अमरावती": "AMRAVATI", "परभणी": "PARBHANI", "चंद्रपूर": "CHANDRAPUR",
+    "बारामती": "BARAMATI", "बीड": "BEED", "रायगड": "RAIGAD", "वर्धा": "WARDHA", "चिंचवड": "CHINCHWAD",
+    "गाव": "GAON", "वाडी": "WADI", "वाडा": "WADA",
+    # The Pune "peths" are named after the days of the week.
+    "सोमवार": "SOMWAR", "मंगळवार": "MANGALWAR", "बुधवार": "BUDHWAR", "गुरुवार": "GURUWAR",
+    "शुक्रवार": "SHUKRAWAR", "शनिवार": "SHANIWAR", "रविवार": "RAVIWAR",
+    # English words in a Marathi address or bank name, in the Marathi spelling.
+    "बँक": "BANK", "बॅंक": "BANK", "बॅँक": "BANK", "सोसायटी": "SOCIETY", "फ्लॅट": "FLAT", "कॉलनी": "COLONY",
+    "चाळ": "CHAWL", "हायवे": "HIGHWAY", "टॉवर": "TOWER", "स्टँड": "STAND", "स्टॅंड": "STAND",
+    "नॅशनल": "NATIONAL", "युनियन": "UNION", "अँड": "AND", "ॲण्ड": "AND", "ओव्हरसीज": "OVERSEAS",
+    "को-ऑपरेटिव्ह": "CO-OPERATIVE", "अपार्टमेंट्स": "APARTMENTS", "ॲव्हेन्यू": "AVENUE",
+    "ॲक्सिस": "AXIS", "अॅक्सिस": "AXIS",
 }
+# "શાંતિનગર", "रामनगर": the place ending NAGAR keeps both vowels. The general
+# rule would drop the first one (SHANTINGAR), which is not how anyone writes it.
+_NAGAR = ("નગર", "नगर")
+# Marathi endings that people write another way than the letters say: a village
+# name ends in GAON ("जळगाव" JALGAON, "मालेगाव"), a man's name in RAO ("बाजीराव"
+# BAJIRAO, "भालेराव"). Only after two letters or more, so a short Hindi word
+# ("लगाव") keeps its old reading.
+_MARATHI_ENDINGS = (("गाव", "GAON"), ("राव", "RAO"))
 # Punctuation after a word ("અમદાવાદ,") does not hide it from the table.
 _TRAILING_PUNCT = ",.;:!?)"
 
@@ -115,6 +185,14 @@ def _word(word: str) -> str:
     bare = word.rstrip(_TRAILING_PUNCT)
     if bare != word and bare in EXCEPTIONS:
         return EXCEPTIONS[bare] + word[len(bare):]
+    for ending in _NAGAR:
+        if bare.endswith(ending) and len(bare) > len(ending):
+            return _word(bare[: -len(ending)]) + "NAGAR" + word[len(bare):]
+    for ending, latin_ending in _MARATHI_ENDINGS:
+        head = bare[: -len(ending)]
+        # The head must end in a full syllable: after a virama the ending is part of a conjunct.
+        if bare.endswith(ending) and len(head) >= 2 and ord(head[-1]) != DEV_BASE + VIRAMA:
+            return _word(head) + latin_ending + word[len(bare):]
     units: list[_Unit] = []
     latin_tail: list[str] = []  # non-Indic characters inside the word
 

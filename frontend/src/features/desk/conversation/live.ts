@@ -127,12 +127,12 @@ export function liveReducer(s: ConversationState, a: LiveAction): ConversationSt
 
 /* ---------- answer suggestions for live mode ---------- */
 
-type Sample = Record<"gu" | "en" | "hi", string>;
-const YES: Sample = { gu: "હા", en: "Yes", hi: "हाँ" };
-const NO: Sample = { gu: "ના", en: "No", hi: "नहीं" };
-const MAKE_IT: Sample = { gu: "હા, ફોર્મ બનાવો", en: "Yes, make the form", hi: "हाँ, फ़ॉर्म बनाओ" };
+type Sample = Record<"gu" | "en" | "hi" | "mr", string>;
+const YES: Sample = { gu: "હા", en: "Yes", hi: "हाँ", mr: "हो" };
+const NO: Sample = { gu: "ના", en: "No", hi: "नहीं", mr: "नाही" };
+const MAKE_IT: Sample = { gu: "હા, ફોર્મ બનાવો", en: "Yes, make the form", hi: "हाँ, फ़ॉर्म बनाओ", mr: "हो, फॉर्म बनवा" };
 /** One answer, the same in every language (numbers, and free text the PDF prints in Latin capitals). */
-const all = (t: string): Sample => ({ gu: t, en: t, hi: t });
+const all = (t: string): Sample => ({ gu: t, en: t, hi: t, mr: t });
 
 /**
  * Example answers, in forms the engine accepts (tested 30 Nov against both packs).
@@ -140,42 +140,45 @@ const all = (t: string): Sample => ({ gu: t, en: t, hi: t });
  * form ("12 ગાંધી રોડ" → "12 GANDHI ROD") and reads both back to the customer.
  */
 const FIELD_SAMPLES: Record<string, Sample[]> = {
-  full_name: [{ gu: "રમેશભાઈ પટેલ", en: "Ramesh Patel", hi: "रमेश पटेल" }],
-  dob: [{ gu: "17 એપ્રિલ 1991", en: "17 April 1991", hi: "17 अप्रैल 1991" }],
-  gender: [{ gu: "પુરુષ", en: "Male", hi: "पुरुष" }, { gu: "સ્ત્રી", en: "Female", hi: "स्त्री" }],
+  full_name: [{ gu: "રમેશભાઈ પટેલ", en: "Ramesh Patel", hi: "रमेश पटेल", mr: "सुप्रिया देशपांडे" }],
+  dob: [{ gu: "17 એપ્રિલ 1991", en: "17 April 1991", hi: "17 अप्रैल 1991", mr: "17 एप्रिल 1991" }],
+  gender: [{ gu: "પુરુષ", en: "Male", hi: "पुरुष", mr: "पुरुष" }, { gu: "સ્ત્રી", en: "Female", hi: "स्त्री", mr: "स्त्री" }],
   mobile: [all("9876543210")],
   // The NEFT slip asks the amount once; the words are printed from it.
-  amount: [{ gu: "પચીસ હજાર", en: "25000", hi: "पच्चीस हज़ार" }],
+  amount: [{ gu: "પચીસ હજાર", en: "25000", hi: "पच्चीस हज़ार", mr: "पंचवीस हजार" }],
   // Bank of Baroda account opening form
-  applicant_first_name: [{ gu: "રમેશ", en: "Ramesh", hi: "रमेश" }],
-  applicant_last_name: [{ gu: "પટેલ", en: "Patel", hi: "पटेल" }],
-  father_first_name: [{ gu: "મહેશ", en: "Mahesh", hi: "महेश" }],
-  father_last_name: [{ gu: "પટેલ", en: "Patel", hi: "पटेल" }],
-  address_line_1: [{ gu: "12 ગાંધી રોડ", en: "12 Gandhi Road", hi: "12 गांधी रोड" }],
-  city_state: [{ gu: "અમદાવાદ, ગુજરાત", en: "Ahmedabad, Gujarat", hi: "अहमदाबाद, गुजरात" }],
+  applicant_first_name: [{ gu: "રમેશ", en: "Ramesh", hi: "रमेश", mr: "सुप्रिया" }],
+  applicant_last_name: [{ gu: "પટેલ", en: "Patel", hi: "पटेल", mr: "देशपांडे" }],
+  father_first_name: [{ gu: "મહેશ", en: "Mahesh", hi: "महेश", mr: "रमेश" }],
+  father_last_name: [{ gu: "પટેલ", en: "Patel", hi: "पटेल", mr: "देशपांडे" }],
+  address_line_1: [{ gu: "12 ગાંધી રોડ", en: "12 Gandhi Road", hi: "12 गांधी रोड", mr: "12 टिळक रोड" }],
+  city_state: [{ gu: "અમદાવાદ, ગુજરાત", en: "Ahmedabad, Gujarat", hi: "अहमदाबाद, गुजरात", mr: "पुणे, महाराष्ट्र" }],
   // The permanent and communication address: "same as the current one" fills the block.
-  perm_line_1: [{ gu: "એ જ", en: "Same", hi: "वही" }],
-  comm_line_1: [{ gu: "એ જ", en: "Same", hi: "वही" }],
-  address_pincode: [all("388001")],
-  marital_status: [{ gu: "પરિણીત", en: "Married", hi: "विवाहित" }, { gu: "અપરિણીત", en: "Single", hi: "अविवाहित" }],
+  // Marathi: "हो, तोच" is read as a yes, which the engine takes as "the same" today.
+  perm_line_1: [{ gu: "એ જ", en: "Same", hi: "वही", mr: "हो, तोच" }],
+  comm_line_1: [{ gu: "એ જ", en: "Same", hi: "वही", mr: "हो, तोच" }],
+  // A Pune PIN code for Marathi, so it agrees with the sample city above.
+  address_pincode: [{ ...all("388001"), mr: "411030" }],
+  marital_status: [{ gu: "પરિણીત", en: "Married", hi: "विवाहित", mr: "विवाहित" }, { gu: "અપરિણીત", en: "Single", hi: "अविवाहित", mr: "अविवाहित" }],
   // The Bank of Baroda form ticks one column; these answers each pick one (the engine's synonyms).
   occupation: [
-    { gu: "ખેડૂત", en: "Farmer", hi: "किसान" },
-    { gu: "નોકરી", en: "Salaried", hi: "नौकरी" },
-    { gu: "ગૃહિણી", en: "Housewife", hi: "गृहिणी" },
-    { gu: "વિદ્યાર્થી", en: "Student", hi: "विद्यार्थी" },
+    { gu: "ખેડૂત", en: "Farmer", hi: "किसान", mr: "शेतकरी" },
+    { gu: "નોકરી", en: "Salaried", hi: "नौकरी", mr: "नोकरी" },
+    { gu: "ગૃહિણી", en: "Housewife", hi: "गृहिणी", mr: "गृहिणी" },
+    { gu: "વિદ્યાર્થી", en: "Student", hi: "विद्यार्थी", mr: "विद्यार्थी" },
   ],
-  annual_income: [{ gu: "દોઢ લાખ", en: "1,50,000", hi: "डेढ़ लाख" }],
+  annual_income: [{ gu: "દોઢ લાખ", en: "1,50,000", hi: "डेढ़ लाख", mr: "दीड लाख" }],
 };
 
-const short = (lang: LanguageCode | null): "gu" | "en" | "hi" => (lang === "en-IN" ? "en" : lang === "hi-IN" ? "hi" : "gu");
+const short = (lang: LanguageCode | null): "gu" | "en" | "hi" | "mr" =>
+  lang === "en-IN" ? "en" : lang === "hi-IN" ? "hi" : lang === "mr-IN" ? "mr" : "gu";
 
 /** One-tap answers for what the engine is asking now. The customer can always speak or type instead. */
 /** Branch areas, as the engine understands them (Bank of Baroda's minimum balance depends on it). */
 const AREA = {
-  city: { gu: "મોટું શહેર", en: "City or metro", hi: "बड़ा शहर" },
-  town: { gu: "નાનું શહેર", en: "Small town", hi: "छोटा शहर" },
-  village: { gu: "ગામ", en: "Village", hi: "गाँव" },
+  city: { gu: "મોટું શહેર", en: "City or metro", hi: "बड़ा शहर", mr: "मोठे शहर" },
+  town: { gu: "નાનું શહેર", en: "Small town", hi: "छोटा शहर", mr: "छोटे शहर" },
+  village: { gu: "ગામ", en: "Village", hi: "गाँव", mr: "गाव" },
 } as const;
 
 export function liveSuggestions(s: ConversationState): string[] {

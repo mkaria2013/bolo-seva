@@ -1,0 +1,31 @@
+{
+  "name": "KNOWN BUG: an adult is never asked the marital status after a minor's date of birth was corrected",
+  "description": "The guardian account forces marital_status = single, and the engine copies forced values into the session. When the date of birth is corrected to an adult's, the plan returns to the regular account, where marital status is a question. The copied 'single' is still there, so the question is skipped and an adult's form prints 'single' unasked. Correct: the question is asked.",
+  "form_id": "bob_aof_individual",
+  "service_id": "savings_regular",
+  "language": "gu-IN",
+  "confirm_mode": "all_explicit",
+  "today": "2026-12-02",
+  "answers": {
+    "applicant_first_name": "કિરણ",
+    "applicant_last_name": "પટેલ",
+    "father_first_name": "મહેશ",
+    "father_last_name": "પટેલ",
+    "mother_first_name": "સીતા",
+    "mother_last_name": "પટેલ",
+    "gender": "સ્ત્રી"
+  },
+  "rules": {"area": "ગામ"},
+  "turns": [
+    {"answer_until": "FILLING", "field": "dob"},
+    {"say": "17/04/2012", "needs_confirm": true},
+    {"say": "હા", "service_id": "savings_minor_guardian"},
+    {"say": "જન્મ તારીખ ખોટી છે", "current_field": "dob"},
+    {"say": "17/04/1991", "needs_confirm": true},
+    {"say": "હા", "service_id": "savings_regular", "current_field": "gender"},
+    {"say": "સ્ત્રી", "needs_confirm": true},
+    {"say": "હા", "current_field": "marital_status", "values": {"marital_status": null},
+     "note": "Fixed: a value the minor plan set by itself is taken back when the plan returns to the adult account."}
+  ],
+  "expect": {"state": "FILLING", "confirmed": false}
+}

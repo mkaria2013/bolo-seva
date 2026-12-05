@@ -137,14 +137,18 @@ def build_status(settings: Settings, registry: PackRegistry, router=None) -> Sta
         _notify(
             CapabilityName.WHATSAPP,
             wa,
-            wa == "meta"
-            and bool(settings.meta_wa_token)
-            and bool(settings.meta_wa_phone_number_id),
+            (wa == "meta" and bool(settings.meta_wa_token) and bool(settings.meta_wa_phone_number_id))
+            or (
+                wa == "evolution"
+                and bool(settings.evolution_api_url)
+                and bool(settings.evolution_api_key)
+                and bool(settings.evolution_instance)
+            ),
         )
     )
     em = settings.email_provider
     caps.append(
-        _notify(CapabilityName.EMAIL, em, em == "smtp" and bool(settings.smtp_host))
+        _notify(CapabilityName.EMAIL, em, em == "smtp" and bool(settings.smtp_host) and bool(settings.email_from))
     )
 
     return StatusResponse(

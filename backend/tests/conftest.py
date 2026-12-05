@@ -14,6 +14,9 @@ sys.path.insert(0, str(BACKEND_DIR))
 os.environ.setdefault("SESSION_DB_PATH", ":memory:")
 # Tests never call the network: no borrowing speech from the hosted server.
 os.environ["HOSTED_SPEECH_URL"] = "off"
+# Most tests script a yes after every box. The lighter confirmation of low-risk
+# boxes has its own tests (test_confirm_tiers.py), which switch it on.
+os.environ["CONFIRM_MODE"] = "all_explicit"
 
 from app.config import Settings  # noqa: E402
 from app.forms.pack import PACKS_DIR  # noqa: E402

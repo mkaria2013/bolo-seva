@@ -29,9 +29,17 @@ regex = '''EAA[a-zA-Z0-9]{60,}'''
 tags = ["key", "whatsapp"]
 
 [[rules]]
-id = "twilio-credentials"
-description = "Twilio account SID or auth token"
-regex = '''(?i)(AC[a-f0-9]{32}|twilio[_-]?auth[_-]?token["'\s:=]+[a-f0-9]{32})'''
+id = "twilio-account-sid"
+description = "Twilio account SID"
+# Case-sensitive on purpose: a real SID starts with an uppercase "AC", while a
+# SHA-256 is lowercase hex. Matching either would flag our own pack hashes.
+regex = '''\bAC[a-f0-9]{32}\b'''
+tags = ["key", "twilio"]
+
+[[rules]]
+id = "twilio-auth-token"
+description = "Twilio auth token"
+regex = '''(?i)twilio[_-]?auth[_-]?token["'\s:=]+[a-f0-9]{32}'''
 tags = ["key", "twilio"]
 
 # Aadhaar-shaped numbers must never be committed either. Our own fixtures use
@@ -56,10 +64,26 @@ paths = [
   '''\.gitleaks\.toml$''',
   '''PLAN\.md$''',
   '''docs/''',
-  '''backend/tests/fixtures/''',
+  '''backend/tests/''',
+  # Synthetic prompts for the accuracy benchmark: invented numbers of the right shape.
+  '''backend/benchmark/''',
+  # Sample documents for the OCR fixture provider: invented people.
+  '''backend/app/ocr/fixtures/''',
+  # The demo copy of the form packs, served to the browser.
+  '''frontend/public/demo/''',
+  # Docstring examples of the masking and parsing code.
+  '''backend/app/agent/confirm\.py$''',
+  '''backend/app/agent/extract\.py$''',
+  '''backend/app/language/mobile\.py$''',
 ]
 regexes = [
   '''sk-your-key-here''',
+  # A caller-ID example in app/telephony/base.py. Twelve digits, so the
+  # Aadhaar rule sees it; it is a phone number in a comment.
+  '''\+?91[\s-]?98765[\s-]?43210''',
+  # The fake PAN in the app/language/codes.py docstring, and the one in
+  # app/agent/extract.py. Documentation, not anybody's number.
+  '''ABCPD1234E''',
   '''ABCDE1234F''',          # documented fake PAN used in examples
   '''1234[\s\-]?5678[\s\-]?9012''',  # documented fake Aadhaar (fails Verhoeff)
 ]

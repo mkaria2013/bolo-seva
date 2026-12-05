@@ -8,7 +8,7 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Body, HTTPException, Request
+from fastapi import APIRouter, Body, HTTPException, Request, Response
 
 from app.agent.orchestrator import ConversationEngine, SessionNotFound
 from app.forms.models import (
@@ -56,10 +56,22 @@ def get_session(request: Request, session_id: str) -> SessionView:
         raise _not_found(session_id) from exc
 
 
+@router.delete("/{session_id}", status_code=204)
+def delete_session(request: Request, session_id: str) -> Response:
+    """Delete a session and every answer in it, now.
+
+    The summary sheet tells the customer their data goes when the helper
+    starts the next customer; this is what the desk calls then. Deleting twice,
+    or deleting an id that never existed, is not an error: the data is gone.
+    """
+    _engine(request).delete(session_id)
+    return Response(status_code=204)
+
+
 @router.post("/{session_id}/turn", response_model=TurnResponse, responses=NOT_FOUND)
 def turn(request: Request, session_id: str, body: TurnRequest) -> TurnResponse:
     try:
-        return _engine(request).run_turn(session_id, body.text, body.language_hint, body.source)
+        return _engine(request).run_turn(session_id, body.text, body.language_hint, body.source, body.turn_id)
     except SessionNotFound as exc:
         raise _not_found(session_id) from exc
 

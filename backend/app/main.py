@@ -25,10 +25,24 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app import APP_NAME, __version__
 from app.agent import orchestrator
-from app.api import documents, forms, pdf, products, sessions, speech, status
+from app.api import (
+    delivery,
+    documents,
+    forms,
+    pdf,
+    products,
+    sessions,
+    speech,
+    stats,
+    status,
+    upload_form,
+    verify,
+    whatsapp_webhook,
+)
 from app.config import Settings
 from app.db import seal
 from app.db.store import DEFAULT_DB_PATH, SessionStore
+from app.forms.ephemeral import EphemeralPacks
 from app.forms.models import ApiError, ErrorResponse
 from app.forms.pack import PACKS_DIR, load_all
 from app.ws import voice
@@ -94,6 +108,8 @@ def create_app(
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         registry = load_all(packs_dir or PACKS_DIR)
+        # Uploaded forms ("fill any form"): in memory, found through registry.get.
+        registry.ephemeral = EphemeralPacks()
         app.state.packs = registry
         store = SessionStore(db_path)
         store.purge_idle()  # sessions left from an earlier run: a customer's details, not kept
@@ -111,9 +127,31 @@ def create_app(
             from app.agent.assist import make_assist
 
             assist = make_assist(app.state.providers)
-        engine = orchestrator.ConversationEngine(store, registry, assist=assist)
+        # CONFIRM_MODE=all_explicit brings back a spoken yes for every single box.
+        confirm_mode = os.environ.get("CONFIRM_MODE", "tiered").strip().lower() or "tiered"
+        # With no speech key of its own, this copy borrows the hosted speech server:
+        # the customer's voice then leaves this machine, and the consent must say so.
+        from app.providers.hosted import hosted_url
+
+        borrows_speech = bool(hosted_url(os.environ)) and settings.sarvam_api_key is None and settings.openai_api_key is None
+        engine = orchestrator.ConversationEngine(
+            store, registry, assist=assist, confirm_mode=confirm_mode, hosted_speech=borrows_speech
+        )
+        # The same notifier serves the send button and the delivery question in the conversation.
+        engine.notifier = delivery.notifier(app)
+        try:
+            engine.signing_key = verify.signing_key(app)
+        except Exception as exc:  # a broken key setting: forms still go out, without the verify page
+            log.warning("Verify key unavailable: %s", type(exc).__name__)
         orchestrator.configure(engine)
         app.state.engine = engine
+        # /ws/voice listens and speaks through the same provider chains as /api/speech.
+        # With no router, or no key, the socket tells the client to use the browser.
+        if app.state.providers is not None:
+            from app.ws.transcriber import RouterSynthesizer, RouterTranscriber
+
+            voice.set_transcriber(RouterTranscriber(app.state.providers))
+            voice.set_synthesizer(RouterSynthesizer(app.state.providers))
         try:
             from app.products import facts as product_facts
 
@@ -147,6 +185,17 @@ def create_app(
     if seal_key is not None:
         _install_sealed_sessions(app, seal_key)
     app.include_router(status.router, prefix="/api")
+    app.include_router(verify.router, prefix="/api")
+    app.include_router(stats.router, prefix="/api")
+    app.include_router(delivery.router, prefix="/api")
+    app.include_router(whatsapp_webhook.router, prefix="/api")
+    # Before the forms router: "/forms/upload" must not be read as a form id.
+    app.include_router(upload_form.router, prefix="/api")
+    # Form Studio (plan N5) saves a reviewed upload as a pack in this directory, then reloads the packs.
+    from app.api import form_studio
+
+    app.state.packs_dir = packs_dir or PACKS_DIR
+    app.include_router(form_studio.router, prefix="/api")
     app.include_router(forms.router, prefix="/api")
     app.include_router(sessions.router, prefix="/api")
     app.include_router(pdf.router, prefix="/api")
@@ -155,6 +204,10 @@ def create_app(
     app.include_router(speech.router, prefix="/api")
     # nginx proxies /ws straight to here, so this router takes no prefix.
     app.include_router(voice.router)
+    # The phone channel: its doors (/api/telephony/...) and its socket (/ws/phone/...) in one router.
+    from app.api import telephony
+
+    app.include_router(telephony.router)
     return app
 
 
@@ -177,7 +230,7 @@ def _install_sealed_sessions(app: FastAPI, key: bytes) -> None:
                 here = engine.store.get(carried.session_id)
                 # Restore when this copy has never seen the session, or has an older turn of it.
                 if here is None or (here.turns, here.updated_at) < (carried.turns, carried.updated_at):
-                    engine.store.save(carried)
+                    engine.store.save(carried, force=True)  # the browser's copy is the session
         saved: list = []
         reset = seal.saved_in_request.set(saved)
         try:

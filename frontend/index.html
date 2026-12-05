@@ -6,6 +6,9 @@
     <meta name="description" content="Bolo Seva: a Gujarati-first voice agent that fills official bank forms by conversation." />
     <meta name="theme-color" content="#F5F0E6" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <title>Bolo Seva</title>
     <script>
       // Set the theme before the first paint (no flash). Light is the default, even when the device is set to dark.
@@ -16,6 +19,11 @@
         var q = new URLSearchParams(location.search).get("theme");
         if (q === "dark" || q === "light") t = q;
         document.documentElement.dataset.theme = t === "dark" ? "dark" : "light";
+        // Accessibility mode (larger text, stronger contrast): the saved choice, or ?a11y=1 / ?a11y=0 in the link.
+        var a = null;
+        try { a = localStorage.getItem("bolo-seva.a11y"); } catch (e) {}
+        var qa = new URLSearchParams(location.search).get("a11y");
+        if (qa === "1" || (qa !== "0" && a === "1")) document.documentElement.classList.add("a11y");
       })();
     </script>
   </head>

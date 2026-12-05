@@ -1,6 +1,6 @@
-"""Yes or no, in Gujarati, Hindi and English.
+"""Yes or no, in Gujarati, Hindi, Marathi and English.
 
-"હા", "हाँ", "yes" -> YES. "ના", "नहीं", "no" -> NO. Both, or neither -> UNCLEAR.
+"હા", "हाँ", "हो", "yes" -> YES. "ના", "नहीं", "नाही", "no" -> NO. Both, or neither -> UNCLEAR.
 "ઠીક નથી" and "ठीक नहीं" contain a yes word and a no word, so they are UNCLEAR:
 the agent asks again rather than guess.
 """
@@ -23,11 +23,15 @@ _YES = [
     "हां", "हा", "जी", "जी हां", "सही", "ठीक", "ठीक है", "बिल्कुल", "बराबर",
     "yes", "yeah", "yep", "ok", "okay", "correct", "right", "sure", "haan", "han", "ha", "ji",
     "ઓકે", "ઓક", "સારું", "સારુ", "બિલકુલ", "ओके", "बिलकुल", "सही है", "ya", "yup", "sahi",
+    # Marathi. "हो" is not here: it is also a Hindi verb form, see ``_leading_ho``.
+    "होय", "बरोबर", "बरोबर आहे", "ठीक आहे", "चालेल", "नक्की",
 ]
 _NO = [
     "ના", "નહીં", "નહિ", "નથી", "ખોટું", "ખોટુ", "ખોટો", "ખોટી",
     "नहीं", "नही", "ना", "गलत", "मत",
     "no", "nope", "wrong", "incorrect", "nahi", "nahin", "na",
+    # Marathi
+    "नाही", "नको", "चूक", "चुक", "चुकीचे", "चुकीचं", "चुकीचा", "चुकीची", "चुकले", "चुकलं",
 ]
 YES_PHRASES = [tokens(w) for w in _YES]
 NO_PHRASES = [tokens(w) for w in _NO]
@@ -35,14 +39,33 @@ NO_PHRASES = [tokens(w) for w in _NO]
 
 # "not correct", "don't know": a negation turns a yes word into no, and a no word unclear.
 _NEGATORS = {"not", "dont", "don't", "never", "isnt", "isn't"}
-# "ખોટું નથી" (not wrong), "गलत नहीं": a double negative. Ask again; never guess.
-_TRAILING_NOT = {"નથી", "નહીં", "नहीं", "नही"}
-_KNOW = {"ખબર", "पता", "know", "sure", "malum", "khabar"}
+# "ખોટું નથી" (not wrong), "गलत नहीं", "चूक नाही": a double negative. Ask again; never guess.
+_TRAILING_NOT = {"નથી", "નહીં", "नहीं", "नही", "नाही"}
+_KNOW = {"ખબર", "पता", "know", "sure", "malum", "khabar", "माहीत", "माहित", "ठाऊक"}
+
+# The Marathi yes. In Hindi "हो" is a verb form ("ठीक हो गया", "गलत हो तो"), so
+# it is a yes only as the first word of the answer ("हो", "हो, बरोबर आहे"), and
+# never in front of a Hindi verb ("हो गया", "हो सकता है").
+_HO = "हो"
+_HO_GOES_ON = {
+    tokens(w)[0]
+    for w in [
+        "गया", "गई", "गयी", "गए", "गये", "सकता", "सकती", "सकते", "रहा", "रही", "रहे", "जाएगा", "जाएगी",
+        "जाए", "जाता", "जाती", "चुका", "चुकी", "तो", "पाया", "पाएगा", "कर", "करके",
+    ]
+}
+
+
+def _leading_ho(toks: list[str]) -> bool:
+    """True when the answer opens with the Marathi "हो" (yes), not a Hindi verb."""
+    if not toks or toks[0] != _HO:
+        return False
+    return len(toks) == 1 or toks[1] not in _HO_GOES_ON
 
 
 def read_yes_no(text: str) -> YesNo:
     toks = tokens(text)
-    yes = any(phrase_in(p, toks) for p in YES_PHRASES)
+    yes = any(phrase_in(p, toks) for p in YES_PHRASES) or _leading_ho(toks)
     no = any(phrase_in(p, toks) for p in NO_PHRASES)
     negated = any(tok in _NEGATORS for tok in toks)
     if (negated or any(tok in _TRAILING_NOT for tok in toks)) and _KNOW & set(toks):
@@ -61,4 +84,4 @@ def read_yes_no(text: str) -> YesNo:
 
 def is_yes_or_no_word(token: str) -> bool:
     t = fold(token)
-    return [t] in YES_PHRASES or [t] in NO_PHRASES
+    return [t] in YES_PHRASES or [t] in NO_PHRASES or t == _HO

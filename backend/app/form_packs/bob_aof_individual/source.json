@@ -6,13 +6,15 @@
     "name": {
       "en": "Bank of Baroda",
       "gu": "બેંક ઓફ બરોડા",
-      "hi": "बैंक ऑफ़ बड़ौदा"
+      "hi": "बैंक ऑफ़ बड़ौदा",
+      "mr": "बँक ऑफ बडोदा"
     }
   },
   "title": {
     "en": "Account Opening Form for Individuals",
     "gu": "વ્યક્તિગત ખાતું ખોલવાનું ફોર્મ",
-    "hi": "व्यक्तिगत खाता खोलने का फॉर्म"
+    "hi": "व्यक्तिगत खाता खोलने का फॉर्म",
+    "mr": "वैयक्तिक खाते उघडण्याचा फॉर्म"
   },
   "official_page": "https://bankofbaroda.bank.in/download-forms",
   "pdf_url": "https://ifsc.bankofbaroda.in/-/media/project/bob/countrywebsites/IFSC/Uploader/AOF-Individual-Final.pdf",

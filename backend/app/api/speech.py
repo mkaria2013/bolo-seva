@@ -12,7 +12,9 @@ Privacy: the audio and the text are never logged and never stored.
 
 from __future__ import annotations
 
-from fastapi import APIRouter, File, Form, HTTPException, Request, Response, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Response, UploadFile
+
+from app.api.limits import limit
 from pydantic import BaseModel, Field
 
 from app.forms.models import ErrorResponse, Language
@@ -49,7 +51,14 @@ def _router(request: Request):
     return getattr(request.app.state, "providers", None)
 
 
-@router.post("/stt", response_model=SttResult, responses=RESPONSES, summary="Speech to text")
+@router.post(
+    "/stt",
+    response_model=SttResult,
+    responses=RESPONSES,
+    summary="Speech to text",
+    # One answer is one call. 40 a minute is far above a real conversation.
+    dependencies=[Depends(limit("stt", 40))],
+)
 async def speech_to_text(
     request: Request,
     file: UploadFile = File(..., description="The recording, 16 kHz mono WAV."),
@@ -75,6 +84,7 @@ async def speech_to_text(
     "/tts",
     responses={200: {"content": {"audio/wav": {}, "application/json": {}}}, **RESPONSES},
     summary="Text to speech",
+    dependencies=[Depends(limit("tts", 40))],
 )
 async def text_to_speech(request: Request, body: TtsRequest) -> Response:
     providers = _router(request)

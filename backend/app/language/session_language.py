@@ -16,17 +16,27 @@ which is not in the repository. Review this with the team.
    - 2 words or fewer, digits, "ok", "haan", "ji"
 5. The switch applies to the reply of the same turn: the user speaks Hindi,
    the agent answers in Hindi.
+6. Hindi and Marathi are written in the same script, so rule 2 cannot tell
+   them apart. ``detect`` reads marker words ("आहे", "नाही", "माझे" against
+   "है", "नहीं", "मेरा"). From Gujarati or English, Devanagari text goes to
+   the one with more marker words (Hindi when there is none, as before).
+   Between Hindi and Marathi a switch needs two marker words of the other
+   language and none of the current one. Devanagari text with no marker word
+   (a place, an amount) never moves a Marathi session to Hindi.
 """
 
 from __future__ import annotations
 
 from app.forms.models import FieldType, Language
-from app.language.detect import detect
+from app.language.detect import detect, marker_counts
 from app.language.normalize import fold, tokens
 
 MIN_WORDS = 3
 MIN_WORDS_EN = 4
 MIN_CONFIDENCE = 0.8
+# Hindi <-> Marathi: how many words of the other language a sentence needs.
+MIN_MARKERS = 2
+_SAME_SCRIPT = {Language.HI, Language.MR}
 
 _ACKS = {fold(w) for w in ("ok", "okay", "haan", "han", "ha", "ji", "yes", "no", "hmm", "theek")}
 _EN_COMMON = {
@@ -68,4 +78,13 @@ def decide_language(
             return current
     elif len(toks) < MIN_WORDS:
         return current
+    if {current, det.language} == _SAME_SCRIPT:
+        # Hindi and Marathi share the script and many words ("बैंक", "खाता",
+        # "नंबर", every number in digits), so the letters prove nothing. Move
+        # only on two words that the other language alone has, and on none of
+        # the current one: one borrowed word must not flip the conversation.
+        marathi, hindi = marker_counts(text)
+        theirs, ours = (marathi, hindi) if det.language is Language.MR else (hindi, marathi)
+        if theirs < MIN_MARKERS or ours > 0:
+            return current
     return det.language

@@ -1,0 +1,40 @@
+{
+  "name": "Specimen form: what a speech recogniser really returns",
+  "description": "Every answer arrives the way speech-to-text delivers it: a filler sentence around the value, Gujarati numerals, digits spaced one by one, a two-digit year, English words inside a Gujarati sentence. The form must come out exactly as if the values had been typed.",
+  "form_id": "mock_demo_form",
+  "service_id": null,
+  "language": "gu-IN",
+  "confirm_mode": "all_explicit",
+  "today": "2026-12-02",
+  "turns": [
+    {"say": "હા જી", "source": "voice", "state": "FILLING", "current_field": "full_name"},
+    {"say": "મારું નામ રમેશ પટેલ છે", "source": "voice", "needs_confirm": true, "agent_contains": ["RAMESH PATEL (રમેશ પટેલ)"],
+     "note": "filler: 'my name is ... ' is not part of the name"},
+    {"say": "હા બરાબર", "source": "voice", "current_field": "dob", "values": {"full_name": "RAMESH PATEL"}},
+    {"say": "૧૭ ૪ ૯૧", "source": "voice", "needs_confirm": true, "agent_contains": ["૧૭ એપ્રિલ ૧૯૯૧"],
+     "note": "Gujarati numerals, no separators, a two-digit year: read back in full so the century is heard"},
+    {"say": "હા", "source": "voice", "current_field": "gender", "values": {"dob": "1991-04-17"}},
+    {"say": "male છું", "source": "voice", "needs_confirm": true, "agent_contains": ["પુરુષ"], "language": "gu-IN",
+     "note": "code-mixing: an English word in a Gujarati sentence does not change the language"},
+    {"say": "yes", "source": "voice", "current_field": "mobile", "language": "gu-IN", "values": {"gender": "M"}},
+    {"say": "મારો નંબર છે ૯૮૭૬૫ ૪૩૨૧૦", "source": "voice", "needs_confirm": true, "agent_contains": ["૯ ૮ ૭ ૬ ૫ ૪ ૩ ૨ ૧ ૦"],
+     "note": "filler and Gujarati numerals in two groups"},
+    {"say": "ના", "source": "voice", "current_field": "mobile", "needs_confirm": false, "values": {"mobile": null}},
+    {"say": "9 8 7 6 5 4 3 2 1 1", "source": "voice", "needs_confirm": true, "agent_contains": ["૯ ૮ ૭ ૬ ૫ ૪ ૩ ૨ ૧ ૧"],
+     "note": "digits spaced one by one"},
+    {"say": "ના, nine eight seven six five ચાર ત્રણ બે એક ઝીરો", "source": "voice", "needs_confirm": true,
+     "agent_contains": ["૯ ૮ ૭ ૬ ૫ ૪ ૩ ૨ ૧ ૦"], "values": {"mobile": null},
+     "note": "the 'no' carries the right number, as English and Gujarati number words mixed"},
+    {"say": "હા", "source": "voice", "state": "SECTION_READ_BACK", "values": {"mobile": "9876543210"}},
+    {"say": "હા", "source": "voice", "state": "FINAL_CONFIRM"},
+    {"say": "હા, ફોર્મ બનાવો", "source": "voice", "state": "RENDER_PDF"}
+  ],
+  "expect": {
+    "state": "RENDER_PDF",
+    "confirmed": true,
+    "turns": 14,
+    "language": "gu-IN",
+    "values": {"full_name": "RAMESH PATEL", "dob": "1991-04-17", "gender": "M", "mobile": "9876543210"},
+    "pdf": true
+  }
+}

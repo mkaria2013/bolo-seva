@@ -6,6 +6,7 @@ import json
 import time
 
 from app.providers.router import (
+    LANGUAGES_WITH_MARATHI,
     ProviderError,
     encode_multipart,
     env_float,
@@ -26,6 +27,10 @@ DEFAULT_MIME = "audio/wav"
 class SarvamStt(SttProvider):
     name = "sarvam"
     key_env = "SARVAM_API_KEY"
+    # Marathi: Sarvam's speech-to-text reference lists "mr-IN" among the language codes
+    # (docs.sarvam.ai, read on 2 Dec 2026). Not yet checked with a live call, unlike the
+    # Gujarati path above. SARVAM_STT_LANGUAGES overrides this list.
+    default_languages = LANGUAGES_WITH_MARATHI
 
     def transcribe(
         self, audio_bytes: bytes, language_hint: str

@@ -79,7 +79,7 @@ export function useDeskConversation() {
     }
   }, []);
 
-  const startLive = useCallback(async (forceDemo = false, language?: LanguageCode, preset?: { form_id: string; service_id: string } | null): Promise<void> => {
+  const startLive = useCallback(async (forceDemo = false, language?: LanguageCode, preset?: { form_id: string; service_id?: string } | null): Promise<void> => {
     inflight.current?.abort();
     session.current = null;
     if (!forceDemo) {
@@ -137,6 +137,18 @@ export function useDeskConversation() {
     }
   }, [live.language, syncSession]);
 
+  /**
+   * A turn that already ran on the voice socket (/ws/voice, only with `?voice=ws`):
+   * show what was heard and apply the engine's reply, exactly as `send` does after its REST call.
+   */
+  const applyVoiceTurn = useCallback(async (heard: string, res: import("@/lib/contracts").TurnResponse) => {
+    const id = session.current;
+    if (!id) return;
+    if (heard.trim()) dispatchLive({ type: "liveUser", text: heard.trim(), source: "voice" });
+    dispatchLive({ type: "liveReply", res });
+    await syncSession(id);
+  }, [syncSession]);
+
   /** Shared actions (explain switch, explanation cards) go to whichever engine is running. */
   const act = useCallback((a: Action) => (mode === "live" ? dispatchLive(a) : demo.act(a)), [mode, demo]);
 
@@ -162,6 +174,7 @@ export function useDeskConversation() {
     busy: mode === "live" ? liveBusy : demo.busy,
     act,
     send,
+    applyVoiceTurn,
     start: startLive,
     setLanguage,
   };

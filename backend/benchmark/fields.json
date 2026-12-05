@@ -1,0 +1,15 @@
+{
+  "note": "Field definitions for types that no bundled form pack has. The Aadhaar number is never printed on the bundled forms, so no pack has an aadhaar box; the engine still reads one (document step, uploaded forms), so the benchmark measures it against this definition. Prompts name it with pack_id \"benchmark\".",
+  "fields": [
+    {
+      "id": "aadhaar",
+      "page": 1,
+      "type": "aadhaar",
+      "label": {"en": "Aadhaar number", "gu": "આધાર નંબર", "hi": "आधार संख्या"},
+      "placement": {"type": "line", "x": 100, "y": 100, "width": 200},
+      "render": {},
+      "max_chars": 12,
+      "verified": false
+    }
+  ]
+}

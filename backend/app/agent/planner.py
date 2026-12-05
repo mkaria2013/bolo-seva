@@ -31,7 +31,7 @@ from collections.abc import Iterable, Mapping
 from pydantic import BaseModel, Field
 
 from app.agent.conditions import ConditionError, evaluate
-from app.forms.models import FieldValue
+from app.forms.models import TODAY_TOKEN, FieldValue
 from app.forms.pack import FormPack
 
 log = logging.getLogger(__name__)
@@ -49,6 +49,10 @@ class Plan(BaseModel):
     fired_rules: list[str] = Field(default_factory=list)
     # Boxes the customer may still add (in the service's order); chosen ones are in required.
     optional: list[str] = Field(default_factory=list)
+    # True when a rule says this form cannot be made for this person (a scheme's
+    # age limit). No form is printed; the customer may correct the answer that
+    # fired the rule, or choose another form.
+    refused: bool = False
 
     def next_empty(self, values: Mapping[str, FieldValue]) -> str | None:
         return next((f for f in self.required if values.get(f) in (None, "")), None)
@@ -113,6 +117,7 @@ def _plan_once(
             wanted.add(field_id)
 
     blocked: set[str] = set()
+    refused = False
     says: list[str] = []
     fired: list[str] = []
     switch_to: str | None = None
@@ -131,6 +136,8 @@ def _plan_once(
             elif verb == "block":
                 for ref in _block_list(arg):
                     blocked.update(pack.expand(ref))
+            elif verb == "refuse":
+                refused = True
             elif verb == "say":
                 says.append(arg)
             elif verb == "switch_service":
@@ -141,12 +148,23 @@ def _plan_once(
     wanted |= rule_wanted
     wanted |= set(extra) & set(service.optional)  # the customer chose these: asked like the rest
     wanted -= blocked
-    forced = dict(service.force)
+    # "@today": the date the form is filled. Nobody should be asked what day it is.
+    forced = {k: (today.isoformat() if v == TODAY_TOKEN else v) for k, v in service.force.items()}
     wanted -= set(forced)
     wanted &= set(fillable)
 
     required = sorted(wanted, key=lambda f: order[f])
-    optional_left = [f for f in service.optional if f not in wanted and f in fillable and f not in forced]
+    # A box offered from another one (city and state from the PIN code) is asked
+    # right after its source, wherever the form prints it.
+    for fld in pack.fieldmap.fields:
+        source = fld.derive_from
+        if source and fld.id in required and source in required and required.index(source) > required.index(fld.id):
+            required.remove(fld.id)
+            required.insert(required.index(source) + 1, fld.id)
+    # A blocked box is not offered as an extra either: "anything else to add?" must not list it.
+    optional_left = [
+        f for f in service.optional if f not in wanted and f in fillable and f not in forced and f not in blocked
+    ]
     # Skipped: boxes that do not apply. Optional boxes are not skipped: the customer may add them.
     skipped = [f for f in fillable if f not in wanted and f not in forced and f not in optional_left]
     result = Plan(
@@ -158,5 +176,6 @@ def _plan_once(
         says=says,
         fired_rules=fired,
         optional=optional_left,
+        refused=refused,
     )
     return result, switch_to

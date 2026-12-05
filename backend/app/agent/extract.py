@@ -16,23 +16,17 @@ from dataclasses import dataclass
 
 from app.agent.yesno import YesNo, read_yes_no, is_yes_or_no_word
 from app.forms.models import FieldDef, FieldType, FieldValue
-from app.language.dates import parse_date
+from app.language.address import normalize_address
+from app.language.banks import match_bank
+from app.language.codes import IFSC_FILLERS, PAN_FILLERS, read_code
+from app.language.dates import DATE_TRAILERS, DateReading, is_number_token, parse_date_detail
 from app.language.digits import to_ascii_digits
 from app.language.enum_match import match_enum, synonyms_for
 from app.language.mobile import collect_digits, parse_mobile
 from app.language.normalize import fold, tokens
-from app.language.numbers import parse_amount
+from app.language.numbers import is_multiplier, parse_amount
 from app.language.spelling import LETTERS
 from app.language.translit import plain_latin, to_latin_caps
-
-def _spoken_code(text: str) -> str:
-    """A code said aloud: "કે 1234567", "એ બી સી પી પી 1234 એફ" -> K1234567, ABCPP1234F.
-    Letter names (Gujarati, Hindi, English) become letters; digits stay; the rest goes."""
-    out = []
-    for word in to_ascii_digits(text).split():
-        letter = LETTERS.get(fold(word))
-        out.append(letter if letter else word)
-    return re.sub(r"[^0-9A-Za-z]", "", "".join(out)).upper()
 
 
 _EMAIL = re.compile(r"^[a-z0-9._%+\-]+@[a-z0-9.\-]+\.[a-z]{2,}$")
@@ -65,34 +59,67 @@ def _bad(error: str) -> Extraction:
 
 # "મારું નામ રમેશ પટેલ છે" -> "રમેશ પટેલ". Longest phrases first.
 _NAME_PREFIXES = sorted(
-    (fold(p) for p in [
-        "મારું નામ", "મારુ નામ", "એમનું નામ", "તેનું નામ", "નામ",
-        "मेरा नाम", "उनका नाम", "इसका नाम", "नाम",
-        "my name is", "the name is", "name is", "it is", "i am",
+    (fold(p).split() for p in [
+        "મારું નામ", "મારુ નામ", "મારૂં નામ", "એમનું નામ", "તેનું નામ", "નામ", "હું",
+        "मेरा नाम", "उनका नाम", "इसका नाम", "नाम", "मैं",
+        # Marathi: "माझे नाव सुप्रिया देशपांडे आहे", "मी सुप्रिया देशपांडे".
+        "माझे नाव", "माझं नाव", "माझ नाव", "त्यांचे नाव", "त्यांचं नाव", "त्याचे नाव", "तिचे नाव", "नाव", "मी",
+        "my name is", "the name is", "name is", "it is", "i am", "this is", "myself",
+        # Typed in Latin letters, as on WhatsApp.
+        "maru naam", "maru nam", "maaru naam", "maru name", "mera naam", "mera nam", "mera name", "naam",
     ]),
     key=len,
     reverse=True,
 )
-_NAME_SUFFIXES = sorted((fold(s) for s in ["છે", "છું", "है", "हूँ", "हूं"]), key=len, reverse=True)
+_NAME_SUFFIXES = {fold(s) for s in ["છે", "છું", "है", "हूँ", "हूं", "आहे"]}
+# Latin sentence endings. Only after a prefix was cut: alone, "Hai" may be a name.
+_LATIN_NAME_SUFFIXES = {"hai", "he", "che", "chhe", "chhu", "chu", "hoon", "hun", "hu"}
+# "main Ramesh Patel hoon", "hu Ramesh Patel chhu": "I am ..." typed in Latin letters.
+# The first word goes only together with the last one.
+_LATIN_I_AM = (({"main", "mai", "mein"}, {"hoon", "hun", "hu", "hoo"}), ({"hu", "hun"}, {"chhu", "chu", "chhun"}))
+# A polite or agreeing word before the name: "જી, મારું નામ ...", "हाँ जी रमेश".
+_NAME_LEAD_INS = {
+    fold(w) for w in ["જી", "હા", "હાં", "जी", "हाँ", "हां", "ji", "haan", "yes", "sir", "સાહેબ", "साहब", "हो", "होय"]
+}
+_NAME_PUNCT = " .,!?।"
 
 
 def clean_name_text(text: str) -> str:
-    s = re.sub(r"\s+", " ", fold(text)).strip(" .,!?।")
-    for p in _NAME_PREFIXES:
-        if s.startswith(p + " "):
-            s = s[len(p) + 1 :]
+    """The name without the sentence around it: "જી, મારું નામ રમેશ પટેલ છે" -> "રમેશ પટેલ"."""
+    words = re.sub(r"\s+", " ", fold(text)).strip(_NAME_PUNCT).split(" ")
+    keys = [w.strip(_NAME_PUNCT) for w in words]
+
+    def cut(head: int, tail: int = 0) -> None:
+        nonlocal words, keys
+        words, keys = words[head : len(words) - tail], keys[head : len(keys) - tail]
+
+    while len(keys) > 1 and keys[0] in _NAME_LEAD_INS and not all(k in _NAME_LEAD_INS for k in keys):
+        # "જી. કે. પટેલ", "જી કે પટેલ": the initials G. K., not a polite word.
+        if keys[0] in LETTERS and (words[0].endswith(".") or keys[1] in LETTERS):
             break
-    for suf in _NAME_SUFFIXES:
-        if s.endswith(" " + suf):
-            s = s[: -len(suf) - 1]
+        if keys[1] in _NOT_NAME_WORDS:  # "Yes Bank" is a bank, not "yes" and a name
             break
-    return s.strip()
+        cut(1)
+    had_prefix = False
+    for prefix in _NAME_PREFIXES:
+        if keys[: len(prefix)] == prefix and len(keys) > len(prefix):
+            cut(len(prefix))
+            had_prefix = True
+            break
+    if len(keys) > 1 and (keys[-1] in _NAME_SUFFIXES or (had_prefix and keys[-1] in _LATIN_NAME_SUFFIXES)):
+        cut(0, 1)
+    for first, last in _LATIN_I_AM:
+        if len(keys) > 2 and keys[0] in first and keys[-1] in last:
+            cut(1, 1)
+            break
+    return " ".join(words).strip(_NAME_PUNCT)
 
 
 # Words that are never part of a person's name: a request or a form word.
 _NOT_NAME_WORDS = {
     w for p in ["જોઈએ", "જોઇએ", "બેંક", "બેન્ક", "ખાતું", "ખાતુ", "ફોર્મ", "चाहिए", "बैंक", "खाता", "फॉर्म",
-                "want", "need", "bank", "account", "form"] for w in tokens(p)
+                "want", "need", "bank", "account", "form",
+                "पाहिजे", "हवे", "हवं", "बँक", "बॅंक", "खाते", "खातं", "अर्ज"] for w in tokens(p)
 }
 
 
@@ -108,6 +135,13 @@ def _name(field: FieldDef, text: str) -> Extraction:
         return _bad("empty")
     if _only_yes_no(original):
         return _bad("name_invalid")
+    if "bank" in field.id and "branch" not in field.id:
+        # A bank's name is English words said in Gujarati or Hindi: a known bank
+        # prints with its official name, not letter by letter ("STET BENK OF INDIYA").
+        official = match_bank(text)
+        if official and not (field.max_chars and len(official) > field.max_chars):
+            said = re.sub(r"\s+", " ", text).strip()
+            return Extraction(ok=True, value=official, original=None if said.isascii() else said)
     # "મારે બેંક ઓફ બરોડા જોઈએ છે" is a request, not a person's name. A bank or branch
     # name box ("બેંક ઓફ બરોડા") is also a NAME field, and "બેંક" belongs there.
     person = not any(k in field.id for k in ("bank", "branch"))
@@ -131,30 +165,51 @@ def _is_dob(field: FieldDef) -> bool:
 _TODAY_WORDS = {"આજે", "આજ", "आज", "today"}
 
 
-def _date_in_sentence(text: str, today: dt.date) -> dt.date | None:
+def _cuts_a_number(words: list[str], start: int, end: int) -> bool:
+    """True if the words ``start:end`` may hold only a part of a spoken number.
+
+    "પાંચ મે બે હજાર ચૌદ": the window "પાંચ મે બે હજાર" is a date too, in the wrong
+    year. A window is trusted when no number stands beside it, and when a year
+    said in words is followed by nothing or by a sentence word ("છે", "ના રોજ").
+    """
+    before = tokens(words[start - 1])[-1:] if start else []
+    after = tokens(words[end])[:1] if end < len(words) else []
+    if any(is_number_token(t) or is_multiplier(t) for t in before + after):
+        return True
+    last = tokens(words[end - 1])[-1:]
+    year_in_digits = bool(last) and any(ch.isdigit() for ch in last[0])
+    return bool(after) and not year_in_digits and after[0] not in DATE_TRAILERS
+
+
+def _date_in_sentence(text: str, today: dt.date) -> DateReading | None:
     """ "મારી જન્મ તારીખ 17/04/1991 છે": the one date among the words, or None if
     no window of 1-4 words is a date, or two different dates are said."""
     words = text.split()
-    found: set[dt.date] = set()
+    found: dict[dt.date, DateReading] = {}
     for size in (4, 3, 2, 1):
         for i in range(len(words) - size + 1):
-            day, _ = parse_date(" ".join(words[i : i + size]), today)
-            if day is not None:
-                found.add(day)
+            reading = parse_date_detail(" ".join(words[i : i + size]), today)
+            if reading.date is not None and not _cuts_a_number(words, i, i + size):
+                found[reading.date] = reading
         if found:
             break
-    return next(iter(found)) if len(found) == 1 else None
+    return next(iter(found.values())) if len(found) == 1 else None
 
 
 def _date(field: FieldDef, text: str, today: dt.date) -> Extraction:
     dob = _is_dob(field)
-    day, error = parse_date(text, today)
+    reading = parse_date_detail(text, today)
+    day, error = reading.date, reading.error
     if day is None and not dob and _TODAY_WORDS & set(tokens(text)):
         day, error = today, None  # a slip's date: "આજે"
+        reading = DateReading(today)
     if day is None:
-        day = _date_in_sentence(text, today)
+        reading = _date_in_sentence(text, today) or reading
+        day = reading.date
     if day is None:
         return _bad(error or "date_format")
+    # "17/04/26": the century is a guess (2026 or 1926), so the customer must confirm it.
+    warning = "two_digit_year" if reading.two_digit_year else None
     if not dob:
         # A slip or declaration date is about today: a month ahead at most, a year back at most.
         if day > today + dt.timedelta(days=31):
@@ -162,7 +217,14 @@ def _date(field: FieldDef, text: str, today: dt.date) -> Extraction:
         if day < today - dt.timedelta(days=366):
             return _bad("date_too_old")
     result = validate_date(day, today=today, is_dob=dob, allow_future=not dob)
-    return Extraction(ok=True, value=result.value) if result.ok else _bad(result.error or "date_invalid")
+    if not result.ok:
+        return _bad(result.error or "date_invalid")
+    return Extraction(ok=True, value=result.value, warning=warning)
+
+
+def _is_address_line(field: FieldDef) -> bool:
+    """A street-address box ("Current address", "perm_line_2"), not a city or country box."""
+    return "address" in field.label.en.lower() or re.search(r"(^|_)line_?\d", field.id) is not None
 
 
 def _surname(values: Mapping[str, FieldValue]) -> str | None:
@@ -197,10 +259,14 @@ def extract(
         r = validate_aadhaar(collect_digits(text))
     elif t is FieldType.PINCODE:
         r = validate_pincode(collect_digits(text))
+        if not r.ok and any(is_multiplier(tok) for tok in tokens(text)):
+            # "ત્રણ લાખ ચોસઠ હજાર એક": the PIN said as one number, 3,64,001.
+            whole = parse_amount(text)
+            r = validate_pincode(str(whole)) if whole is not None else r
     elif t is FieldType.PAN:
-        r = validate_pan(_spoken_code(text), _surname(values))
+        r = validate_pan(read_code(text, PAN_FILLERS), _surname(values))
     elif t is FieldType.IFSC:
-        r = validate_ifsc(re.sub(r"[^0-9A-Za-z]", "", to_ascii_digits(text)))
+        r = validate_ifsc(read_code(text, IFSC_FILLERS))
     elif t is FieldType.INR_AMOUNT:
         amount = parse_amount(text)
         return Extraction(ok=True, value=amount) if amount is not None else _bad("amount")
@@ -216,7 +282,11 @@ def extract(
     elif field.id == "email":
         # "ramesh dot patel at gmail dot com", "રમેશ એટ જીમેલ ડોટ કોમ" (the read-back shows it).
         said = " " + fold(to_ascii_digits(text)) + " "
-        for word, sign in ((" at the rate ", "@"), (" at ", "@"), (" એટ ", "@"), (" एट ", "@"), (" dot ", "."), (" ડોટ ", "."), (" डॉट ", ".")):
+        for word, sign in (
+            (" at the rate ", "@"), (" at ", "@"), (" એટ ", "@"), (" एट ", "@"), (" dot ", "."), (" ડોટ ", "."), (" डॉट ", "."),
+            # Marathi writes the English "at" as "ॲट" (also typed "अॅट").
+            (" ॲट द रेट ", "@"), (" अॅट द रेट ", "@"), (" ॲट ", "@"), (" अॅट ", "@"),
+        ):
             said = said.replace(word, sign)
         email = plain_latin(said).replace(" ", "").lower()
         if not _EMAIL.match(email):
@@ -231,7 +301,7 @@ def extract(
             return _bad("landline")
         return Extraction(ok=True, value="91" + digits)
     elif field.id == "passport_no":
-        code = _spoken_code(text)
+        code = read_code(text)
         if not re.fullmatch(r"[A-Z][0-9]{7}", code):
             return _bad("passport")
         return Extraction(ok=True, value=code)
@@ -248,8 +318,13 @@ def extract(
         clean = re.sub(r"\s+", " ", text).strip()
         if _only_yes_no(clean):
             return _bad("empty")  # "હા" is not an address: ask for the value again
+        said = clean
+        if _is_address_line(field):
+            # "બાર શાંતિનગર" prints as 12 SHANTINAGAR, "એ ચાર" as A 4, and the
+            # sentence around the address ("મારું સરનામું ... છે") is not printed.
+            clean = normalize_address(clean) or clean
         if clean.isascii():
-            return Extraction(ok=True, value=clean)
+            return Extraction(ok=True, value=clean, original=None if said.isascii() else said)
         if not any(_INDIC[0] <= ord(ch) <= _INDIC[1] for ch in clean):
             # Latin with accents, emoji, or another script: keep what can print.
             printable = plain_latin(to_ascii_digits(clean))
@@ -259,7 +334,7 @@ def extract(
         # Gujarati or Hindi: the form is filled in English block capitals, like names.
         # The original stays for the read-back, so the customer hears what will print.
         latin = re.sub(r" +", " ", to_latin_caps(to_ascii_digits(clean))).strip()
-        return Extraction(ok=True, value=latin, original=clean) if latin else _bad("empty")
+        return Extraction(ok=True, value=latin, original=said) if latin else _bad("empty")
 
     if r.ok:
         return Extraction(ok=True, value=r.value, warning=r.warning)

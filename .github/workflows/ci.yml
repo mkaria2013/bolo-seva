@@ -1,0 +1,113 @@
+# Continuous integration for Bolo Seva.
+#
+# Three independent jobs, the same commands a developer runs by hand:
+#   backend   pytest (includes the scripted conversations in backend/tests/conversations/)
+#   frontend  typecheck, unit tests, production build
+#   secrets   gitleaks with the repository's own .gitleaks.toml
+#
+# No job needs a key or the network beyond installing packages: the app must
+# run with no keys at all, and so must its tests.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+# Read the code and nothing else. No job writes to the repository.
+permissions:
+  contents: read
+
+# A newer push to the same branch (or pull request) makes the older run useless.
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      # Test names and failure messages hold Gujarati and Hindi.
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements.txt
+            backend/requirements-dev.txt
+
+      - name: Install dependencies
+        run: python -m pip install --disable-pip-version-check -r requirements-dev.txt
+
+      # The Docker image installs fonts-lohit-gujr and fonts-lohit-deva for the
+      # PDF cover sheet. The tests do not need them: with no font the cover
+      # prints English labels, and the one test that draws Gujarati skips.
+      - name: Run pytest
+        run: python -m pytest -q
+
+  frontend:
+    name: Frontend typecheck, tests, build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Production build
+        run: npm run build
+
+  secrets:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GITLEAKS_VERSION: "8.21.2"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # gitleaks reads the history: a key removed in a later commit is still leaked.
+          fetch-depth: 0
+
+      # The pinned release binary, not the marketplace action: the action needs
+      # a licence key for organisation repositories and more than read access.
+      - name: Install gitleaks
+        run: |
+          set -euo pipefail
+          base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
+          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          cd "${RUNNER_TEMP}"
+          curl -sSfL --retry 3 -o "${archive}" "${base}/${archive}"
+          curl -sSfL --retry 3 -o checksums.txt "${base}/gitleaks_${GITLEAKS_VERSION}_checksums.txt"
+          grep " ${archive}\$" checksums.txt | sha256sum --check --strict -
+          tar -xzf "${archive}" gitleaks
+          ./gitleaks version
+
+      # --redact: a finding is reported by file and line, its value never reaches the log.
+      - name: Scan the repository history
+        run: |
+          "${RUNNER_TEMP}/gitleaks" detect --source . --config .gitleaks.toml --redact --no-banner --verbose

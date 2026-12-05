@@ -4,13 +4,15 @@
  * change here. Coordinates are PDF points with the origin at the bottom-left.
  */
 
-export type Lang = "gu" | "hi" | "en";
-export type LanguageCode = "gu-IN" | "hi-IN" | "en-IN";
+export type Lang = "gu" | "hi" | "en" | "mr";
+export type LanguageCode = "gu-IN" | "hi-IN" | "en-IN" | "mr-IN";
 
+/** English is always there. A language a pack does not have (most packs have no Marathi) reads as English. */
 export interface LocalizedText {
   en: string;
   gu?: string | null;
   hi?: string | null;
+  mr?: string | null;
 }
 
 export type FieldType =
@@ -135,6 +137,56 @@ export interface StatusResponse {
   form_packs: { loaded: string[]; errors: { pack: string; error: string }[] };
 }
 
+/* ---- Uploaded forms ("fill any form", plan item N12.6; backend/app/forms/ingest.py) ---- */
+
+/** The kinds of answer the helper can choose for a box on an uploaded form. */
+export type UploadFieldType = "text" | "name" | "date" | "mobile_in" | "aadhaar" | "pan" | "ifsc" | "pincode" | "inr_amount";
+export type UploadStrategy = "acroform" | "text" | "vision";
+
+/**
+ * POST /api/forms/upload and PATCH /api/forms/upload/{id}/fields.
+ * With `matched_pack` set, the upload is a form we already support: `form_id`
+ * is that reviewed pack's id and `upload_id` is null.
+ */
+export interface UploadResult {
+  upload_id: string | null;
+  form_id: string;
+  pages: number;
+  strategy: UploadStrategy | null;
+  fields_found: number;
+  fields_to_ask: number;
+  skipped: { label: string; reason: string }[];
+  unsure: { label: string }[];
+  matched_pack: string | null;
+  warnings: string[];
+}
+
+/** One box found on an uploaded form. `box` is in PDF points, origin bottom-left. */
+export interface UploadField {
+  id: string;
+  label: string;
+  page: number;
+  type: string | null;
+  ask: boolean;
+  required: boolean;
+  confidence: number;
+  /** signature, office_use and secret can never be asked; others are possible. */
+  skip_reason: string | null;
+  box: { x: number; y: number; w: number; h: number } | null;
+}
+
+/** GET /api/forms/upload/{id}: the boxes, for the review screen. */
+export interface UploadDetail {
+  upload_id: string;
+  form_id: string;
+  pages: number;
+  page_sizes: PageSize[];
+  fields: UploadField[];
+}
+
+/** One changed box in the PATCH body: only what changed is sent. */
+export interface UploadFieldPatch { id: string; ask?: boolean; label?: string; type?: string }
+
 export type AgentState =
   | "GREETING" | "CONSENT" | "BANK_PICK" | "SERVICE_PICK" | "EXPLAIN_PRODUCT" | "FORM_FETCH"
   | "EXPLAIN_REQUIREMENTS" | "DOCUMENTS" | "FILLING" | "SECTION_READ_BACK" | "FINAL_CONFIRM"
@@ -147,7 +199,8 @@ export interface ApiErrorBody { code: string; message: string; details?: Record<
 export interface CreateSessionRequest { form_id?: string | null; service_id?: string | null; language?: LanguageCode | null }
 /** `session_id` is the frozen contract; the other keys are B's additive extension (the opening line). */
 export interface SessionCreated { session_id: string; state?: AgentState | null; language?: LanguageCode | null; agent_text?: string | null }
-export interface TurnRequest { text: string; language_hint?: LanguageCode | null; source: "typed" | "voice" }
+/** `turn_id` (additive, V-1): the same id twice is the same turn; the stored reply comes back. */
+export interface TurnRequest { text: string; language_hint?: LanguageCode | null; source: "typed" | "voice"; turn_id?: string | null }
 export interface FormUpdate { field_id: string; value: FieldValue; source: string }
 export interface Progress { filled: number; required: number; skipped: number }
 /** Contract section 5.4. A value arrives in form_updates as soon as it is heard (needs_confirm true); "no" sends value null. */

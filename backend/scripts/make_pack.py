@@ -230,6 +230,71 @@ SPECS: dict[str, dict[str, Any]] = {
         },
         "readme_extra": "## What is mapped\n\nFour character-cell fields on the English page: the full name as it reads\non the ID, the mother's name, the maiden name and the place of birth. One\nsignature area stays empty by design.\n\n## What is not mapped, and why\n\n1. **The tick-box groups.** Gender, marital status, citizenship,\n   residential status and occupation type are tick boxes. The scanner read\n   each option caption as a separate text line. Printing a word on a\n   caption is worse than leaving the box empty, so they are out. Map them\n   as `checkbox_group` placements before adding them back.\n2. **The split dates.** Page 6 writes a date as three combs, of 2, 2 and 4\n   cells, for DD, MM and YYYY. Our `date` type renders into one box, so a\n   split date needs three fields or a new placement type.\n3. **The Aadhaar row.** The scanner found a 2-cell comb beside the Aadhaar\n   label. That is the document type code, not the number.\n4. **The address block and the document rows.** Not mapped.\n5. **The Hindi pages.** Pages 1 to 4 repeat this form in Hindi. Only the\n   English page is mapped.\n",
     },
+    # -----------------------------------------------------------------
+    # Government scheme forms: PMJJBY, PMSBY (Bank of Baroda's files), APY
+    # -----------------------------------------------------------------
+    # These three have no picks on purpose. Their forms are tables and tick
+    # boxes: the scanner's proposal named parts of two-line labels ("Date",
+    # "holder", "Yes"), and the filler counts those occurrences differently,
+    # so proposed boxes landed on the wrong row. Each pack was mapped by hand
+    # from the page's printed rules (see its README.md). With no picks,
+    # ``build`` lists the candidates and stops: it cannot overwrite that map.
+    "bob_pmjjby_consent": {
+        "bank_code": "BARB",
+        "bank_name": {
+            "en": "Bank of Baroda",
+            "gu": "બેંક ઓફ બરોડા",
+            "hi": "बैंक ऑफ़ बड़ौदा",
+        },
+        "title": {
+            "en": "PMJJBY consent-cum-declaration form (life insurance enrolment)",
+            "gu": "PMJJBY સંમતિ-સહ-ઘોષણા ફોર્મ (જીવન વીમામાં નોંધણી)",
+            "hi": "PMJJBY सहमति-सह-घोषणा प्रपत्र (जीवन बीमा में नामांकन)",
+        },
+        "official_page": "https://bankofbaroda.bank.in/download-forms",
+        "pdf_url": (
+            "https://bankofbaroda.bank.in/-/media/project/bob/countrywebsites/india/content/"
+            "download-forms/personal/you-can-see-below-links-also/pmjjby-consent-merged-form-22-28.pdf"
+        ),
+        "picks": {},
+    },
+    "bob_pmsby_consent": {
+        "bank_code": "BARB",
+        "bank_name": {
+            "en": "Bank of Baroda",
+            "gu": "બેંક ઓફ બરોડા",
+            "hi": "बैंक ऑफ़ बड़ौदा",
+        },
+        "title": {
+            "en": "PMSBY consent-cum-declaration form (accident insurance enrolment)",
+            "gu": "PMSBY સંમતિ-સહ-ઘોષણા ફોર્મ (અકસ્માત વીમામાં નોંધણી)",
+            "hi": "PMSBY सहमति-सह-घोषणा प्रपत्र (दुर्घटना बीमा में नामांकन)",
+        },
+        "official_page": "https://bankofbaroda.bank.in/download-forms",
+        "pdf_url": (
+            "https://bankofbaroda.bank.in/-/media/project/bob/countrywebsites/india/content/"
+            "download-forms/personal/you-can-see-below-links-also/pmsby-consent-merged-form-22-28.pdf"
+        ),
+        "picks": {},
+    },
+    # Not a bank's form: PFRDA's recordkeeping agency publishes it for every
+    # bank and post office. "PFRD" names the issuer (see the pack's README.md).
+    "pfrda_apy_registration": {
+        "bank_code": "PFRD",
+        "bank_name": {
+            "en": "Atal Pension APY (PFRDA's scheme form, for any bank)",
+            "gu": "અટલ પેન્શન APY (PFRDA નું યોજના ફોર્મ, કોઈ પણ બેંક માટે)",
+            "hi": "अटल पेंशन APY (PFRDA का योजना फॉर्म, किसी भी बैंक के लिए)",
+        },
+        "title": {
+            "en": "Atal Pension Yojana (APY) subscriber registration form",
+            "gu": "અટલ પેન્શન યોજના (APY) નોંધણી ફોર્મ",
+            "hi": "अटल पेंशन योजना (APY) पंजीकरण फॉर्म",
+        },
+        "official_page": "https://www.npscra.proteantech.in/nsdl-forms.php",
+        "pdf_url": "https://www.npscra.proteantech.in/nsdl/forms/APY_Subscriber_Registration_Form.pdf",
+        "picks": {},
+    },
 }
 
 

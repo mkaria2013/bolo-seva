@@ -2,6 +2,7 @@ import { useEffect } from "react";
 
 import { SmoothScrollProvider, useSmoothScroll } from "@/lib/smoothScroll";
 import { PaperDefs } from "@/components/paper/Paper";
+import { ImpactStrip } from "@/components/status/ImpactStrip";
 import { NavBar } from "@/features/home/NavBar";
 import { Hero } from "@/features/home/Hero";
 import { FillStory, Statement } from "@/features/home/Story";
@@ -53,6 +54,8 @@ export function HomePage() {
       <NavBar />
       <main id="main">
         <Hero />
+        {/* Real counts from this server; nothing is shown until a form has been finished. */}
+        <ImpactStrip />
         <MarqueeBand />
         <Statement />
         <Problem />

@@ -53,14 +53,20 @@ class Language(StrEnum):
     GU = "gu-IN"
     HI = "hi-IN"
     EN = "en-IN"
+    MR = "mr-IN"
 
 
 class LocalizedText(Contract):
-    """User text in three languages. English is mandatory. It is the fallback."""
+    """User text in each language. English is mandatory. It is the fallback.
+
+    ``mr`` (Marathi) was added after the first packs were written, so most
+    packs do not have it: a missing language always reads as English.
+    """
 
     en: str = Field(min_length=1)
     gu: str | None = None
     hi: str | None = None
+    mr: str | None = None
 
 
 class FieldType(StrEnum):
@@ -241,6 +247,17 @@ class FieldDef(Contract):
     max_chars: int | None = Field(default=None, ge=1)
     # Option code -> label, for an enum field.
     options: dict[str, LocalizedText] | None = None
+    # The part of the form this box belongs to ("address", "nominee"). The
+    # read-back goes part by part; without it the page number groups the boxes.
+    section: str | None = None
+    # How the value is confirmed. "explicit": the agent reads it back and waits
+    # for a yes. "implicit": it is written at once and echoed with the next
+    # question; "no" takes it back. None: decided by the type (app.agent.readback).
+    confirm: Literal["explicit", "implicit"] | None = None
+    # The id of a PIN code box of the same address. When that PIN code is known,
+    # this box (city and state) is offered from the postal directory and the
+    # customer only says yes; the PIN code is therefore asked first.
+    derive_from: str | None = Field(default=None, pattern=FIELD_ID_PATTERN)
     verified: bool
 
     @model_validator(mode="after")
@@ -293,6 +310,11 @@ class FieldMap(Contract):
         return next((f for f in self.fields if f.id == field_id), None)
 
 
+# In services.json, ``"force": {"date": "@today"}`` fills that box with the day
+# the form is filled. Nobody should have to say what day it is.
+TODAY_TOKEN = "@today"
+
+
 class ServiceDef(Contract):
     """One service in services.json.
 
@@ -317,6 +339,10 @@ class ServiceDef(Contract):
     ask_only_if: dict[str, str] = Field(default_factory=dict)
     # field id -> fixed value that the service sets without a question.
     force: dict[str, FieldValue] = Field(default_factory=dict)
+    # What the customer carries to the branch with this form. Printed on the
+    # summary sheet and said after the final yes. The usual list, not a promise:
+    # the sheet says the branch may ask for more.
+    documents: list[LocalizedText] = Field(default_factory=list)
 
 
 class Services(RootModel[dict[str, ServiceDef]]):
@@ -532,6 +558,9 @@ class TurnRequest(Contract):
     language_hint: Language | None = None
     # A turn comes from the keyboard or the microphone. OCR does not make a turn.
     source: Literal["typed", "voice"] = "typed"
+    # Additive (V-1). The same id twice is the same turn: the stored reply comes
+    # back and nothing is answered a second time (a client that reconnected).
+    turn_id: str | None = Field(default=None, min_length=1, max_length=64)
 
 
 class FormUpdate(Contract):
@@ -609,6 +638,9 @@ class WsEventName(StrEnum):
     AUDIO_CHUNK = "audio_chunk"
     PROVIDER_USED = "provider_used"
     ERROR = "error"
+    # Additive (V-1): the server has no voice for this text, the browser speaks it.
+    SPEAK_IN_BROWSER = "speak_in_browser"
+    PONG = "pong"
 
 
 class WsEvent(Contract):

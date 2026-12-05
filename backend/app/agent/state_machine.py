@@ -30,7 +30,10 @@ class Step:
     field_id: str | None = None
 
 
-def next_step(session: SessionState, plan: Plan | None) -> Step:
+def next_step(session: SessionState, plan: Plan | None, channels_ready: bool = False) -> Step:
+    """``channels_ready``: WhatsApp or email can send here. Only then is the
+    customer asked where to send the form; with no channel the conversation
+    ends at the download, as it always did."""
     if not session.consent:
         return Step(AgentState.CONSENT)
     if session.form_id is None and session.bank_code is None:
@@ -44,10 +47,17 @@ def next_step(session: SessionState, plan: Plan | None) -> Step:
     field_id = plan.next_empty(session.values)
     if field_id is not None:
         return Step(AgentState.FILLING, field_id)
+    if plan.refused:
+        # A rule says this form cannot be made for this person (a scheme's age
+        # limit). The conversation rests here: no read-back, no final yes, no
+        # PDF. A correction of the answer, or another form, moves it on.
+        return Step(AgentState.EXPLAIN_REQUIREMENTS)
     if plan.optional and not session.optional_done:
         return Step(AgentState.OPTIONAL_PICK)
     if not session.read_back_ok:
         return Step(AgentState.SECTION_READ_BACK)
     if not session.confirmed:
         return Step(AgentState.FINAL_CONFIRM)
+    if channels_ready and session.delivery_stage != "done":
+        return Step(AgentState.DELIVER)
     return Step(AgentState.RENDER_PDF)

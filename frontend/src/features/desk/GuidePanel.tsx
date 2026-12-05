@@ -13,6 +13,7 @@ import { useToast } from "@/components/ui/Toast";
 import { useI18n } from "@/i18n";
 import { REQUIRED } from "@/features/desk/conversation/script";
 import { fieldInfo } from "@/features/desk/conversation/fieldInfo";
+import { DeliverPdf } from "@/features/desk/DeliverPdf";
 import { DownloadPdf } from "@/features/desk/DownloadPdf";
 import { boxStatus, helperMayType, isDone, nextStep, type Action, type BoxStatus, type ConversationState } from "@/features/desk/conversation/reducer";
 
@@ -97,6 +98,8 @@ function GuideTabView({ conv, form, picked, onFollow, act, sessionRef }: { conv:
           <b>{g.nextSteps}</b>
           <ol className="grid list-decimal gap-1.5 pl-5">{g.steps.map((s) => <li key={s}>{s}</li>)}</ol>
           <DownloadPdf conv={conv} sessionRef={sessionRef} />
+          {/* Shows nothing unless WhatsApp or email is set up on this server. */}
+          <DeliverPdf conv={conv} sessionRef={sessionRef} />
         </Card>
         {conv.mode === "demo" && <FactsCard conv={conv} />}
       </>
@@ -187,7 +190,7 @@ function FieldsTabView({ conv, form, onPick, act, send }: { conv: ConversationSt
                   <div className={cx("[overflow-wrap:anywhere]", value ? "font-mono font-semibold text-pen" : "text-ink-3")}>{value ? shown(f.id, value) : d.status[status]}</div>
                 </div>
                 <span className={cx("flex flex-wrap justify-end gap-1.5", wide && "[@container(max-width:399px)]:col-span-2 [@container(max-width:399px)]:col-start-2 [@container(max-width:399px)]:justify-start")}>
-                  <button type="button" onClick={() => onPick(f.id)} aria-label={d.explain} className="grid h-11 w-11 place-items-center rounded-lg border border-line"><Icon name="info" size={18} /></button>
+                  <button type="button" onClick={() => onPick(f.id)} aria-label={`${d.explain}: ${pick(f.label)}`} className="grid h-11 w-11 place-items-center rounded-lg border border-line"><Icon name="info" size={18} /></button>
                   {addable && (
                     <button
                       type="button"
