@@ -104,7 +104,31 @@ Without ffmpeg, or without a speech provider, the bot answers a voice note with
 
 ## Check that it works
 
+Start with the script. It uses the application's own provider and settings, so
+a pass means the real path works, and a failure names the setting to change.
+
+```
+cd backend
+python scripts/verify_whatsapp.py --to +91XXXXXXXXXX              # preflight only
+python scripts/verify_whatsapp.py --to +91XXXXXXXXXX --send       # really send
+```
+
+It sends nothing without `--send`, and then it asks for the last four digits of
+the number first. The preflight prints which settings are present (never their
+values), and the Graph API version. Useful flags:
+
+| Flag | What it does |
+|---|---|
+| `--text-only` | A message with no file: tests the token by itself. |
+| `--pdf <path>` | Send a real filled form instead of the test page. |
+| `--protect` | Put a password on the PDF, as delivery does, and print it. |
+
+Then the rest:
+
 1. `GET /api/status` shows `whatsapp` with a provider that is ready.
 2. Finish a form at the desk. "Send to WhatsApp" appears under the download button.
 3. For the bot: send "hi" to the number. The greeting and the consent question
    come back.
+
+A message id means the service took the message, not that the phone showed it.
+Look at the phone.

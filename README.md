@@ -484,7 +484,9 @@ signed Branch Verify QR · a scam guard · a shorter conversation.
 - **WhatsApp and email are built but not proven against the real services.**
   The Meta, Evolution and SMTP code is tested against stand-ins only. Nobody
   has yet sent a form through a real WhatsApp number or mail server from this
-  repository.
+  repository. `backend/scripts/verify_whatsapp.py` sends one PDF to one number
+  you name, to settle it in a minute once you have an account; see
+  [docs/whatsapp-setup.md](docs/whatsapp-setup.md).
 - **The phone line takes incoming calls; calling back does not.** On 5 December
   2026 a trial Exotel account answered real calls through the Voicebot applet:
   the webhook, the socket, sound both ways, keypad digits and speech all worked.
