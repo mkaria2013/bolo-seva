@@ -105,6 +105,10 @@ class PhoneSpeech(Protocol):
         ...
 
 
+SPOKEN_KEPT = 24  # texts whose sound is kept; a long greeting is about 1 MB
+_SPOKEN: dict[tuple[str, str], bytes] = {}
+
+
 class RouterSpeech:
     """Speech through the application's provider chain.
 
@@ -139,12 +143,38 @@ class RouterSpeech:
         return text.strip() if text and text.strip() else None
 
     def synthesize(self, text: str, language: str) -> bytes | None:
+        """The same words are said on every call (the greeting, the questions): keep their sound.
+
+        One slow answer from the speech provider must not end a call, so a failure is tried
+        once more before the call gives up. Seen on the first live calls: an 8-second timeout
+        on the greeting hung up on the caller.
+        """
+        key = (language, text)
+        kept = _SPOKEN.get(key)
+        if kept is not None:
+            return kept
+        result = None
+        for attempt in (1, 2):
+            try:
+                result = self._providers.call("tts", language, lambda p: p.synthesize(text, language))
+                break
+            except Exception as exc:
+                log.info("Phone words not spoken (try %d of 2): %s", attempt, type(exc).__name__)
+                if attempt == 2:
+                    return None
+                self._forgive("tts")
+        pcm = wav_to_pcm16(result.value[0]) if result is not None else None
+        if pcm and len(_SPOKEN) < SPOKEN_KEPT:
+            _SPOKEN[key] = pcm
+        return pcm
+
+    def _forgive(self, capability: str) -> None:
+        """Lift the router's cooldown, so the second try reaches the provider again."""
         try:
-            result = self._providers.call("tts", language, lambda p: p.synthesize(text, language))
-        except Exception as exc:
-            log.info("Phone words not spoken: %s", type(exc).__name__)
-            return None
-        return wav_to_pcm16(result.value[0])
+            for name, _provider in self._providers.chain(capability):
+                self._providers.mark_healthy(capability, name)
+        except Exception:  # a router without these: the second try may still work
+            pass
 
 
 def _pieces(text: str, limit: int = SPEECH_PIECE_CHARS) -> list[str]:

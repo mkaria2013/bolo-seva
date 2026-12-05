@@ -1,10 +1,14 @@
 """Exotel: the one real telephony provider.
 
-WRITTEN FROM THE DOCUMENTATION. NEVER RUN AGAINST EXOTEL. No account, no
-number and no public server were available when this was written; every line
-below follows Exotel's public pages as read on 2 December 2026, and the
-tests only check that the code does what those pages say. Expect to adjust it
-on the first real call.
+WRITTEN FROM THE DOCUMENTATION, THEN CORRECTED ON LIVE CALLS (5 December 2026).
+A trial account answered incoming calls through the Voicebot applet: the
+answer webhook, the socket, sound both ways, keypad digits and speech all
+worked. Two things the pages did not say had to change: sound must be sent
+in small pieces at the pace of speech (a 40-second burst closed the socket),
+and an outgoing ``media`` message carries only ``event``, ``stream_sid`` and
+``media.payload`` (with ``sequence_number``, ``chunk`` and ``timestamp`` the
+call was ended at once). Calling back after a missed call (``place_call``)
+and the status webhook have still never run against Exotel.
 
 How a call reaches us (Exotel "Voicebot" applet, two-way sound):
 
@@ -97,7 +101,7 @@ DEFAULT_HOST = "api.exotel.com"
 LINE_RATE = 8_000  # Exotel's default; the real rate is read from the "start" message
 CHUNK_MULTIPLE = 320  # bytes; "chunks must be a multiple of 320 bytes"
 CHUNK_MIN = 3_200  # "minimum 3.2 kB"
-CHUNK_BYTES = 16_000  # one second at 8 kHz: far below the 100 kB maximum, small enough for "clear"
+CHUNK_BYTES = 3_200  # 200 ms at 8 kHz: the documented minimum, a multiple of 320; sent paced, never in a burst
 RING_SECONDS = 30
 HTTP_TIMEOUT_S = 15.0
 
@@ -185,17 +189,15 @@ class ExotelStream:
         for piece in pieces:
             self._sequence += 1
             self._chunk += 1
+            # Only these three fields, as Exotel's own sample bots send them (exotel/voice-streaming,
+            # exotel/Agent-Stream-echobot). On the first live calls a message that also carried
+            # sequence_number, media.chunk and media.timestamp ended the call at once.
             out.append(
                 json.dumps(
                     {
                         "event": "media",
-                        "sequence_number": self._sequence,
                         "stream_sid": self.stream_sid,
-                        "media": {
-                            "chunk": self._chunk,
-                            "timestamp": str(self._sent_ms),
-                            "payload": base64.b64encode(piece).decode("ascii"),
-                        },
+                        "media": {"payload": base64.b64encode(piece).decode("ascii")},
                     }
                 )
             )

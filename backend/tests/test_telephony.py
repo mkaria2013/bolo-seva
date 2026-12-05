@@ -348,8 +348,10 @@ def test_exotel_sound_out_follows_the_chunk_rules() -> None:
         assert all(size % 320 == 0 and 3200 <= size <= 100_000 for size in sizes), (ms, sizes)
         assert sum(sizes) >= ms * 16 - 8  # nothing is cut off; the end is filled with silence
         assert all(m["event"] == "media" and m["stream_sid"] == "S1" for m in messages)
-    numbers = [json.loads(m)["sequence_number"] for m in stream.encode_media(_tone(16000, 2500))]
-    assert numbers == sorted(numbers) and len(set(numbers)) == len(numbers)
+    # Only what Exotel's own sample bots send: extra fields ended the first live calls at once.
+    for message in stream.encode_media(_tone(16000, 2500)):
+        sent = json.loads(message)
+        assert set(sent) == {"event", "stream_sid", "media"} and set(sent["media"]) == {"payload"}
     assert stream.encode_media(b"") == []
     assert json.loads(stream.clear_message()) == {"event": "clear", "stream_sid": "S1"}
 
