@@ -416,7 +416,7 @@ Everything runs with none of these set.
 | `VERIFY_SIGNING_KEY` | empty (public demo key) | Base64 Ed25519 private key that signs the Verify QR. Make one with `python -c "from app.forms.verify_qr import new_key_b64; print(new_key_b64())"`. |
 | `CONFIRM_MODE` | `tiered` | `all_explicit` asks for a spoken yes on every box. |
 | `WHATSAPP_PROVIDER`, `EMAIL_PROVIDER` | `mock` (nothing is sent) | Sending the form and the WhatsApp chat. See [docs/whatsapp-setup.md](docs/whatsapp-setup.md) and [docs/email-setup.md](docs/email-setup.md). |
-| `TELEPHONY_PROVIDER` | `mock` (no phone line) | `exotel` for the phone line; needs `TELEPHONY_WEBHOOK_SECRET` and the Exotel settings. |
+| `TELEPHONY_PROVIDER` | `mock` (no phone line) | `exotel` for the phone line; needs `TELEPHONY_WEBHOOK_SECRET`, the Exotel settings, and a server-side speech provider (a Sarvam or OpenAI key, or `HOSTED_SPEECH_URL=on`). |
 | `STUDIO_TOKEN` | empty | Lets Form Studio save a pack when `APP_ENV` is not a development name. |
 | `AADHAAR_QR_CERT_PATH` | empty | A certificate to check the signature of an Aadhaar QR. Without it every QR is "not verified". |
 | `ALLOWED_ORIGINS` | empty | Other addresses whose pages may open the voice socket. |
@@ -485,10 +485,15 @@ signed Branch Verify QR · a scam guard · a shorter conversation.
   The Meta, Evolution and SMTP code is tested against stand-ins only. Nobody
   has yet sent a form through a real WhatsApp number or mail server from this
   repository.
-- **The phone line is built but has never taken a call.** The call logic is
-  tested against a stand-in provider. The Exotel adapter is written from
-  Exotel's public documentation and was never run against Exotel; its docstring
-  lists what is confirmed and what is assumed.
+- **The phone line takes incoming calls; calling back does not.** On 5 December
+  2026 a trial Exotel account answered real calls through the Voicebot applet:
+  the webhook, the socket, sound both ways, keypad digits and speech all worked.
+  Calling back after a missed call (`place_call`) and the status webhook have
+  still never run against Exotel. The adapter's docstring says which is which.
+- **The phone line needs a server-side speech provider.** A call cannot use the
+  browser's speech engine, so with no Sarvam or OpenAI key and no
+  `HOSTED_SPEECH_URL`, the phone channel reports itself not ready and stays off.
+  The desk and WhatsApp are unaffected.
 - **Voice over the WebSocket is off by default.** The server side is tested;
   the browser side (microphone capture, playback) has never run with a real
   microphone. Open the desk with `?voice=ws` to try it; anything that fails
