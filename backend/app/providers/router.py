@@ -48,7 +48,7 @@ KEYLESS_TERMINAL: dict[str, str] = {
 }
 
 DEFAULT_CHAINS: dict[str, tuple[str, ...]] = {
-    # "hosted" borrows the public Bolo Seva server's voice when this copy has no key
+    # "hosted" borrows the public Bolo Seva server's voice, and only when asked
     # (app/providers/hosted.py), so a fresh clone still speaks with Sarvam.
     "stt": ("sarvam", "openai", "hosted", "browser"),
     "tts": ("sarvam", "openai", "hosted", "browser"),

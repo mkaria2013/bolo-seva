@@ -6,8 +6,9 @@ to the hosted Bolo Seva API (``HOSTED_SPEECH_URL``), which holds a Sarvam key
 in its own settings and answers with Sarvam's text or audio. The key never
 leaves that server and never appears in the repository.
 
-* The default URL is the team's public deployment. ``HOSTED_SPEECH_URL=off``
-  (or an empty value set on purpose) turns this off, for a fully offline copy.
+* This is off unless it is asked for. The customer's voice is their own, so it
+  does not leave the machine on a default. ``HOSTED_SPEECH_URL=on`` borrows the
+  team's public deployment; a URL borrows that server instead.
 * On the hosted server itself (Vercel sets ``VERCEL``) these providers stand
   aside, so the server never calls itself in a loop.
 * When the hosted server cannot help (no key there, an outage, a timeout), it
@@ -28,6 +29,8 @@ from app.providers.tts.base import TtsProvider
 
 DEFAULT_HOSTED_URL = "https://bolo-seva-api.vercel.app"
 OFF = {"off", "none", "false", "0", "no"}
+# "on" asks for the team's deployment without writing the address out.
+ON = {"on", "default", "yes", "true", "1"}
 
 
 def hosted_url(env: Mapping[str, str]) -> str:
@@ -36,12 +39,17 @@ def hosted_url(env: Mapping[str, str]) -> str:
         return ""  # this is the hosted server: never call ourselves
     raw = env.get("HOSTED_SPEECH_URL")
     if raw is None:
-        return DEFAULT_HOSTED_URL
+        return ""  # not asked for: the voice stays on this machine
     raw = raw.strip()
     if not raw:
-        # docker-compose passes an unset variable as "": that means "use the default".
+        # docker-compose passes an unset variable as "": still not asked for.
+        return ""
+    low = raw.lower()
+    if low in OFF:
+        return ""
+    if low in ON:
         return DEFAULT_HOSTED_URL
-    return "" if raw.lower() in OFF else raw.rstrip("/")
+    return raw.rstrip("/")
 
 
 class HostedStt(SttProvider):

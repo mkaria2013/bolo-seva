@@ -118,5 +118,8 @@ Preflight refuses to render unless:
 - Speech falls back to the browser's own engine; understanding falls back to
   rule-based parsers; the form falls back to the bundled copy; the PDF is built
   locally with no network at all.
+- A keyless default never sends the customer's voice to a server we run.
+  Borrowing the hosted speech server is opt-in (`HOSTED_SPEECH_URL`), and when
+  it is on the consent question says so before any audio is sent.
 - A missing key is a normal state, never an error. No import-time key check and
   no import-time network call.

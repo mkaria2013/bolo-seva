@@ -9,7 +9,7 @@
 A Gujarati-first voice agent that fills **real bank forms** and hands back a
 print-ready PDF. You sign it. You submit it. **We never touch your money.**
 
-`one command` · `zero API keys` · `6 real forms` · `any PDF form` · `works offline`
+`one command` · `zero API keys` · `6 real forms` · `any PDF form` · `no cloud account`
 
 <img src="docs/images/app-home.png" alt="Bolo Seva home screen, in Gujarati" width="820">
 
@@ -68,6 +68,14 @@ Then open **<http://localhost:8080>**
 Anything that needs a key shows **"key not set"** in the Setup status panel and
 the app carries on. The entire demo path — speak, fill, download — has **no key
 dependency**.
+
+**Where the voice goes.** With no key, speech runs through the browser's own
+engine, so the audio goes wherever that browser sends it (Chrome sends it to
+Google) and never to a server we run. The filled PDF is built on your machine
+either way. For Sarvam-quality Gujarati without a key of your own, set
+`HOSTED_SPEECH_URL=on` to borrow the public Bolo Seva server; that is off until
+you ask for it, and when it is on the agent says so, in the customer's own
+language, in the consent question it will not move past without a spoken yes.
 
 ---
 

@@ -19,7 +19,8 @@ services:
       ALLOWED_LANGUAGES: ${ALLOWED_LANGUAGES:-}
       SARVAM_API_KEY: ${SARVAM_API_KEY:-}
       # With no key, speech goes through the public Bolo Seva server (its own Sarvam key).
-      # Set HOSTED_SPEECH_URL=off for a fully offline copy.
+      # HOSTED_SPEECH_URL=on borrows Sarvam speech from the team's server. Off by
+      # default: without it the voice never leaves this machine.
       HOSTED_SPEECH_URL: ${HOSTED_SPEECH_URL:-}
       SARVAM_STT_MODEL: ${SARVAM_STT_MODEL:-}
       SARVAM_TTS_MODEL: ${SARVAM_TTS_MODEL:-}
