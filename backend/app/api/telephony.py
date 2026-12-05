@@ -75,6 +75,8 @@ MAX_LIVE_CALLS = 20  # every live call costs speech and telephone money
 ANSWERS_PER_MINUTE = 12  # from one number
 CALLBACK_DELAY_S = 5.0  # let the caller's own call end before theirs rings; well inside 30 s
 MAX_LINGER_S = 60.0
+PACE_LEAD_S = 1.0  # how far ahead of real time sound is written to the line
+PCM_RATE = 16_000  # the rate of the sound the call logic hands over
 SEEN_CALLS = 500
 _KNOWN_STATUS = {"completed", "failed", "busy", "no-answer", "canceled", "in-progress"}
 _UNSET = object()
@@ -288,15 +290,53 @@ async def phone_socket(ws: WebSocket, session_id: str) -> None:
     keys: deque[str] = deque(maxlen=40)
     incoming: asyncio.Future[Any] | None = None
 
+    # Sound goes out a little ahead of real time, not all at once: on the first live calls
+    # Exotel closed the socket (code 1006) the moment a 40-second greeting arrived in one burst.
+    outbox: deque[tuple[str, float]] = deque()  # (message, seconds of sound in it)
+    wake = asyncio.Event()
+    pace = {"until": 0.0, "generation": 0}  # "until": loop time when all sound sent so far has been played
+
+    async def drain() -> None:
+        while True:
+            while not outbox:
+                wake.clear()
+                await wake.wait()
+            message, seconds = outbox.popleft()
+            generation = pace["generation"]
+            ahead = pace["until"] - loop.time()
+            if ahead > PACE_LEAD_S:
+                await asyncio.sleep(ahead - PACE_LEAD_S)
+                if generation != pace["generation"]:
+                    continue  # cleared while waiting: these words are no longer wanted
+            await ws.send_text(message)
+            pace["until"] = max(pace["until"], loop.time()) + seconds
+
+    drainer = asyncio.ensure_future(drain())
+    drainer.add_done_callback(lambda f: f.cancelled() or f.exception())
+
     def send(pcm: bytes) -> None:
-        """Called from the job's thread: put the sound on the socket and wait until it is written."""
-        for message in stream.encode_media(pcm):
-            asyncio.run_coroutine_threadsafe(ws.send_text(message), loop).result(timeout=15)
+        """Called from the job's thread: queue the sound; ``drain`` writes it at the pace of speech."""
+        messages = stream.encode_media(pcm)
+        if not messages:
+            return
+        seconds = len(pcm) / (2 * PCM_RATE) / len(messages)
+
+        def put() -> None:
+            outbox.extend((message, seconds) for message in messages)
+            wake.set()
+
+        loop.call_soon_threadsafe(put)
 
     def clear() -> None:
-        message = stream.clear_message()
-        if message:
-            asyncio.ensure_future(ws.send_text(message), loop=loop).add_done_callback(lambda f: f.exception())
+        def stop_talking() -> None:
+            outbox.clear()
+            pace["generation"] += 1
+            pace["until"] = loop.time()
+            message = stream.clear_message()
+            if message:
+                asyncio.ensure_future(ws.send_text(message)).add_done_callback(lambda f: f.cancelled() or f.exception())
+
+        loop.call_soon_threadsafe(stop_talking)
 
     def running() -> bool:
         return job is not None and not job.done()
@@ -372,6 +412,7 @@ async def phone_socket(ws: WebSocket, session_id: str) -> None:
     except (WebSocketDisconnect, RuntimeError):
         pass
     finally:
+        drainer.cancel()
         if incoming is not None:
             incoming.cancel()
         if call is not None:
