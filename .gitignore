@@ -70,3 +70,6 @@ desktop.ini
 # link from the README instead.
 docs/demo-video/*.mp4
 docs/demo-video/*.webm
+
+# A WhatsApp pairing QR written by scripts/evolution_pair.py.
+evolution-qr.png

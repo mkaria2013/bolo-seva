@@ -57,6 +57,33 @@ to messages. The app refuses every webhook call until `META_WA_APP_SECRET` is se
 
 ### Evolution API
 
+**Run one on this machine.** There is a compose file for it, so no account and
+no business verification is needed:
+
+```
+export EVOLUTION_API_KEY=$(openssl rand -hex 24)
+docker compose -f docker-compose.evolution.yml up -d
+python backend/scripts/evolution_pair.py
+```
+
+The script creates the instance, writes the pairing QR to `evolution-qr.png`,
+waits for the phone, and then prints the lines to put in `.env`. Scan the image
+from the spare phone: WhatsApp > Settings > Linked devices > Link a device. The
+code expires in under a minute; run the script again for a new one.
+
+> **Use a spare number.** Evolution is not an official channel and WhatsApp's
+> terms do not allow it. The account can be blocked without notice. Never pair
+> a personal number or one a real customer depends on.
+
+The server answers on **8081**, because 8080 is the application's own port. It
+binds to `127.0.0.1` only: a global API key on an open port is a WhatsApp
+account somebody else can send from. `docker compose -f
+docker-compose.evolution.yml down -v` removes it and the paired session.
+
+Verified on 6 December 2026 against Evolution API 2.3.8: the instance is
+created, the QR is produced and scannable, and the connection state is
+reported. Nothing beyond that was tried, because pairing needs a real phone.
+
 | Variable | What it is |
 |---|---|
 | `WHATSAPP_PROVIDER=evolution` | switches the provider on |
