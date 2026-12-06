@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import io
-import json
 import time
 from collections.abc import Mapping
 
@@ -40,8 +38,8 @@ def make(env: Mapping[str, str] | None = None, clock: Clock | None = None) -> Pr
 
 
 def test_parse_chain_default_when_empty() -> None:
-    assert parse_chain("", "stt") == ("sarvam", "elevenlabs", "openai", "hosted", "browser")
-    assert parse_chain(None, "tts") == ("sarvam", "elevenlabs", "openai", "hosted", "browser")
+    assert parse_chain("", "stt") == ("sarvam", "openai", "hosted", "browser")
+    assert parse_chain(None, "tts") == ("sarvam", "openai", "hosted", "browser")
 
 
 def test_parse_chain_cleans_input() -> None:
@@ -75,7 +73,6 @@ def test_keyless_resolves_to_browser_stub() -> None:
         assert res.provider.client_side
         assert [(s.provider, s.reason) for s in res.skipped] == [
             ("sarvam", ProviderReason.KEY_NOT_SET),
-            ("elevenlabs", ProviderReason.KEY_NOT_SET),
             ("openai", ProviderReason.KEY_NOT_SET),
         ]
 
@@ -86,7 +83,6 @@ def test_keyless_status_reports_offline_fallback() -> None:
     assert status.active_provider == "browser"
     assert [(s.provider, s.ready, s.reason) for s in status.chain] == [
         ("sarvam", False, ProviderReason.KEY_NOT_SET),
-        ("elevenlabs", False, ProviderReason.KEY_NOT_SET),
         ("openai", False, ProviderReason.KEY_NOT_SET),
         ("browser", True, ProviderReason.KEYLESS),
     ]
@@ -257,92 +253,3 @@ def test_import_makes_no_key_check() -> None:
     assert all(
         router.capability_status(c).active_provider for c in ("stt", "tts", "llm", "ocr")
     )
-
-
-# --- ElevenLabs ------------------------------------------------------------------------------
-
-
-def test_elevenlabs_language_codes_lose_the_region() -> None:
-    """ElevenLabs takes "gu", not "gu-IN". A full tag is ignored, and the model then guesses."""
-    from app.providers.stt.elevenlabs import short_code as stt_code
-    from app.providers.tts.elevenlabs import short_code as tts_code
-
-    for code in (stt_code, tts_code):
-        assert code("gu-IN") == "gu"
-        assert code("mr-IN") == "mr"
-        assert code("en") == "en"
-        assert code(" HI-in ") == "hi"
-
-
-def test_elevenlabs_voices_are_read_per_language() -> None:
-    from app.providers.tts.elevenlabs import parse_voices
-
-    assert parse_voices("gu-IN=abc,hi-IN=def") == {"gu-IN": "abc", "hi-IN": "def"}
-    assert parse_voices("") == {}
-    assert parse_voices("broken,gu-IN=abc") == {"gu-IN": "abc"}
-
-
-def test_elevenlabs_tts_asks_for_pcm_at_the_rate_the_app_uses(monkeypatch) -> None:
-    """The audio must come back as WAV at 16 kHz: a call cannot play MP3, and
-    asking for 44.1 kHz would mean sending it and resampling it back down."""
-    import wave
-
-    from app.providers.tts import elevenlabs as mod
-
-    seen: dict[str, object] = {}
-    silence = b"\x00\x00" * 1600  # 100 ms of PCM16 at 16 kHz
-
-    def fake_post(url, body, headers, timeout):
-        seen["url"] = url
-        seen["body"] = json.loads(body)
-        seen["key"] = headers["xi-api-key"]
-        return silence, "audio/pcm"
-
-    monkeypatch.setattr(mod, "http_post", fake_post)
-    audio, mime, _ = mod.ElevenLabsTts({"ELEVENLABS_API_KEY": "k"}).synthesize("નમસ્તે", "gu-IN")
-
-    assert "output_format=pcm_16000" in str(seen["url"])
-    assert seen["body"]["language_code"] == "gu"  # not "gu-IN"
-    assert seen["key"] == "k"
-    assert mime == "audio/wav"
-    with wave.open(io.BytesIO(audio)) as w:
-        assert w.getframerate() == 16_000 and w.getnchannels() == 1 and w.getsampwidth() == 2
-
-
-def test_elevenlabs_stt_asks_for_numbers_as_digits(monkeypatch) -> None:
-    """A caller says a mobile number out loud. The readers take digits, not words."""
-    from app.providers.stt import elevenlabs as mod
-
-    seen: dict[str, object] = {}
-
-    def fake_post(url, body, headers, timeout):
-        seen["body"] = body
-        return json.dumps({"text": "9876543210", "language_code": "guj"}).encode(), "application/json"
-
-    monkeypatch.setattr(mod, "http_post", fake_post)
-    text, lang, _ = mod.ElevenLabsStt({"ELEVENLABS_API_KEY": "k"}).transcribe(b"RIFF", "gu-IN")
-
-    assert b'name="numbers_format"' in seen["body"] and b"digits" in seen["body"]
-    assert b'name="language_code"' in seen["body"] and b"gu" in seen["body"]
-    assert text == "9876543210" and lang == "guj"
-
-
-def test_elevenlabs_stands_aside_without_a_key() -> None:
-    """Every provider in the chain must be able to stand aside, or a fresh clone breaks."""
-    from app.providers.stt.elevenlabs import ElevenLabsStt
-    from app.providers.tts.elevenlabs import ElevenLabsTts
-
-    for cls in (ElevenLabsStt, ElevenLabsTts):
-        assert cls({}).has_key() is False
-        assert cls({"ELEVENLABS_API_KEY": "  "}).has_key() is False
-        assert cls({"ELEVENLABS_API_KEY": "k"}).has_key() is True
-        assert cls({}).client_side is False  # a phone call has no browser
-
-
-def test_sarvam_still_wins_when_both_keys_are_there() -> None:
-    """ElevenLabs has no Indian voice. Sarvam's Gujarati voice is the better one."""
-    both = ProviderRouter({"SARVAM_API_KEY": "s", "ELEVENLABS_API_KEY": "e"})
-    only_eleven = ProviderRouter({"ELEVENLABS_API_KEY": "e"})
-    for cap in ("stt", "tts"):
-        assert both.resolve(cap, "gu-IN").provider.name == "sarvam"
-        assert only_eleven.resolve(cap, "gu-IN").provider.name == "elevenlabs"

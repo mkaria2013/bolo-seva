@@ -18,9 +18,6 @@ services:
       PRIMARY_LANGUAGE: ${PRIMARY_LANGUAGE:-}
       ALLOWED_LANGUAGES: ${ALLOWED_LANGUAGES:-}
       SARVAM_API_KEY: ${SARVAM_API_KEY:-}
-      ELEVENLABS_API_KEY: ${ELEVENLABS_API_KEY:-}
-      ELEVENLABS_TTS_VOICE: ${ELEVENLABS_TTS_VOICE:-}
-      ELEVENLABS_TTS_VOICES: ${ELEVENLABS_TTS_VOICES:-}
       # With no key, speech goes through the public Bolo Seva server (its own Sarvam key).
       # HOSTED_SPEECH_URL=on borrows Sarvam speech from the team's server. Off by
       # default: without it the voice never leaves this machine.

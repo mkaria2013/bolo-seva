@@ -30,12 +30,8 @@ DEFAULT_CHAINS: dict[str, tuple[str, ...]] = {
     # "hosted" borrows the public Bolo Seva server's voice (app/providers/hosted.py).
     # It stands aside unless HOSTED_SPEECH_URL asks for it, so a fresh clone keeps
     # the customer's voice on its own machine and falls to the browser engine.
-    # "elevenlabs" sits behind Sarvam on purpose. Both speak Gujarati, but
-    # every ElevenLabs voice on the account is American, British or
-    # Australian, so Sarvam's native Gujarati voice is the better one when
-    # its key is there. Each stands aside when it has no key.
-    "stt": ("sarvam", "elevenlabs", "openai", "hosted", "browser"),
-    "tts": ("sarvam", "elevenlabs", "openai", "hosted", "browser"),
+    "stt": ("sarvam", "openai", "hosted", "browser"),
+    "tts": ("sarvam", "openai", "hosted", "browser"),
     "llm": ("openai", "sarvam", "rules"),
     "ocr": ("openai", "fixture"),
 }
