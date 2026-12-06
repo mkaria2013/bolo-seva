@@ -47,6 +47,8 @@ export interface ConversationState {
   nextId: number;
   /** Live: a value heard but not yet confirmed with a "yes". */
   heard: string | null;
+  /** Live: the form is made and the agent still asks where to send it: the answer box and the microphone stay. */
+  deliveryOpen: boolean;
   /** Live: the same question failed twice, so typing is offered. */
   offerTyping: boolean;
   /** Live: failed answers per field. */
@@ -99,6 +101,7 @@ export const initialState: ConversationState = {
   log: [],
   nextId: 1,
   heard: null,
+  deliveryOpen: false,
   offerTyping: false,
   fails: {},
   language: null,

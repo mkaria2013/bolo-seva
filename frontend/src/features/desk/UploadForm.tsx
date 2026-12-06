@@ -67,8 +67,8 @@ export default function UploadForm() {
 
   const send = async (file: File) => {
     setProblem(null);
-    // Checked here first: a photo or a file that is too big never reaches the server.
-    const bad = checkFile(file);
+    // Checked here first: a file the server cannot read, or one that is too big, never reaches it.
+    const bad = checkFile(file, { photos: true });
     if (bad) {
       setProblem(bad === "photo" ? u.photo : bad === "not_pdf" ? u.errors.not_a_pdf : bad === "too_large" ? u.errors.too_large : u.errors.empty);
       return;
@@ -151,12 +151,19 @@ export default function UploadForm() {
                 <span className="grid h-16 w-16 place-items-center rounded-2xl bg-ink text-bg"><Icon name="upload" size={32} /></span>
                 <p className="text-lg font-semibold max-sm:hidden">{u.drop}</p>
                 <p className="text-sm text-ink-3 max-sm:hidden">{u.or}</p>
+                {/* On a phone this opens the camera itself: one tap, then the picture of the paper form. */}
                 <label className="inline-flex min-h-14 w-full max-w-sm cursor-pointer items-center justify-center gap-2.5 rounded-2xl bg-coral px-6 py-2 text-center text-lg font-semibold leading-tight text-navy shadow-[0_8px_24px_-8px_rgb(var(--c-coral)/.6)] hover:brightness-105 focus-within:ring-4 focus-within:ring-now">
+                  <Icon name="camera" />
+                  {u.takePhoto}
+                  <input type="file" accept="image/*" capture="environment" onChange={onPick} aria-describedby="upload-limits" className="sr-only" />
+                </label>
+                <label className="inline-flex min-h-14 w-full max-w-sm cursor-pointer items-center justify-center gap-2.5 rounded-2xl border-2 border-ink bg-surface px-6 py-2 text-center text-lg font-semibold leading-tight text-ink hover:bg-surface-2 focus-within:ring-4 focus-within:ring-now">
                   <Icon name="doc" />
                   {u.choose}
-                  <input type="file" accept="application/pdf" onChange={onPick} aria-describedby="upload-limits" className="sr-only" />
+                  <input type="file" accept="application/pdf,image/jpeg,image/png" onChange={onPick} aria-describedby="upload-limits" className="sr-only" />
                 </label>
                 <p id="upload-limits" className="text-sm text-ink-2">{u.limits}</p>
+                <p className="text-sm text-ink-2">{u.photoTip}</p>
               </div>
               {problem && (
                 <p role="alert" className="flex items-start gap-2 rounded-2xl border border-danger bg-danger-soft p-4 text-[1.05rem] font-semibold leading-snug text-danger">

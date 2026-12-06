@@ -103,8 +103,8 @@ export function liveReducer(s: ConversationState, a: LiveAction): ConversationSt
     case "liveForms":
       return { ...s, forms: a.forms };
     case "liveSession": {
-      const { form_id, service_id, bank_code, spelling_field, last_heard, product_stage, optional_fields } = a.view;
-      const next = { ...s, bankCode: bank_code ?? null, formId: form_id, serviceId: service_id, spelling: spelling_field ?? null, lastHeard: last_heard ?? null, productStage: product_stage ?? null, optionalFields: optional_fields ?? [] };
+      const { form_id, service_id, bank_code, spelling_field, last_heard, product_stage, optional_fields, delivery_open } = a.view;
+      const next = { ...s, deliveryOpen: delivery_open === true, bankCode: bank_code ?? null, formId: form_id, serviceId: service_id, spelling: spelling_field ?? null, lastHeard: last_heard ?? null, productStage: product_stage ?? null, optionalFields: optional_fields ?? [] };
       // Open the form pane as soon as the engine knows which form it is.
       return form_id && s.fetch !== 3 ? { ...next, fetch: 3 } : next;
     }

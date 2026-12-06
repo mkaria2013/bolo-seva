@@ -252,6 +252,7 @@ class ConversationEngine(
             spelling_field=s.spelling_for if s.awaiting is Awaiting.SPELLING else None,
             product_stage=s.product_stage if s.product_stage in ("area", "decide") else None,
             optional_fields=list(p.optional) if (p := self._plan(s, self._pack(s))) is not None else [],
+            delivery_open=self._delivery_open(s, step),
             last_heard=s.last_heard.get(s.spelling_for or "") if s.awaiting is Awaiting.SPELLING else None,
             form_id=s.form_id,
             service_id=s.service_id,
@@ -487,6 +488,11 @@ class ConversationEngine(
         if p is None:
             return Progress(filled=0, required=0, skipped=0)
         return Progress(filled=p.filled_count(s.values), required=len(p.required), skipped=len(p.skipped))
+
+    @staticmethod
+    def _delivery_open(s: SessionState, step: Step) -> bool:
+        """True while the agent waits for an answer about sending the made form."""
+        return step.state is AgentState.DELIVER and s.delivery_stage in ("offer", "ask_to", "confirm_to")
 
     @staticmethod
     def _needs_confirm(s: SessionState, step: Step) -> bool:

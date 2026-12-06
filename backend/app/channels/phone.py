@@ -358,6 +358,7 @@ class PhoneCall:
         self._quiet_turns = 0
         self._faults = 0
         self._send_tries = 0
+        self._closing = ""  # the engine's last words about the made form; said after the send
         self._number: str | None = None  # a number typed for the form to go to; read back before use
         self._hints: dict[str, int] = {}
         try:
@@ -727,16 +728,23 @@ class PhoneCall:
     # ------------------------------------------------------------------ sending the form
 
     def _deliver(self, closing: str) -> None:
-        """The form is made. Where does it go? Only to WhatsApp, only after the number is agreed."""
+        """The form is made. Where does it go? Only to WhatsApp, only after the number is agreed.
+
+        The question comes first and alone. The closing words (print it, sign it, what to
+        carry) are long; said before the question, a caller takes them for the end of the
+        call and hangs up, and the form is never sent. They are said after the send.
+        """
         if not self._whatsapp_ready():
             self._end(f"{closing} {t('phone_cannot_send', self.language)} {t('phone_bye', self.language)}")
         elif self.caller:
             self.stage = "offer"
-            self._say(f"{closing} {t('phone_offer_caller', self.language, digits=self._spaced(self.caller[-4:]))}")
+            self._closing = closing
+            self._say(t("phone_offer_caller", self.language, digits=self._spaced(self.caller[-4:])))
         else:
             # A hidden number or a landline: we do not know where WhatsApp is.
             self.stage = "ask_mobile"
-            self._say(f"{closing} {t('phone_ask_mobile', self.language)}")
+            self._closing = closing
+            self._say(t("phone_ask_mobile", self.language))
 
     def _yes_no(self, answer: YesNo) -> None:
         stage = self.stage
@@ -792,12 +800,14 @@ class PhoneCall:
         if outcome is not None and outcome.ok:
             rule = t(f"send_rule_{outcome.password_rule}", lang) if outcome.password_rule else ""
             sent = t("phone_sent", lang, digits=self._spaced(number[-4:]))
-            self._end(f"{sent} {rule} {t('phone_bye', lang)}".replace("  ", " "))
+            self._end(f"{sent} {rule} {self._closing} {t('phone_bye', lang)}".replace("  ", " "))
         elif outcome is not None and outcome.code == "not_on_whatsapp" and self._send_tries < MAX_SEND_TRIES:
             self.stage = "ask_mobile"
             self._say(f"{t('phone_not_on_whatsapp', lang)} {t('phone_ask_mobile', lang)}")
         else:
-            self._end(f"{t('phone_send_failed', lang)} {t('phone_cannot_send', lang)} {t('phone_bye', lang)}")
+            self._end(
+                f"{t('phone_send_failed', lang)} {t('phone_cannot_send', lang)} {self._closing} {t('phone_bye', lang)}".replace("  ", " ")
+            )
 
     # ------------------------------------------------------------------ the end
 

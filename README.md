@@ -60,7 +60,7 @@ Then open **<http://localhost:8080>**
 | **The form** | Bundled, SHA-256-verified official PDFs | Live fetch from the bank's own URL |
 | **Bank facts** | Dated JSON packs | — |
 | **The filled PDF** | Built locally, no network | — |
-| **Any other form** | Upload a PDF with a text layer or fillable fields | A photo or a scan (not built yet) |
+| **Any other form** | Upload a PDF with a text layer or fillable fields, or take a photo of the paper form (read on this machine by Tesseract) | A scanned PDF with no text (not built yet) |
 | **Branch Verify QR** | Signed with a public demo key; the page says so | Your own signing key |
 | **Delivery** | Download in the browser | WhatsApp (Meta or Evolution) or email (SMTP), password-protected |
 | **WhatsApp chat** | — | A WhatsApp number: the whole conversation runs inside a chat |
@@ -325,7 +325,8 @@ not understood, rejected at the read-back), by form and box only.
 - **By phone, for people without a smartphone.** A caller is asked the same
   questions by voice and types numbers on the keypad; a missed call is called
   back. The form goes to their WhatsApp. Needs a telephony account
-  (`TELEPHONY_PROVIDER`); see the limitations below.
+  (`TELEPHONY_PROVIDER`): [docs/phone-setup.md](docs/phone-setup.md) has the steps. See
+  the limitations below.
 - **Installed on a phone or a shared computer.** The site installs as an app
   and opens without a network (answers still need the server).
   `/desk?kiosk=1` is for a shared computer at a service centre: a large
@@ -474,7 +475,10 @@ signed Branch Verify QR · a scam guard · a shorter conversation.
 - **An uploaded form is mapped by the scanner alone.** A dense bank form still
   gives some wrong questions (a caption read as a box). Tick boxes on an
   uploaded form are left empty, its questions use the form's own English
-  labels, and a photo or an image-only scan is refused. The review screen and
+  labels, and an image-only scanned PDF is refused. A photo of a paper form is
+  read (Docker only), but more weakly still: the words come from OCR, the cells
+  drawn on the paper are not found, so each answer is printed beside its label,
+  and a badly lit or crooked photo gives wrong or missing questions. The review screen and
   the read-back are there for this.
 - **Uploads need the Docker application.** The serverless deployment refuses
   them with a clear message.
