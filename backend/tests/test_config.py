@@ -46,3 +46,11 @@ def test_secret_never_shows_in_repr():
     s = Settings.from_env({"OPENAI_API_KEY": "placeholder-openai-value"})
     assert "placeholder-openai-value" not in repr(s)
     assert s.openai_api_key.get_secret_value() == "placeholder-openai-value"
+
+
+def test_voice_barge_in_is_off_unless_it_is_asked_for() -> None:
+    """A phone on speakerphone hears the agent back, so this one opts in."""
+    assert Settings.from_env({}).phone_barge_in is False
+    assert Settings.from_env({"PHONE_BARGE_IN": "on"}).phone_barge_in is True
+    assert Settings.from_env({"PHONE_BARGE_IN": "off"}).phone_barge_in is False
+    assert Settings.from_env({"PHONE_BARGE_IN": "maybe"}).phone_barge_in is False

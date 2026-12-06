@@ -22,7 +22,7 @@ from starlette.websockets import WebSocketDisconnect
 
 from app.agent.strings import t
 from app.api import telephony as doors
-from app.channels.phone import PhoneCall, caller_hash
+from app.channels.phone import PhoneCall, _sentences, caller_hash
 from app.config import Settings
 from app.forms.models import AgentState, Language
 from app.main import create_app
@@ -713,3 +713,122 @@ def test_the_callback_waits_a_few_seconds_first(exchange) -> None:
     doors.desk(client.app).wait = waits.append
     _hit(client, fake, "missed", call_id="w1")
     assert waits == [doors.CALLBACK_DELAY_S] and 0 < doors.CALLBACK_DELAY_S <= 30
+
+
+# --- talking over the agent, and not saying everything twice -----------------------------------
+
+LONG_WORDS = b"\x00\x00" * (16000 * 3)  # three seconds of our own speech, so there is time to cut in
+ECHO_16K = struct.pack("<320h", *([1000] * 8 + [-1000] * 8) * 20)  # loud enough to be speech, not enough to be a caller
+
+
+def _long_voiced(voice: Voice) -> None:
+    """Make the fake voice answer with three seconds of sound instead of ten milliseconds."""
+    said = voice.said
+
+    def synthesize(text: str, language: str) -> bytes | None:
+        said.append(text)
+        return LONG_WORDS
+
+    voice.synthesize = synthesize  # type: ignore[method-assign]
+
+
+def _talk_over(line: Line, frame: bytes, ms: int) -> None:
+    for _ in range(ms // 20):
+        job = line.call.on_audio(frame)
+        if job is not None:
+            job()
+
+
+def test_a_caller_who_talks_over_the_agent_is_heard_when_barge_in_is_on(phone) -> None:
+    make, voice, account, engine = phone
+    cleared: list[int] = []
+    line = make(barge_in=True, clear=lambda: cleared.append(1))
+    _long_voiced(voice)
+    line.say("હા")  # a new question, now three seconds long
+    assert line.call.linger_s > 1.5  # the agent is still talking
+
+    _talk_over(line, LOUD_16K, 2000)
+
+    assert cleared, "what was still queued should have been dropped"
+    assert line.call.linger_s == 0.0, "the agent should have stopped talking"
+
+
+def test_the_agent_is_not_interrupted_by_voice_unless_it_is_asked_for(phone) -> None:
+    make, voice, account, engine = phone
+    cleared: list[int] = []
+    line = make(clear=lambda: cleared.append(1))  # barge_in defaults to off
+    _long_voiced(voice)
+    line.say("હા")
+    _talk_over(line, LOUD_16K, 2000)
+
+    assert not cleared and line.call.linger_s > 0.0
+
+
+def test_the_agent_hearing_its_own_voice_back_does_not_interrupt_itself(phone) -> None:
+    make, voice, account, engine = phone
+    cleared: list[int] = []
+    line = make(barge_in=True, clear=lambda: cleared.append(1))
+    _long_voiced(voice)
+    line.say("હા")
+    # A phone on speakerphone: our own words come back through its microphone.
+    _talk_over(line, ECHO_16K, 2500)
+
+    assert not cleared and line.call.linger_s > 0.0
+
+
+def test_the_opening_words_of_a_question_are_always_heard_out(phone) -> None:
+    make, voice, account, engine = phone
+    cleared: list[int] = []
+    line = make(barge_in=True, clear=lambda: cleared.append(1))
+    _long_voiced(voice)
+    line.say("હા")
+    _talk_over(line, LOUD_16K, 600)  # shouting from the first moment
+
+    assert not cleared, "the question must be understood before it can be cut off"
+
+
+def test_a_missed_word_does_not_play_a_whole_readback_again(phone) -> None:
+    make, voice, account, engine = phone
+    line = make()
+    line.say("હા")  # consent given: before that, nothing is shortened
+    line.call._prompt = (
+        "તમારું નામ રમેશભાઈ પટેલ છે. જન્મ તારીખ સત્તર એપ્રિલ ઓગણીસસો એકાણું છે. "
+        "જાતિ પુરુષ છે. મોબાઈલ નંબર નવ આઠ સાત છ પાંચ ચાર ત્રણ બે એક શૂન્ય છે. આ બધું સાચું છે?"
+    )
+    again = line.call._re_ask()
+
+    assert again.endswith("આ બધું સાચું છે?"), "the question itself must be asked again"
+    assert len(_sentences(again)) == 2, "the readback is cut to its end"
+    assert "રમેશભાઈ" not in again, "what was already heard is not said twice"
+
+
+def test_a_short_question_is_asked_again_in_full(phone) -> None:
+    make, voice, account, engine = phone
+    line = make()
+    line.say("હા")
+    line.call._prompt = "તમારું નામ શું છે?"
+
+    assert line.call._re_ask() == "તમારું નામ શું છે?"
+
+
+def test_the_consent_question_is_never_shortened(phone) -> None:
+    """It names what the details are used for. That is the question, not a preamble."""
+    make, voice, account, engine = phone
+    line = make()
+    assert engine.get(line.call.session_id).consent is False
+    line.call._prompt = t("consent_ask", GU)
+
+    assert len(_sentences(t("consent_ask", GU))) > 2, "the fixture must be long enough to be cut"
+    assert line.call._re_ask() == t("consent_ask", GU)
+
+
+def test_a_key_menu_is_read_again_in_full_because_the_options_are_the_question(phone) -> None:
+    make, voice, account, engine = phone
+    line = make()
+    line.call._menu = ["એક", "બે", "ત્રણ"]
+    line.call._prompt = (
+        "કઈ બેંક? એક દબાવો સ્ટેટ બેંક માટે. બે દબાવો બેંક ઓફ બરોડા માટે. "
+        "ત્રણ દબાવો પંજાબ નેશનલ બેંક માટે. હવે નંબર દબાવો."
+    )
+
+    assert line.call._re_ask() == line.call._prompt

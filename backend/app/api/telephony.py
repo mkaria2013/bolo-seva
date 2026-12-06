@@ -392,6 +392,7 @@ async def phone_socket(ws: WebSocket, session_id: str) -> None:
                     max_minutes=app.state.settings.phone_max_call_minutes,
                     clock=phone.clock,
                     clear=clear,
+                    barge_in=app.state.settings.phone_barge_in,
                 )
                 phone.live.add(session_id)
                 run(call.start())

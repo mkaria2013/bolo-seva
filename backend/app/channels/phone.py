@@ -10,6 +10,13 @@ questions; this module only changes how the words travel:
   be pressed on the keypad and ended with ``#``: a phone line carries 8 kHz
   sound, and speech-to-text mishears digits on it far more than at the desk.
   Keys reach the engine as typed text. ``1`` is yes and ``2`` is no;
+* a key press stops the agent talking at once: a caller who knows the answer
+  should not have to wait for the question to end. Speaking over the agent
+  does the same when ``PHONE_BARGE_IN`` asks for it, which is off until a real
+  line shows that it does not hear its own voice back;
+* a question that has to be asked again is cut to its end, so a readback of
+  six fields is not played twice over because one word was missed. Nothing is
+  cut before consent is given, and a key menu is never cut;
 * a caller the engine cannot place after two tries at "which bank / which
   service" gets a key menu;
 * a call that drops can be continued: the caller is known by a hash of the
@@ -62,6 +69,26 @@ MAX_FAULTS = 3
 MAX_SEND_TRIES = 2
 SPEECH_PIECE_CHARS = 400  # text-to-speech providers limit one request
 MENU_AFTER_MISSES = 2
+# A repeat of more than this many sentences is a readback, not a question, and
+# only its last two sentences are said again. Sentences, not characters: the
+# same four sentences are about 160 characters in Gujarati and over 300 in
+# English, so a character count means something different in each language.
+RE_ASK_SENTENCES = 2
+
+# Barge-in by voice: the caller talks over our words and we stop.
+#
+# A key press already stops us at once (see on_dtmf): a caller who knows the
+# answer should not have to wait. Voice does not, unless it is asked for, and
+# that is deliberate. A feature phone held on speakerphone hears our own voice
+# through its own microphone, and a detector that takes that for an answer
+# cuts us off in the middle of every question, which is worse than no
+# barge-in at all. PHONE_BARGE_IN=on turns it on once a real line shows the
+# echo is not there. The numbers below are what tells a talking caller from an
+# echo: three times the loudness a first answer needs, held much longer.
+BARGE_LEVEL = 0.06
+BARGE_MS = 400.0
+BARGE_AFTER_MS = 1200.0  # our opening words are heard out, so the question is understood
+BARGE_KEEP_MS = 900.0  # sound kept while we decide, so the first syllable is not lost
 
 # Sound on a phone line is quieter and noisier than a headset at the desk.
 PHONE_VAD = vad.VadOptions(speech_level=0.02, speech_ms=150, silence_ms=1000, no_speech_ms=8000, max_ms=20000)
@@ -177,6 +204,21 @@ class RouterSpeech:
             pass
 
 
+def _sentences(text: str) -> list[str]:
+    """A text cut into sentences. The danda ends one in Gujarati, Hindi and Marathi."""
+    out: list[str] = []
+    current = ""
+    for ch in text:
+        current += ch
+        if ch in ".?!।\n":
+            if current.strip():
+                out.append(current.strip())
+            current = ""
+    if current.strip():
+        out.append(current.strip())
+    return out
+
+
 def _pieces(text: str, limit: int = SPEECH_PIECE_CHARS) -> list[str]:
     """Cut a long text at sentence ends, so each piece fits one speech request."""
     out: list[str] = []
@@ -279,6 +321,7 @@ class PhoneCall:
         max_minutes: int = 20,
         clock: Callable[[], float] = time.monotonic,
         clear: Callable[[], None] | None = None,
+        barge_in: bool = False,
     ) -> None:
         self.engine = engine
         self.notifier = notifier
@@ -300,6 +343,9 @@ class PhoneCall:
         self._warned = False
         self._ms = 0.0  # time on the line, counted from the sound that arrives
         self._listen_at = 0.0
+        self._said_at = 0.0  # when our words began, to measure barge-in against
+        self._barge_in = barge_in
+        self._barge_since = -1.0
         self._vad = vad.Vad(PHONE_VAD)
         self._buffer = bytearray()
         self._keys = ""
@@ -341,7 +387,7 @@ class PhoneCall:
                     self.over = True
                 else:
                     try:
-                        self._say(f"{t('not_understood', self.language)} {self._prompt}", remember=False)
+                        self._say(f"{t('not_understood', self.language)} {self._re_ask()}", remember=False)
                     except Exception:
                         self.over = True
             finally:
@@ -369,8 +415,38 @@ class PhoneCall:
                 return
             sound += audio
         self._send(bytes(sound))
+        self._said_at = self._ms
         self._listen_at = self._ms + len(sound) * MS_PER_BYTE + TAIL_MS
+        self._barge_since = -1.0
         self._listen_afresh()
+
+    def _re_ask(self) -> str:
+        """The question again, without what the caller has already understood.
+
+        A section readback runs to several sentences. Saying all of it a second
+        time because one word was missed makes the caller sit through what they
+        already heard, so only the end of it goes out: the question, and the
+        sentence before it, because a question is often asked in two ("Is this
+        right? Say yes, or press one.").
+
+        A key menu is the exception. Its options are the question, and a caller
+        who does not hear them again has nothing to press.
+        """
+        text = self._prompt.strip()
+        parts = _sentences(text)
+        if self._menu is not None or len(parts) <= RE_ASK_SENTENCES:
+            return text
+        # Nothing is shortened before consent is given. What the caller's
+        # details are used for, and that nothing goes to the bank, is part of
+        # that question however many times it has to be asked. The question is
+        # put while the call is still at the greeting, so the state to look at
+        # is consent itself, not which step the engine is on.
+        try:
+            if not self.engine.get(self.session_id).consent:
+                return text
+        except SessionNotFound:
+            return text
+        return " ".join(parts[-RE_ASK_SENTENCES:])
 
     def _end(self, text: str) -> None:
         self._say(text, remember=False)
@@ -449,7 +525,12 @@ class PhoneCall:
         if not self._warned and elapsed >= self._max_s - WARN_BEFORE_END_S:
             self._warn_due = True
         if self._ms < self._listen_at:
-            return None  # our own words are still playing
+            # Our own words are still playing. A caller talking over them is
+            # only heard when barge-in is asked for, and only when they are
+            # loud enough and long enough not to be an echo of those words.
+            if self._barge_in and not self._keys:
+                self._interrupting(pcm16_16k)
+            return None
         if self._keys:
             # While digits are being pressed, line noise is not an answer.
             if self._ms - self._last_key_ms >= KEY_PAUSE_MS:
@@ -468,6 +549,41 @@ class PhoneCall:
         self._listen_afresh()
         return self._job(lambda: self._heard(sound)) if spoke else self._job(self._nobody)
 
+    def _interrupting(self, pcm16_16k: bytes) -> None:
+        """Stop talking if the caller is really speaking over us.
+
+        Three things have to hold together, because getting this wrong makes
+        the agent cut itself off: our opening words are out, the sound is far
+        above the level a first answer needs, and it has held for long enough
+        to be a word rather than a cough or a door. Until then the sound is
+        kept anyway, so the syllable the caller has already started is not
+        lost when we do stop.
+        """
+        if self._ms - self._said_at < BARGE_AFTER_MS:
+            self._barge_since = -1.0
+            self._buffer.clear()
+            return
+        self._buffer += pcm16_16k
+        keep = int(BARGE_KEEP_MS / MS_PER_BYTE)
+        if len(self._buffer) > keep:
+            del self._buffer[: len(self._buffer) - keep]
+        if level(pcm16_16k) < BARGE_LEVEL:
+            self._barge_since = -1.0
+            return
+        if self._barge_since < 0:
+            self._barge_since = self._ms
+            return
+        if self._ms - self._barge_since < BARGE_MS:
+            return
+        # The caller means it. Stop our words, drop what is still queued, and
+        # listen from here with the sound already gathered.
+        self._barge_since = -1.0
+        self._listen_at = self._ms
+        if self._clear is not None:
+            self._clear()
+        self._vad = vad.Vad(PHONE_VAD)
+        self._vad.feed(level(pcm16_16k), self._ms)
+
     def _time_is_up(self) -> None:
         self._end(f"{t('phone_time_up', self.language)} {self._call_again()}".strip())
 
@@ -476,7 +592,7 @@ class PhoneCall:
         if self._quiet_turns >= MAX_QUIET_TURNS:
             self._end(f"{t('phone_bye_silent', self.language)} {self._call_again()}".strip())
         else:
-            self._say(f"{t('phone_still_there', self.language)} {self._prompt}", remember=False)
+            self._say(f"{t('phone_still_there', self.language)} {self._re_ask()}", remember=False)
 
     def _heard(self, sound: bytes) -> None:
         text = self._speech.transcribe(sound, self.language.value)
@@ -485,7 +601,7 @@ class PhoneCall:
             if self._quiet_turns >= MAX_QUIET_TURNS:
                 self._end(f"{t('phone_bye_silent', self.language)} {self._call_again()}".strip())
             else:
-                self._say(f"{t('phone_not_heard', self.language)} {self._prompt}", remember=False)
+                self._say(f"{t('phone_not_heard', self.language)} {self._re_ask()}", remember=False)
             return
         self._quiet_turns = 0
         self._spoken(text)
@@ -521,12 +637,12 @@ class PhoneCall:
                 return self._job(lambda: self._yes_no(YesNo.YES))
             if digit == "2":
                 return self._job(lambda: self._yes_no(YesNo.NO))
-            return self._job(lambda: self._say(self._prompt, remember=False))
+            return self._job(lambda: self._say(self._re_ask(), remember=False))
         if self._menu is not None:
             if digit.isdigit() and 1 <= int(digit) <= len(self._menu):
                 name = self._menu[int(digit) - 1]
                 return self._job(lambda: self._turn(name, "typed"))
-            return self._job(lambda: self._say(self._prompt, remember=False))
+            return self._job(lambda: self._say(self._re_ask(), remember=False))
         if digit == "*":
             self._keys = ""  # start the number again
             return None
@@ -625,7 +741,7 @@ class PhoneCall:
     def _yes_no(self, answer: YesNo) -> None:
         stage = self.stage
         if answer is YesNo.UNCLEAR:
-            self._say(self._prompt, remember=False)
+            self._say(self._re_ask(), remember=False)
         elif stage == "resume":
             if answer is YesNo.YES:
                 self._continue()

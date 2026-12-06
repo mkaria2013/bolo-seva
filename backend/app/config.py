@@ -104,6 +104,11 @@ class Settings(BaseModel):
     exotel_api_host: str = "api.exotel.com"
     phone_max_call_minutes: int = 20
     phone_callback_daily_limit: int = 3  # callbacks to one number in a day
+    # A caller who speaks over the agent stops it. Off by default: a phone on
+    # speakerphone hears the agent through its own microphone, and that echo
+    # makes the agent cut itself off mid-question. Turn it on once a real line
+    # shows the echo is not there. A key press always interrupts, settings or not.
+    phone_barge_in: bool = False
     # Form Studio writes a pack into the source tree. In production it needs this token.
     studio_token: SecretStr | None = None
     # UIDAI's certificate for the Aadhaar Secure QR (a .cer file). None: every QR is "not verified".
@@ -239,6 +244,7 @@ class Settings(BaseModel):
             exotel_app_id=text("EXOTEL_APP_ID", None),
             exotel_api_host=text("EXOTEL_API_HOST", d.exotel_api_host) or d.exotel_api_host,
             phone_max_call_minutes=integer("PHONE_MAX_CALL_MINUTES", d.phone_max_call_minutes, minimum=1),
+            phone_barge_in=boolean("PHONE_BARGE_IN", d.phone_barge_in),
             phone_callback_daily_limit=integer(
                 "PHONE_CALLBACK_DAILY_LIMIT", d.phone_callback_daily_limit, minimum=0
             ),
