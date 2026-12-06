@@ -41,7 +41,7 @@ from pydantic import BaseModel, ConfigDict, TypeAdapter, ValidationError
 
 from app.api import limits
 from app.db import seal
-from app.forms import autocurate, filler, ingest
+from app.forms import autocurate, filler, ingest, photo
 from app.forms.ephemeral import EphemeralPacks, Upload
 from app.forms.models import (
     AcroFormPlacement,
@@ -57,7 +57,7 @@ from app.forms.models import (
 )
 from app.forms.pack import PackRegistry
 from app.forms.pack_builder import PackBuildError
-from app.forms.sanitize import MAX_BYTES, UploadRefused, sanitize
+from app.forms.sanitize import MAX_BYTES, UploadRefused, sanitize, sniff
 
 log = logging.getLogger("app.api.upload_form")
 
@@ -65,6 +65,13 @@ router = APIRouter(prefix="/forms/upload", tags=["upload"])
 
 # A PDF that takes longer than this to scan is refused, not waited for.
 PARSE_TIMEOUT_S = 20.0
+# Reading the words off a photo takes longer than scanning a PDF's own text.
+PHOTO_TIMEOUT_S = 45.0
+PHOTO_WARNING = "This form was read from a photo. Check every box before you fill it."
+_PHOTO_UNREADABLE = (
+    "The words on this photo could not be read. Take it again: the whole page, "
+    "flat, straight from above, in good light. A JPG or PNG photo works."
+)
 UPLOADS_PER_MINUTE = 5
 
 # A box with one of these reasons can never be asked, whatever the review says:
@@ -290,7 +297,7 @@ def upload_form(
     file: UploadFile = File(...),
     language: str | None = Form(default=None),  # Accepted for the client; the session sets the language.
 ) -> Any:
-    """Take a PDF form nobody mapped, and make it ready to fill by voice."""
+    """Take a form nobody mapped (a PDF, or a photo of the paper), and make it ready to fill by voice."""
     _ = language
     if seal.secret() is not None:
         return _error(
@@ -303,6 +310,22 @@ def upload_form(
 
     # Read one byte past the limit: enough to know it is too large, never the whole file.
     data = file.file.read(MAX_BYTES + 1)
+    # A photo of a paper form: read its words here (Tesseract, no key), then it is a PDF
+    # like any other. With no reader installed the photo is refused below, as before.
+    from_photo = False
+    if len(data) <= MAX_BYTES and sniff(data) == "photo" and photo.available():
+        reading = _workers.submit(photo.to_pdf, data)
+        try:
+            data = reading.result(timeout=PHOTO_TIMEOUT_S)
+        except concurrent.futures.TimeoutError:
+            reading.cancel()
+            log.info("Upload refused: reading the photo passed %.0f s.", PHOTO_TIMEOUT_S)
+            return _error(422, "photo_unreadable", _PHOTO_UNREADABLE)
+        except Exception as exc:  # PhotoUnreadable, or anything the picture library raises
+            log.info("Upload refused: the photo could not be read (%s, %d bytes).", type(exc).__name__, len(data))
+            return _error(422, "photo_unreadable", _PHOTO_UNREADABLE)
+        from_photo = True
+
     try:
         clean = sanitize(data)
     except UploadRefused as exc:
@@ -338,6 +361,8 @@ def upload_form(
         log.info("Upload refused: the scan failed (%s, %d bytes).", type(exc).__name__, len(data))
         return _error(422, "unreadable", "This PDF cannot be read.")
 
+    if from_photo and not proposal.fields:
+        return _error(422, "photo_unreadable", _PHOTO_UNREADABLE)
     if not proposal.fields and proposal.has_text_layer is False:
         return _error(
             422,
@@ -345,10 +370,12 @@ def upload_form(
             "This PDF is a scan with no text. Reading it needs a vision key; "
             "a PDF with text works without one.",
         )
+    if from_photo:
+        proposal.warnings.insert(0, PHOTO_WARNING)
     try:
         upload = _store(request).add(clean.data, proposal)
     except PackBuildError:
-        return _error(422, "no_fields", "No box to fill was found on this form.")
+        return _error(422, "photo_unreadable" if from_photo else "no_fields", _PHOTO_UNREADABLE if from_photo else "No box to fill was found on this form.")
     log.info(
         "Upload mapped: %d page(s), %d box(es) found, %d to ask.",
         clean.pages,

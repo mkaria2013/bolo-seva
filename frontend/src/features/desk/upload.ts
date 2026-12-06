@@ -13,15 +13,22 @@ export type FileProblem = "photo" | "not_pdf" | "too_large" | "empty";
 
 const IMAGE_NAME = /\.(jpe?g|png|heic|heif|webp|gif|bmp|tiff?)$/i;
 
+/** The pictures the server can read as a form. A phone camera gives one of these. */
+const PHOTO_TYPES = ["image/jpeg", "image/jpg", "image/png"];
+const PHOTO_NAME = /\.(jpe?g|png)$/i;
+
 /**
- * Why this file cannot be sent, or null when it can. Photos are not supported
- * yet, so a picture is stopped here and the server is never called.
+ * Why this file cannot be sent, or null when it can. The upload screen takes a
+ * photo of a paper form too (`photos: true`): a JPG or PNG goes to the server,
+ * any other picture is stopped here. Elsewhere every picture is stopped.
  * Some phone file pickers give no type; the name decides then.
  */
-export function checkFile(file: { name: string; type: string; size: number }): FileProblem | null {
+export function checkFile(file: { name: string; type: string; size: number }, opts: { photos?: boolean } = {}): FileProblem | null {
   const type = file.type.toLowerCase();
-  if (type.startsWith("image/") || (!type && IMAGE_NAME.test(file.name))) return "photo";
-  if (type !== "application/pdf" && !/\.pdf$/i.test(file.name)) return "not_pdf";
+  if (type.startsWith("image/") || (!type && IMAGE_NAME.test(file.name))) {
+    const readable = opts.photos === true && (PHOTO_TYPES.includes(type) || (!type && PHOTO_NAME.test(file.name)));
+    if (!readable) return "photo";
+  } else if (type !== "application/pdf" && !/\.pdf$/i.test(file.name)) return "not_pdf";
   if (file.size > MAX_UPLOAD_BYTES) return "too_large";
   if (file.size === 0) return "empty";
   return null;
@@ -30,7 +37,7 @@ export function checkFile(file: { name: string; type: string; size: number }): F
 /* ---------- errors: a friendly message for every refusal ---------- */
 
 export type UploadErrorKey =
-  | "too_large" | "too_many_pages" | "not_a_pdf" | "photo" | "encrypted" | "unreadable" | "no_fields"
+  | "too_large" | "too_many_pages" | "not_a_pdf" | "photo" | "photo_unreadable" | "encrypted" | "unreadable" | "no_fields"
   | "scan" | "too_complex" | "rate_limited" | "needs_full_app" | "network" | "expired" | "generic";
 
 /** The server's error codes, with the spellings it may also use. */
@@ -39,6 +46,7 @@ const BY_CODE: Record<string, UploadErrorKey> = {
   too_many_pages: "too_many_pages",
   not_a_pdf: "not_a_pdf", not_pdf: "not_a_pdf", unsupported_media_type: "not_a_pdf",
   photo_needs_vision: "photo",
+  photo_unreadable: "photo_unreadable",
   encrypted: "encrypted", password_protected: "encrypted",
   unreadable: "unreadable", corrupt: "unreadable",
   no_fields: "no_fields",

@@ -24,6 +24,17 @@ describe("checkFile (before anything is sent)", () => {
     // A picture named .pdf is still a picture.
     expect(checkFile({ name: "form.pdf", type: "image/png", size: 1000 })).toBe("photo");
   });
+  it("lets a JPG or PNG photo through on the upload screen, and no other picture", () => {
+    const photos = { photos: true };
+    expect(checkFile({ name: "form.jpg", type: "image/jpeg", size: 1000 }, photos)).toBeNull();
+    expect(checkFile({ name: "form.png", type: "image/png", size: 1000 }, photos)).toBeNull();
+    // A phone camera that gives no type: the name decides.
+    expect(checkFile({ name: "IMG_0012.JPG", type: "", size: 1000 }, photos)).toBeNull();
+    expect(checkFile({ name: "IMG_0012.HEIC", type: "", size: 1000 }, photos)).toBe("photo");
+    expect(checkFile({ name: "form.webp", type: "image/webp", size: 1000 }, photos)).toBe("photo");
+    expect(checkFile({ name: "form.jpg", type: "image/jpeg", size: MAX_UPLOAD_BYTES + 1 }, photos)).toBe("too_large");
+    expect(checkFile({ name: "form.jpg", type: "image/jpeg", size: 0 }, photos)).toBe("empty");
+  });
   it("stops other files, files over 15 MB and empty files", () => {
     expect(checkFile({ name: "form.docx", type: "application/msword", size: 1000 })).toBe("not_pdf");
     expect(checkFile({ name: "form.pdf", type: "application/pdf", size: MAX_UPLOAD_BYTES + 1 })).toBe("too_large");
@@ -35,7 +46,7 @@ describe("uploadErrorKey (a friendly message for every refusal)", () => {
   it("maps the server's codes", () => {
     const codes: [number, string, string][] = [
       [413, "too_large", "too_large"], [413, "too_many_pages", "too_many_pages"],
-      [415, "not_a_pdf", "not_a_pdf"], [415, "photo_needs_vision", "photo"],
+      [415, "not_a_pdf", "not_a_pdf"], [415, "photo_needs_vision", "photo"], [422, "photo_unreadable", "photo_unreadable"],
       [422, "encrypted", "encrypted"], [422, "unreadable", "unreadable"], [422, "no_fields", "no_fields"],
       [422, "scan_needs_vision", "scan"], [422, "too_complex", "too_complex"],
       [429, "rate_limited", "rate_limited"], [503, "upload_needs_full_app", "needs_full_app"], [0, "network_error", "network"],
@@ -58,7 +69,7 @@ describe("uploadErrorKey (a friendly message for every refusal)", () => {
     expect(reviewErrorKey({ status: 404, code: "not_found" })).toBe("expired");
   });
   it("has a message for every key in English, Gujarati and Hindi", () => {
-    const keys = ["none_on", "locked","too_large", "too_many_pages", "not_a_pdf", "photo", "encrypted", "unreadable", "no_fields", "scan", "too_complex", "rate_limited", "needs_full_app", "network", "expired", "generic", "empty"] as const;
+    const keys = ["none_on", "locked","too_large", "too_many_pages", "not_a_pdf", "photo", "photo_unreadable", "encrypted", "unreadable", "no_fields", "scan", "too_complex", "rate_limited", "needs_full_app", "network", "expired", "generic", "empty"] as const;
     for (const k of keys) {
       expect(en.upload.errors[k]).toBeTruthy();
       expect(gu.upload?.errors?.[k]).toBeTruthy();

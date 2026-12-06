@@ -20,6 +20,7 @@ WORKDIR /srv
 ARG WITH_FFMPEG=0
 RUN apt-get update \
     && apt-get install -y --no-install-recommends fonts-lohit-gujr fonts-lohit-deva \
+       tesseract-ocr tesseract-ocr-hin tesseract-ocr-guj tesseract-ocr-mar \
     && if [ "$WITH_FFMPEG" = "1" ]; then apt-get install -y --no-install-recommends ffmpeg; fi \
     && rm -rf /var/lib/apt/lists/*
 

@@ -20,7 +20,7 @@ from reportlab.pdfgen import canvas
 
 from app.api import upload_form
 from app.db import seal
-from app.forms import ingest, sanitize
+from app.forms import ingest, photo, sanitize
 from app.forms.ephemeral import EphemeralPacks
 from app.forms.pack import PACKS_DIR
 
@@ -267,10 +267,62 @@ def test_a_program_named_pdf_is_refused(api: TestClient) -> None:
     assert _code(r) == "not_a_pdf"
 
 
-def test_a_photo_is_refused_with_its_own_code(api: TestClient) -> None:
-    r = _upload(api, b"\xff\xd8\xff\xe0" + b"0" * 64, "form.jpg")
+JPEG = b"\xff\xd8\xff\xe0" + b"0" * 64  # the first bytes of a JPEG; not a picture anyone could open
+
+
+def test_a_photo_is_refused_with_its_own_code_when_no_reader_is_installed(
+    api: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(photo, "available", lambda: False)
+    r = _upload(api, JPEG, "form.jpg")
     assert r.status_code == 415
     assert _code(r) == "photo_needs_vision"
+
+
+def test_a_photo_is_read_and_mapped_like_a_pdf(api: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    """With a reader, a photo becomes a PDF and takes the ordinary path, with a caution on it."""
+    seen: list[bytes] = []
+
+    def read(data: bytes) -> bytes:
+        seen.append(data)
+        return _resaved(_acroform_pdf())
+
+    monkeypatch.setattr(photo, "available", lambda: True)
+    monkeypatch.setattr(photo, "to_pdf", read)
+    r = _upload(api, JPEG, "form.jpg")
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert seen == [JPEG]
+    assert body["upload_id"] and body["form_id"].startswith("up_")
+    assert body["fields_to_ask"] >= 3
+    assert body["warnings"][0] == upload_form.PHOTO_WARNING
+
+
+def test_a_photo_nobody_can_read_says_how_to_take_it_again(api: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    def fail(data: bytes) -> bytes:
+        raise photo.PhotoUnreadable("not a picture")
+
+    monkeypatch.setattr(photo, "available", lambda: True)
+    monkeypatch.setattr(photo, "to_pdf", fail)
+    r = _upload(api, JPEG, "form.jpg")
+    assert r.status_code == 422
+    assert _code(r) == "photo_unreadable"
+    assert "light" in r.json()["error"]["message"]
+
+
+def test_a_photo_with_no_words_on_it_is_not_called_a_scanned_pdf(api: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(photo, "available", lambda: True)
+    monkeypatch.setattr(photo, "to_pdf", lambda data: _blank_pdf())
+    r = _upload(api, JPEG, "form.jpg")
+    assert r.status_code == 422
+    assert _code(r) == "photo_unreadable"
+
+
+def test_the_photo_reader_refuses_what_is_not_a_picture() -> None:
+    if not photo.available():
+        pytest.skip("Tesseract is not installed here")
+    with pytest.raises(photo.PhotoUnreadable):
+        photo.to_pdf(JPEG)
 
 
 def test_a_password_pdf_is_refused(api: TestClient) -> None:

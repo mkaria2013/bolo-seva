@@ -11,8 +11,9 @@ An upload is untrusted bytes from a stranger. This module is the gate:
 Everything after this gate (the scanner, the filler, the browser preview)
 sees only the cleaned bytes.
 
-Photos are refused here with their own code. Reading a photo of a form needs
-a vision model (plan item N12.7), and saying so is better than a bad map.
+Photos are refused here with their own code. The upload endpoint turns a photo
+into a PDF first when it can (``app.forms.photo``), so a photo reaches this
+function only on a machine with no reader installed.
 """
 
 from __future__ import annotations
