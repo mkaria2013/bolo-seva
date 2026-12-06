@@ -32,10 +32,12 @@ The endpoints are Evolution API v2 (``/instance/create``,
 
 from __future__ import annotations
 
+import argparse
 import base64
 import json
 import os
 import pathlib
+import re
 import sys
 import time
 import urllib.error
@@ -123,10 +125,38 @@ def state_of(url: str, key: str, name: str) -> str:
     return str(body.get("state") or "unknown")
 
 
+def pairing_code_from(payload: object) -> str | None:
+    """The eight-character code to type into WhatsApp, out of a create answer."""
+    if not isinstance(payload, dict):
+        return None
+    block = payload.get("qrcode") if isinstance(payload.get("qrcode"), dict) else payload
+    if not isinstance(block, dict):
+        return None
+    code = block.get("pairingCode")
+    return str(code) if code else None
+
+
 def main() -> int:
+    parser = argparse.ArgumentParser(
+        description="Link a WhatsApp account to the local Evolution server.",
+    )
+    parser.add_argument(
+        "--number",
+        help=(
+            "The spare number to link, with its country code. WhatsApp then shows a code to type "
+            "on that phone, and nothing has to be scanned. Without it, a QR code is written."
+        ),
+    )
+    args = parser.parse_args()
+
     url = os.environ.get("EVOLUTION_API_URL", DEFAULT_URL).strip() or DEFAULT_URL
     key = os.environ.get("EVOLUTION_API_KEY", "").strip()
     name = os.environ.get("EVOLUTION_INSTANCE", DEFAULT_INSTANCE).strip() or DEFAULT_INSTANCE
+
+    number = re.sub(r"\D", "", args.number) if args.number else ""
+    if args.number and len(number) < 10:
+        print(f"'{args.number}' is not a number with a country code, such as +919876543210.", file=sys.stderr)
+        return 2
 
     if not key:
         print("EVOLUTION_API_KEY is not set. It is the value the server was started with.", file=sys.stderr)
@@ -137,20 +167,49 @@ def main() -> int:
     print(f"Instance  {name}\n")
 
     found = existing_instance(url, key, name)
+
+    # A pairing code is issued when the instance is made, so an unconnected one
+    # is removed first. Nothing is lost: it was never linked to an account.
+    if number and found is not None and state_of(url, key, name) != CONNECTED:
+        print("Removing the unconnected instance, to ask for a pairing code...")
+        call(url, key, f"/instance/delete/{name}", method="DELETE")
+        # The delete is not immediate. Creating the name again too early is
+        # refused with "already in use", so wait until the server lets it go.
+        for _ in range(20):
+            if existing_instance(url, key, name) is None:
+                break
+            time.sleep(1)
+        else:
+            print(f"\nThe server still holds {name!r}. Try again in a moment.", file=sys.stderr)
+            return 1
+        found = None
+
     if found is None:
         print(f"Creating the instance {name!r}...")
-        status, body = call(
-            url,
-            key,
-            "/instance/create",
-            method="POST",
+        body_out: dict[str, object] = {
+            "instanceName": name,
             # "WHATSAPP-BAILEYS" is an ordinary WhatsApp account, not the Cloud API.
-            body={"instanceName": name, "integration": "WHATSAPP-BAILEYS", "qrcode": True},
-        )
+            "integration": "WHATSAPP-BAILEYS",
+            "qrcode": True,
+        }
+        if number:
+            body_out["number"] = number
+        status, body = call(url, key, "/instance/create", method="POST", body=body_out)
         if status not in (200, 201):
             print(f"\nThe server would not create it (HTTP {status}):", file=sys.stderr)
             print(json.dumps(body, indent=2)[:1200] if body else "(no body)", file=sys.stderr)
             return 1
+        pairing = pairing_code_from(body)
+        if number and pairing:
+            print(f"\n  Pairing code:  {pairing}\n")
+            print(
+                f"On the phone with +{number}: WhatsApp > Settings > Linked devices >\n"
+                "Link a device > Link with phone number instead, then type that code.\n"
+                "It expires in a few minutes."
+            )
+            return wait_for_link(url, key, name)
+        if number:
+            print("\nThe server gave no pairing code, so here is a QR code instead.")
         data_url, code = qr_from(body)
     else:
         print("The instance is already there.")
@@ -178,8 +237,12 @@ def main() -> int:
         "Link a device, then scan that image. The code expires in under a minute;\n"
         "run this again for a new one."
     )
-    print(f"\nWaiting up to {WAIT_SECONDS}s for the phone to connect...")
+    return wait_for_link(url, key, name, spent_qr=target)
 
+
+def wait_for_link(url: str, key: str, name: str, spent_qr: pathlib.Path | None = None) -> int:
+    """Poll until the phone is linked, or give up."""
+    print(f"\nWaiting up to {WAIT_SECONDS}s for the phone to connect...")
     deadline = time.monotonic() + WAIT_SECONDS
     last = ""
     while time.monotonic() < deadline:
@@ -189,15 +252,16 @@ def main() -> int:
             last = state
         if state == CONNECTED:
             print("\nConnected.")
-            try:
-                target.unlink(missing_ok=True)  # the QR is spent; do not leave it lying about
-            except OSError:
-                pass
+            if spent_qr is not None:
+                try:
+                    spent_qr.unlink(missing_ok=True)  # spent; do not leave it lying about
+                except OSError:
+                    pass
             print_settings(url, name)
             return 0
         time.sleep(3)
 
-    print("\nIt did not connect in time. Run this again for a fresh QR code.")
+    print("\nIt did not connect in time. Run this again for a fresh code.")
     return 1
 
 

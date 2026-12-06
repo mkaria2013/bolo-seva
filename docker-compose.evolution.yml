@@ -36,13 +36,23 @@ services:
       evolution-redis:
         condition: service_started
     # 8081 on this machine: 8080 belongs to the application.
+    #
+    # Loopback unless EVOLUTION_BIND says otherwise. EVOLUTION_BIND=0.0.0.0
+    # opens the dashboard to the local network, which is useful to pair from
+    # another device and is a real risk: the API key controls the linked
+    # WhatsApp account, so anybody on that network who gets it can send as
+    # that number. Open it only on a network you trust, and take it down
+    # afterwards with "down".
     ports:
-      - "127.0.0.1:8081:8080"
+      - "${EVOLUTION_BIND:-127.0.0.1}:8081:8080"
     environment:
       # Fails to start with a clear message when this is not set. There is no
       # default on purpose: a known key is no key at all.
       AUTHENTICATION_API_KEY: ${EVOLUTION_API_KEY:?set EVOLUTION_API_KEY to a long random value}
-      SERVER_URL: http://localhost:8081
+      # The address Evolution hands out in the URLs it builds. Set
+      # EVOLUTION_PUBLIC_URL to this machine's address on the network when the
+      # dashboard is reached from another device.
+      SERVER_URL: ${EVOLUTION_PUBLIC_URL:-http://localhost:8081}
       SERVER_PORT: 8080
       DATABASE_PROVIDER: postgresql
       DATABASE_CONNECTION_URI: postgresql://evolution:evolution@evolution-postgres:5432/evolution?schema=public
