@@ -13,6 +13,9 @@ without a conversation test that shows why.
 
 from __future__ import annotations
 
+import re
+
+from app.agent.assist import invents
 from app.agent.confirm import confirmation_text, mask_value, options_text, spoken_value
 from app.agent.extract import Extraction, extract
 from app.agent.handlers.common import (
@@ -26,6 +29,7 @@ from app.agent.handlers.common import (
     _Turn,
 )
 from app.agent.intents import is_change_word, skip_intent
+from app.agent.multi import _INTRO as INTRO_WORDS
 from app.agent.multi import split_extra
 from app.agent.planner import Plan
 from app.agent.readback import IMPLICIT, confirm_tier
@@ -45,8 +49,36 @@ from app.forms.models import (
     LinePlacement,
 )
 from app.forms.pack import FormPack
+from app.language.digits import to_ascii_digits
 from app.language.normalize import tokens
 from app.language.spelling import letter_by_letter, spell
+
+# A value said again after its box was left (see ``_late_correction``): how far back to look,
+# and which kinds can be told apart from an answer to the box now asked.
+LATE_LOOK_BACK = 3
+_LATE_CODES = frozenset({FieldType.IFSC, FieldType.PAN})
+_LATE_NUMBERS = frozenset({FieldType.MOBILE_IN, FieldType.PINCODE, FieldType.DATE})
+_WORD_BOXES = frozenset({FieldType.NAME, FieldType.ENUM, FieldType.BOOL})
+# Words in a text box's id that say the box itself holds a number.
+_NUMBER_BOX = frozenset(
+    {"account", "acct", "number", "no", "num", "id", "code", "cheque", "ref", "reference", "folio", "customer", "card", "phone", "mobile", "tel", "fax", "pin", "pincode", "amount"}
+)
+_WHOLE = {
+    FieldType.MOBILE_IN: re.compile(r"(?:\+?91)?[6-9]\d{9}"),
+    FieldType.PINCODE: re.compile(r"[1-9]\d{5}"),
+    FieldType.IFSC: re.compile(r"[A-Z]{4}0[A-Z0-9]{6}"),
+    FieldType.PAN: re.compile(r"[A-Z]{5}\d{4}[A-Z]"),
+}
+
+
+def _whole_answer_kind(text: str) -> FieldType | None:
+    """The kind of value this answer is, when it is nothing but one mobile number, PIN code, IFSC code or PAN."""
+    words = [w for w in tokens(to_ascii_digits(text)) if w not in INTRO_WORDS]
+    compact = re.sub(r"[\s\-]", "", "".join(words)).upper()
+    for kind, shape in _WHOLE.items():
+        if shape.fullmatch(compact):
+            return kind
+    return None
 
 
 class AnswerMixin:
@@ -183,13 +215,16 @@ class AnswerMixin:
                 extras = []
         s.pending_queue = [QueuedAnswer(field_id=i, text=words) for i, words in extras]
 
+        if self._late_number_in_text(s, pack, f, text, src, turn):
+            return
+
         ex = extract(f, text, values=s.values, today=self.today())
         guessed = False
         if not ex.ok and ex.error != "empty" and self.assist is not None:
             # The rules could not read it. The model may rewrite these words for this
             # one field; the rewrite passes the same checks, then the read-back "yes".
             plain = self.assist(f, text, lang)
-            if plain:
+            if plain and not invents(f, text, plain):
                 again = extract(f, plain, values=s.values, today=self.today())
                 if again.ok:
                     ex = again
@@ -209,12 +244,73 @@ class AnswerMixin:
             self._accept(s, pack, f, ex, src, turn, guessed=guessed)
             self._take_queued(s, pack, src, turn)  # nothing happens while this box waits for its yes
             return
+        if self._late_correction(s, pack, f, text, src, turn):
+            return
         s.pending_queue = []
         s.retries[field_id] = s.retries.get(field_id, 0) + 1
         turn.say(self._error_text(f, ex.error or "invalid", lang))
         if s.retries[field_id] >= OFFER_TYPING_AFTER:
             turn.say(t("offer_typing", lang))
         self._say_way_out(s, f, turn)
+
+    def _late_correction(
+        self, s: SessionState, pack: FormPack, asked: FieldDef, text: str, src: InputSource, turn: _Turn
+    ) -> bool:
+        """These words are no answer for the box asked, but are plainly a new value for a box just filled.
+
+        After "this IFSC code does not look like the bank you named" people say the
+        IFSC code again. By then the next box (the account number) is being asked, so
+        the new code was refused as a bad account number and the old one stayed on the
+        form. Kept narrow, like ``multi.split_extra``: only for one of the boxes filled
+        just before, and only a value whose kind cannot be mistaken here:
+
+        * a code of letters and digits (IFSC, PAN), whatever box is asked;
+        * a mobile number, a PIN code or a date, only when the box asked takes
+          words (a name, a choice, yes or no). Asked for a number, a wrong number
+          is far more likely a slip of this answer than a correction of the last.
+
+        The new value passes the same checks and is read back for a yes, like any correction.
+        """
+        p = self._plan(s, pack)
+        if p is None or asked.id not in p.required:
+            return False
+        kinds = set(_LATE_CODES)
+        if asked.type in _WORD_BOXES:
+            kinds |= _LATE_NUMBERS
+        kinds.discard(asked.type)
+        return self._correct_earlier(s, pack, p, asked, kinds, text, src, turn)
+
+    def _late_number_in_text(
+        self, s: SessionState, pack: FormPack, asked: FieldDef, text: str, src: InputSource, turn: _Turn
+    ) -> bool:
+        """A mobile number or a PIN code said again while a line of free text is asked.
+
+        A text box takes any words, so "380001" said after "this PIN code is not in
+        the state you named" was written into the next address line, and the wrong
+        PIN code stayed. When the whole answer is one such number or code, and a box
+        of that kind was filled just before, it is a correction of that box. A text
+        box that itself holds a number (an account, a reference) is left alone.
+        """
+        if asked.type is not FieldType.TEXT or _NUMBER_BOX & set(asked.id.split("_")):
+            return False
+        kind = _whole_answer_kind(text)
+        p = self._plan(s, pack)
+        if kind is None or p is None or asked.id not in p.required:
+            return False
+        return self._correct_earlier(s, pack, p, asked, {kind}, text, src, turn)
+
+    def _correct_earlier(
+        self, s: SessionState, pack: FormPack, p: Plan, asked: FieldDef, kinds: set[FieldType],
+        text: str, src: InputSource, turn: _Turn,
+    ) -> bool:  # fmt: skip
+        at = p.required.index(asked.id)
+        for field_id in reversed(p.required[max(0, at - LATE_LOOK_BACK) : at]):
+            earlier = pack.fieldmap.get(field_id)
+            if earlier is None or earlier.type not in kinds or s.values.get(field_id) in (None, ""):
+                continue
+            if self._correction_with_value(s, pack, field_id, text, src, turn):
+                return True
+        return False
 
     def _say_way_out(self, s: SessionState, f: FieldDef, turn: _Turn) -> None:
         """After the third failed try at one box, say how to leave it.

@@ -15,10 +15,12 @@ in the read-back. A wrong rewrite can at worst be refused or said "no" to.
 from __future__ import annotations
 
 import logging
+import re
 from collections.abc import Callable
 
 from app.agent.confirm import mask_text
 from app.forms.models import FieldDef, FieldType, Language
+from app.language.digits import to_ascii_digits
 
 log = logging.getLogger(__name__)
 
@@ -38,6 +40,64 @@ _FORMAT: dict[FieldType, str] = {
     FieldType.TEXT: "the answer only, in the customer's own words, without filler words",
     FieldType.BOOL: "YES or NO",
 }
+
+
+# Boxes where every sign matters and none may be supplied by a model: a code or a number
+# of a fixed length, and a free-text box that holds an account number.
+EXACT = {FieldType.IFSC, FieldType.MOBILE_IN, FieldType.PINCODE}
+_ACCOUNT_MARKS = ("account", "a_c", "acct")
+_ONLY_A_NUMBER = re.compile(r"[\d\s/.,:+\-]+")
+
+
+def typed_number(text: str) -> bool:
+    """Only digits and separators: a number that was typed or keyed in.
+
+    When the rules refuse such an answer it is simply wrong (five digits for a
+    mobile number, 45/13/1991 for a date). There are no words in it for a model
+    to understand, so a model can only turn it into a different number.
+    """
+    plain = to_ascii_digits(text).strip()
+    return any(ch.isdigit() for ch in plain) and _ONLY_A_NUMBER.fullmatch(plain) is not None
+
+
+def _says_a_number(text: str) -> bool:
+    from app.language.normalize import tokens
+    from app.language.numbers import is_multiplier, word_value
+
+    plain = to_ascii_digits(text)
+    return any(ch.isdigit() for ch in plain) or any(word_value(w) is not None or is_multiplier(w) for w in tokens(plain))
+
+
+def invents(field: FieldDef, heard: str, rewrite: str) -> bool:
+    """True when the model's rewrite holds something the customer never said.
+
+    Seen with a live model: "HDFC123" came back as "HDFC0001234", and
+    "HDFC1001234" as "HDFC0001234": a valid-looking IFSC code made up from a
+    wrong one, then read back to a customer who may well say yes. The same
+    happens with an account number, an amount out of "abc", and an impossible
+    date turned into a possible one.
+
+    * A typed number the rules refused is never rewritten, in any box.
+    * An amount needs a number in the customer's words, as digits or as words.
+    * In a code or number box (IFSC, mobile, PIN code, account number) the model
+      may drop filler words and turn spoken letters and digits into signs,
+      nothing more: every letter and digit of the rewrite must be among those
+      the rules' own reader finds in the customer's words.
+    """
+    if typed_number(heard):
+        return True
+    if field.type is FieldType.INR_AMOUNT:
+        return not _says_a_number(heard)
+    account = field.type is FieldType.TEXT and any(mark in field.id for mark in _ACCOUNT_MARKS)
+    if field.type not in EXACT and not account:
+        return False
+    from collections import Counter
+
+    from app.language.codes import read_code
+
+    said = Counter(ch for ch in read_code(heard) if ch.isalnum())
+    given = Counter(ch for ch in rewrite.upper() if ch.isascii() and ch.isalnum())
+    return any(count > said[ch] for ch, count in given.items())
 
 
 def prompt_for(field: FieldDef) -> str | None:
