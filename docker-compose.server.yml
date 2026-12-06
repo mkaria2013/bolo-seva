@@ -1,0 +1,33 @@
+# Bolo Seva on a real server: HTTPS in front of the same two containers.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.server.yml up -d --build
+#
+# Needs SITE_HOST in .env: the name the server is reached by. With no domain of
+# your own, <the server's IP with dashes>.sslip.io works (203-0-113-7.sslip.io)
+# and still gets a real certificate. Set PUBLIC_BASE_URL=https://<SITE_HOST> too.
+# deploy/server-setup.sh does all of this on a fresh Ubuntu server.
+
+services:
+  web:
+    # Only Caddy is reachable from outside; the app's own port stays inside.
+    ports: !reset []
+
+  caddy:
+    image: caddy:2-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SITE_HOST: ${SITE_HOST:?Set SITE_HOST in .env (see docker-compose.server.yml)}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      web:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
+  caddy_config:

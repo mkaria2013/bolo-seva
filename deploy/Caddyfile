@@ -1,0 +1,6 @@
+# HTTPS for Bolo Seva on a server. Caddy gets and renews the certificate itself.
+# WebSockets (the phone line, the voice socket) pass through as they are.
+{$SITE_HOST} {
+	encode gzip
+	reverse_proxy web:8080
+}
