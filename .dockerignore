@@ -11,3 +11,5 @@
 **/.pytest_cache
 reference
 docs
+**/voice_cache
+**/voice_model

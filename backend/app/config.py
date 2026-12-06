@@ -30,8 +30,14 @@ DEFAULT_CHAINS: dict[str, tuple[str, ...]] = {
     # "hosted" borrows the public Bolo Seva server's voice (app/providers/hosted.py).
     # It stands aside unless HOSTED_SPEECH_URL asks for it, so a fresh clone keeps
     # the customer's voice on its own machine and falls to the browser engine.
+    # "prebaked" speaks a fixed line from audio baked at build time by
+    # scripts/prebake_voice.py, and "local" speaks everything else with a small
+    # model in this process. Both sit under the keyed providers on purpose: that
+    # voice is not theirs, and a chain that mixes the two changes voice
+    # mid-conversation. The two do share a voice with each other. With nothing
+    # baked and no model unpacked, each serves no language and is skipped.
     "stt": ("sarvam", "openai", "hosted", "browser"),
-    "tts": ("sarvam", "openai", "hosted", "browser"),
+    "tts": ("sarvam", "openai", "hosted", "prebaked", "local", "browser"),
     "llm": ("openai", "sarvam", "rules"),
     "ocr": ("openai", "fixture"),
 }

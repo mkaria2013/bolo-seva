@@ -55,7 +55,7 @@ Then open **<http://localhost:8080>**
 | | Works with **zero keys** | Needs a key |
 |---|---|---|
 | **Conversation** | Typing in Gujarati, Hindi or English | — |
-| **Voice** | The browser's own speech engine (Chrome) | Sarvam or OpenAI, for better accuracy |
+| **Voice** | The browser's own speech engine (Chrome), or [a small model of our own](#a-voice-of-our-own) | Sarvam or OpenAI, for better accuracy |
 | **Understanding** | Rule-based parsers per field type | OpenAI or Sarvam, for free-form speech |
 | **The form** | Bundled, SHA-256-verified official PDFs | Live fetch from the bank's own URL |
 | **Bank facts** | Dated JSON packs | — |
@@ -69,13 +69,74 @@ Anything that needs a key shows **"key not set"** in the Setup status panel and
 the app carries on. The entire demo path — speak, fill, download — has **no key
 dependency**.
 
-**Where the voice goes.** With no key, speech runs through the browser's own
-engine, so the audio goes wherever that browser sends it (Chrome sends it to
-Google) and never to a server we run. The filled PDF is built on your machine
-either way. For Sarvam-quality Gujarati without a key of your own, set
+**Where the voice goes.** With no key and nothing installed, speech runs
+through the browser's own engine, so the audio goes wherever that browser sends
+it (Chrome sends it to Google) and never to a server we run. [A voice of our
+own](#a-voice-of-our-own) keeps it off both. The filled PDF is built on your
+machine either way. For Sarvam-quality Gujarati without a key of your own, set
 `HOSTED_SPEECH_URL=on` to borrow the public Bolo Seva server; that is off until
 you ask for it, and when it is on the agent says so, in the customer's own
 language, in the consent question it will not move past without a spoken yes.
+
+### A voice of our own
+
+Without a key the agent speaks through the browser's engine, which reads
+Gujarati poorly and sends the text to whoever made the browser. A 22.5M-parameter
+model fixes both, and there are two ways to use it — install them together and
+they work together.
+
+**Bake the fixed lines.** Most of what the agent says holds no customer data:
+the greeting, the consent question, and the question for every box of every
+form. Those can be spoken once, before the first customer arrives, and read off
+the disk afterwards.
+
+```bash
+cd backend
+python -m pip install -r requirements-voice.txt
+python -I scripts/prebake_voice.py --dry-run      # how many lines, how many MB
+python -I scripts/prebake_voice.py --language gu-IN
+```
+
+That writes `backend/voice_cache/`, which the `prebaked` provider serves with
+no key and no network. Gujarati is 233 lines and about 35 MB; add
+`--language hi-IN --language mr-IN --language en-IN` for the rest, at roughly
+40 MB each.
+
+**Or speak anything.** A read-back holds a name and a mobile number, so it can
+never be baked. The `local` provider loads the same model into the server and
+says those sentences as they come, at about 11× real time: 0.07 s for *one
+moment*, 0.15 s for a name, 1.1 s for the longest thing the agent ever says, an
+Aadhaar number read out digit by digit. All of it inside the 1.5 s the voice
+loop waits before it plays a filler. The model is loaded while the server
+starts, so no turn pays the second that costs.
+
+```bash
+cd backend
+python -I scripts/prebake_voice.py --fetch-model --no-bake --language gu-IN
+```
+
+That unpacks `backend/voice_model/gu-IN/` (96 MB). `onnxruntime` and `numpy`
+stay installed for this one; nothing else changes, and no audio is written
+down — the bytes go from the model to the browser and are gone.
+
+Neither is required. With nothing baked and no model unpacked, both providers
+support no language and the router steps over them, exactly as before they
+existed. In Docker each is one build arg:
+
+```bash
+docker compose build --build-arg PREBAKE_VOICE="gu-IN" --build-arg WITH_LOCAL_VOICE="gu-IN" backend
+```
+
+Keep `prebaked` and `local` **below** the keyed providers in `TTS_CHAIN`, where
+they are by default. Above them they would read the prompts in one voice while
+Sarvam speaks the read-backs in another, and the voice would change
+mid-conversation. The two share a voice with each other, so the order between
+them only decides which does the work.
+
+The voice is [indic-tiny-tts-gujarati](https://huggingface.co/sulabhkatiyar/indic-tiny-tts-gujarati)
+and its siblings — 22.5M parameters, CC-BY-4.0, CPU only, about 7× faster than
+real time on one x86 core — trained on AI4Bharat's Rasa recordings (CC-BY-4.0).
+Both licences ask for credit, so keep this paragraph in anything you ship.
 
 ---
 
@@ -381,12 +442,13 @@ backend/
     products/      bank product facts, with dates and sources
     language/      Gujarati/Hindi/English parsers, transliteration, detection
     validators/    Aadhaar (Verhoeff), PAN, IFSC, mobile, PIN, dates
-    providers/     speech chains: Sarvam → OpenAI → browser
+    providers/     speech chains: Sarvam → OpenAI → baked audio → local model → browser
     api/  ws/      REST endpoints and the voice WebSocket
     demo_seed.py   makes one finished form as a fallback for a live demo
   scripts/
     ingest_form.py scans a bank PDF and proposes a field map
     make_pack.py   curates a proposal into a form pack
+    prebake_voice.py bakes the fixed lines and fetches the local voice model
 frontend/src/      React + Vite + Tailwind, mobile-first, Gujarati fonts
 nginx/             serves the built app on :8080 and proxies /api and /ws
 docs/              the pitch deck and the design rules
@@ -421,6 +483,9 @@ Everything runs with none of these set.
 | `STUDIO_TOKEN` | empty | Lets Form Studio save a pack when `APP_ENV` is not a development name. |
 | `AADHAAR_QR_CERT_PATH` | empty | A certificate to check the signature of an Aadhaar QR. Without it every QR is "not verified". |
 | `ALLOWED_ORIGINS` | empty | Other addresses whose pages may open the voice socket. |
+| `TTS_PREBAKE_DIR` | `backend/voice_cache` | Where [the baked voice](#a-voice-of-our-own) is read from. An empty or missing directory switches it off. |
+| `TTS_LOCAL_MODEL_DIR` | `backend/voice_model` | Where [the local model](#a-voice-of-our-own) is read from, one directory per language. No model there switches it off. |
+| `TTS_LOCAL_VOICE` | `female` | The local model's voice: `female` or `male`. |
 
 The speech and model keys, and every other setting, are listed in `.env.example`.
 

@@ -39,6 +39,15 @@ services:
       OPENAI_VISION_MODEL: ${OPENAI_VISION_MODEL:-}
       STT_CHAIN: ${STT_CHAIN:-}
       TTS_CHAIN: ${TTS_CHAIN:-}
+      # Where the voice baked by --build-arg PREBAKE_VOICE is read from.
+      # Empty means /srv/voice_cache, which is where the image bakes it.
+      TTS_PREBAKE_DIR: ${TTS_PREBAKE_DIR:-}
+      # Where the model fetched by --build-arg WITH_LOCAL_VOICE is read from,
+      # one directory per language. Empty means /srv/voice_model. No model
+      # there and the provider supports no language, so it is stepped over.
+      TTS_LOCAL_MODEL_DIR: ${TTS_LOCAL_MODEL_DIR:-}
+      # female (default) or male.
+      TTS_LOCAL_VOICE: ${TTS_LOCAL_VOICE:-}
       LLM_CHAIN: ${LLM_CHAIN:-}
       OCR_CHAIN: ${OCR_CHAIN:-}
       FORM_LIVE_FETCH: ${FORM_LIVE_FETCH:-}

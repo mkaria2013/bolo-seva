@@ -1,7 +1,9 @@
 """GET /api/health and GET /api/status.
 
-The status comes from the configuration only. It tells which provider each
-capability will try first. It does not call a provider. The provider router adds the live health data later.
+The status comes from the configuration, and from the disk where a provider is
+installed rather than configured. It tells which provider each capability will
+try first. It calls no provider and loads no model. The provider router adds the
+live health data later.
 
 A key value never goes into the response. Only "key set" or "key not set".
 """
@@ -38,6 +40,28 @@ KEYLESS_PROVIDERS: dict[CapabilityName, set[str]] = {
 }
 
 
+# Keyless too, but installed rather than configured: each is there only when a
+# build or a script put its files on the disk, so the panel has to look.
+INSTALLED_PROVIDERS: dict[CapabilityName, set[str]] = {CapabilityName.TTS: {"prebaked", "local"}}
+
+
+def _installed(name: str) -> bool:
+    """Does this provider have anything to serve? A look at the disk, not a load.
+
+    The answer decides what the Setup panel says about where the voice goes, so
+    it must be the same answer the router gets when it resolves the chain.
+    """
+    if name == "prebaked":
+        from app.providers.tts.prebaked import PrebakedTts
+
+        speaker = PrebakedTts()
+    else:
+        from app.providers.tts.local import LocalTts
+
+        speaker = LocalTts()
+    return any(speaker.supports(language) for language in speaker.languages)
+
+
 def _key_state(settings: Settings, provider: str) -> ProviderReason | None:
     """Return the key state of a keyed provider, or None for an unknown provider."""
     keys = {"sarvam": settings.sarvam_api_key, "openai": settings.openai_api_key}
@@ -52,6 +76,13 @@ def _provider(settings: Settings, cap: CapabilityName, name: str) -> ProviderSta
         return ProviderState(provider=name, ready=True, reason=ProviderReason.KEYLESS)
     if name in KEYLESS_PROVIDERS[cap]:
         return ProviderState(provider=name, ready=True, reason=ProviderReason.KEYLESS)
+    if name in INSTALLED_PROVIDERS.get(cap, ()):
+        ready = _installed(name)
+        return ProviderState(
+            provider=name,
+            ready=ready,
+            reason=ProviderReason.KEYLESS if ready else ProviderReason.DISABLED,
+        )
     reason = _key_state(settings, name)
     if reason is None:
         return ProviderState(

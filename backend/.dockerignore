@@ -12,3 +12,5 @@ data/
 *.sqlite*
 .env
 .env.*
+voice_cache/
+voice_model/

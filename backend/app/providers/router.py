@@ -50,8 +50,12 @@ KEYLESS_TERMINAL: dict[str, str] = {
 DEFAULT_CHAINS: dict[str, tuple[str, ...]] = {
     # "hosted" borrows the public Bolo Seva server's voice, and only when asked
     # (app/providers/hosted.py), so a fresh clone still speaks with Sarvam.
+    # "prebaked" reads a fixed line that was spoken at build time off the disk;
+    # "local" speaks anything else with a small model in this process. Neither
+    # needs a key, and with no baked audio and no model on disk both support no
+    # language and are skipped, so a fresh clone behaves as it always did.
     "stt": ("sarvam", "openai", "hosted", "browser"),
-    "tts": ("sarvam", "openai", "hosted", "browser"),
+    "tts": ("sarvam", "openai", "hosted", "prebaked", "local", "browser"),
     "llm": ("openai", "sarvam", "rules"),
     "ocr": ("openai", "fixture"),
 }
@@ -304,8 +308,10 @@ def default_registry() -> dict[tuple[str, str], ProviderFactory]:
     from app.providers.stt.openai import OpenAiStt
     from app.providers.stt.sarvam import SarvamStt
     from app.providers.tts.browser import BrowserTts
+    from app.providers.tts.local import LocalTts
     from app.providers.tts.mock import MockTts
     from app.providers.tts.openai import OpenAiTts
+    from app.providers.tts.prebaked import PrebakedTts
     from app.providers.tts.sarvam import SarvamTts
 
     classes: list[type[ProviderBase]] = [
@@ -317,6 +323,8 @@ def default_registry() -> dict[tuple[str, str], ProviderFactory]:
         SarvamTts,
         OpenAiTts,
         HostedTts,
+        PrebakedTts,
+        LocalTts,
         BrowserTts,
         MockTts,
         OpenAiLlm,

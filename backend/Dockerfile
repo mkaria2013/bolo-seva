@@ -30,11 +30,48 @@ RUN pip install -r requirements.txt
 
 COPY app ./app
 COPY scripts ./scripts
+COPY requirements-voice.txt .
+
+# A voice of our own, with no key and no account. Two ways to have one, both off
+# by default, both naming their languages as a space-separated list:
+#
+#   PREBAKE_VOICE    speaks the agent's FIXED lines here, at build time, and
+#                    ships the wavs. Adds about 35 MB per language and nothing
+#                    to the running image. Only the lines that hold nobody's
+#                    details can be baked, so a read-back is not among them.
+#   WITH_LOCAL_VOICE keeps the model in the image and speaks ANY sentence in
+#                    the process, about 0.1-0.6 s each. Adds about 90 MB of
+#                    packages, once, and 96 MB per language.
+#
+#   docker compose build --build-arg PREBAKE_VOICE="gu-IN" \
+#                        --build-arg WITH_LOCAL_VOICE="gu-IN" backend
+#
+# Either one is worth having; together the baked lines answer instantly and the
+# model covers everything else. With neither, the voice is the browser's own.
+# /srv/voice_cache and /srv/voice_model are where the two providers look, so
+# nothing has to be configured once this is built.
+ARG PREBAKE_VOICE=
+ARG WITH_LOCAL_VOICE=
+RUN if [ -n "$PREBAKE_VOICE" ] || [ -n "$WITH_LOCAL_VOICE" ]; then \
+      pip install -r requirements-voice.txt \
+      && if [ -n "$PREBAKE_VOICE" ]; then \
+           python -I scripts/prebake_voice.py \
+             $(for l in $PREBAKE_VOICE; do printf -- '--language %s ' "$l"; done) ; fi \
+      && if [ -n "$WITH_LOCAL_VOICE" ]; then \
+           python -I scripts/prebake_voice.py --fetch-model --no-bake \
+             $(for l in $WITH_LOCAL_VOICE; do printf -- '--language %s ' "$l"; done) ; fi \
+      && if [ -z "$WITH_LOCAL_VOICE" ]; then pip uninstall -y onnxruntime numpy; fi \
+      && pip uninstall -y huggingface-hub \
+      && rm -rf /root/.cache/huggingface ; fi
 
 # Run as a normal user. /srv/data is for the SQLite file and other runtime output.
+# The voice was written here by root, and the server reads it as app, so make
+# sure it can: the download sets its own permissions on what it unpacks.
 RUN useradd --create-home --uid 10001 app \
     && mkdir -p /srv/data \
-    && chown -R app:app /srv/data
+    && chown -R app:app /srv/data \
+    && for d in /srv/voice_cache /srv/voice_model; do \
+         if [ -d "$d" ]; then chmod -R a+rX "$d"; fi; done
 USER app
 
 EXPOSE 8000

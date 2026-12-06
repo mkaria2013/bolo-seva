@@ -9,6 +9,7 @@ Error rule: every non-2xx response has the body
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import os
 import re
@@ -152,6 +153,14 @@ def create_app(
 
             voice.set_transcriber(RouterTranscriber(app.state.providers))
             voice.set_synthesizer(RouterSynthesizer(app.state.providers))
+            # Load the keyless voice model, if one is unpacked, before the
+            # first customer: a cold model inside the first read-back would cost
+            # that turn a filler. On a thread, because the router speaks on one
+            # too, and the thread that warms it is the one that will use it.
+            # Reads a directory, never the network. With no model: instant.
+            from app.providers.tts import local as local_tts
+
+            await asyncio.to_thread(local_tts.warm)
         try:
             from app.products import facts as product_facts
 
