@@ -129,6 +129,9 @@ Without ffmpeg, or without a speech provider, the bot answers a voice note with
 - In the bot, `DELETE` erases the customer's session and the link to their number.
 - No message text and no number is written to a log.
 
+Setting this up on your own computer from scratch, step by step:
+[docs/whatsapp-on-another-pc.md](whatsapp-on-another-pc.md).
+
 ## Check that it works
 
 Start with the script. It uses the application's own provider and settings, so

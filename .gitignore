@@ -73,3 +73,6 @@ docs/demo-video/*.webm
 
 # A WhatsApp pairing QR written by scripts/evolution_pair.py.
 evolution-qr.png
+
+# Crash dumps from the Git Bash shell.
+*.stackdump

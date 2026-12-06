@@ -72,6 +72,20 @@ services:
     networks:
       - evolution
 
+  # The dashboard upstream ships on its own, beside the one the API serves at
+  # /manager. Open it, give it the server address and the API key, and it
+  # manages the instances. Same binding rule as the API.
+  evolution-manager:
+    container_name: bolo_evolution_manager
+    image: evoapicloud/evolution-manager:latest
+    restart: unless-stopped
+    depends_on:
+      - evolution-api
+    ports:
+      - "${EVOLUTION_BIND:-127.0.0.1}:3000:80"
+    networks:
+      - evolution
+
   evolution-postgres:
     container_name: bolo_evolution_postgres
     image: postgres:15
