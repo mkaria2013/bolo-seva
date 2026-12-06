@@ -1,0 +1,126 @@
+# An Evolution API server on this machine, to prove WhatsApp delivery works.
+#
+# Evolution drives an ordinary WhatsApp account, so it needs no business
+# verification and no approved template. That makes it the quick way to settle
+# whether the form really arrives. It is unofficial: WhatsApp may block the
+# number. Use a spare number, not a personal one, and read the warning in
+# docs/whatsapp-setup.md first.
+#
+#     export EVOLUTION_API_KEY=$(openssl rand -hex 24)
+#     docker compose -f docker-compose.evolution.yml up -d
+#     python backend/scripts/evolution_pair.py
+#
+# This file is separate from docker-compose.yml on purpose: the application
+# never needs it, and a demo must not depend on it.
+#
+# Why these values and not the ones upstream ships:
+#
+# * The API answers on 8081 here. Inside the container it still listens on
+#   8080, which is the port the application itself uses.
+# * Everything binds to 127.0.0.1. A global API key on an open port is a
+#   WhatsApp account somebody else can send from.
+# * Upstream's own compose file needs an external "dokploy-network", so it
+#   does not come up on a plain machine. There is no such network here.
+# * Upstream's .env.example points the database at host "postgres" and Redis at
+#   "localhost", neither of which matches its own services. These are the
+#   service names in this file.
+
+services:
+  evolution-api:
+    container_name: bolo_evolution_api
+    image: evoapicloud/evolution-api:latest
+    restart: unless-stopped
+    depends_on:
+      evolution-postgres:
+        condition: service_healthy
+      evolution-redis:
+        condition: service_started
+    # 8081 on this machine: 8080 belongs to the application.
+    #
+    # Loopback unless EVOLUTION_BIND says otherwise. EVOLUTION_BIND=0.0.0.0
+    # opens the dashboard to the local network, which is useful to pair from
+    # another device and is a real risk: the API key controls the linked
+    # WhatsApp account, so anybody on that network who gets it can send as
+    # that number. Open it only on a network you trust, and take it down
+    # afterwards with "down".
+    ports:
+      - "${EVOLUTION_BIND:-127.0.0.1}:8081:8080"
+    environment:
+      # Fails to start with a clear message when this is not set. There is no
+      # default on purpose: a known key is no key at all.
+      AUTHENTICATION_API_KEY: ${EVOLUTION_API_KEY:?set EVOLUTION_API_KEY to a long random value}
+      # The address Evolution hands out in the URLs it builds. Set
+      # EVOLUTION_PUBLIC_URL to this machine's address on the network when the
+      # dashboard is reached from another device.
+      SERVER_URL: ${EVOLUTION_PUBLIC_URL:-http://localhost:8081}
+      SERVER_PORT: 8080
+      DATABASE_PROVIDER: postgresql
+      DATABASE_CONNECTION_URI: postgresql://evolution:evolution@evolution-postgres:5432/evolution?schema=public
+      DATABASE_CONNECTION_CLIENT_NAME: bolo_seva
+      DATABASE_SAVE_DATA_INSTANCE: "true"
+      CACHE_REDIS_ENABLED: "true"
+      CACHE_REDIS_URI: redis://evolution-redis:6379/6
+      CACHE_REDIS_PREFIX_KEY: bolo_seva
+      CACHE_LOCAL_ENABLED: "false"
+      # The name WhatsApp shows the customer in "linked devices".
+      CONFIG_SESSION_PHONE_CLIENT: Bolo Seva
+      CONFIG_SESSION_PHONE_NAME: Chrome
+      LANGUAGE: en
+    volumes:
+      # The paired WhatsApp session. Lose this and the QR must be scanned again.
+      - evolution_instances:/evolution/instances
+    networks:
+      - evolution
+
+  # The dashboard upstream ships on its own, beside the one the API serves at
+  # /manager. Open it, give it the server address and the API key, and it
+  # manages the instances. Same binding rule as the API.
+  evolution-manager:
+    container_name: bolo_evolution_manager
+    image: evoapicloud/evolution-manager:latest
+    restart: unless-stopped
+    depends_on:
+      - evolution-api
+    ports:
+      - "${EVOLUTION_BIND:-127.0.0.1}:3000:80"
+    networks:
+      - evolution
+
+  evolution-postgres:
+    container_name: bolo_evolution_postgres
+    image: postgres:15
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: evolution
+      POSTGRES_USER: evolution
+      POSTGRES_PASSWORD: evolution
+    # Not published. Only the API talks to it, over the internal network.
+    volumes:
+      - evolution_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U evolution -d evolution"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks:
+      - evolution
+
+  evolution-redis:
+    container_name: bolo_evolution_redis
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: redis-server --port 6379 --appendonly yes
+    volumes:
+      - evolution_redis:/data
+    networks:
+      - evolution
+
+volumes:
+  evolution_instances:
+  evolution_postgres:
+  evolution_redis:
+
+networks:
+  evolution:
+    name: bolo-evolution
+    driver: bridge

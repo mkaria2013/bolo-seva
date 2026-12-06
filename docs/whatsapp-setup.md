@@ -57,6 +57,33 @@ to messages. The app refuses every webhook call until `META_WA_APP_SECRET` is se
 
 ### Evolution API
 
+**Run one on this machine.** There is a compose file for it, so no account and
+no business verification is needed:
+
+```
+export EVOLUTION_API_KEY=$(openssl rand -hex 24)
+docker compose -f docker-compose.evolution.yml up -d
+python backend/scripts/evolution_pair.py
+```
+
+The script creates the instance, writes the pairing QR to `evolution-qr.png`,
+waits for the phone, and then prints the lines to put in `.env`. Scan the image
+from the spare phone: WhatsApp > Settings > Linked devices > Link a device. The
+code expires in under a minute; run the script again for a new one.
+
+> **Use a spare number.** Evolution is not an official channel and WhatsApp's
+> terms do not allow it. The account can be blocked without notice. Never pair
+> a personal number or one a real customer depends on.
+
+The server answers on **8081**, because 8080 is the application's own port. It
+binds to `127.0.0.1` only: a global API key on an open port is a WhatsApp
+account somebody else can send from. `docker compose -f
+docker-compose.evolution.yml down -v` removes it and the paired session.
+
+Verified on 6 December 2026 against Evolution API 2.3.8: the instance is
+created, the QR is produced and scannable, and the connection state is
+reported. Nothing beyond that was tried, because pairing needs a real phone.
+
 | Variable | What it is |
 |---|---|
 | `WHATSAPP_PROVIDER=evolution` | switches the provider on |
@@ -102,9 +129,36 @@ Without ffmpeg, or without a speech provider, the bot answers a voice note with
 - In the bot, `DELETE` erases the customer's session and the link to their number.
 - No message text and no number is written to a log.
 
+Setting this up on your own computer from scratch, step by step:
+[docs/whatsapp-on-another-pc.md](whatsapp-on-another-pc.md).
+
 ## Check that it works
+
+Start with the script. It uses the application's own provider and settings, so
+a pass means the real path works, and a failure names the setting to change.
+
+```
+cd backend
+python scripts/verify_whatsapp.py --to +91XXXXXXXXXX              # preflight only
+python scripts/verify_whatsapp.py --to +91XXXXXXXXXX --send       # really send
+```
+
+It sends nothing without `--send`, and then it asks for the last four digits of
+the number first. The preflight prints which settings are present (never their
+values), and the Graph API version. Useful flags:
+
+| Flag | What it does |
+|---|---|
+| `--text-only` | A message with no file: tests the token by itself. |
+| `--pdf <path>` | Send a real filled form instead of the test page. |
+| `--protect` | Put a password on the PDF, as delivery does, and print it. |
+
+Then the rest:
 
 1. `GET /api/status` shows `whatsapp` with a provider that is ready.
 2. Finish a form at the desk. "Send to WhatsApp" appears under the download button.
 3. For the bot: send "hi" to the number. The greeting and the consent question
    come back.
+
+A message id means the service took the message, not that the phone showed it.
+Look at the phone.
