@@ -16,8 +16,10 @@ after a missed call.
 
 Endpoints, confirmed against Exotel's documentation (6 December 2026):
 
-* ``GET /v2_beta/Accounts/{sid}/IncomingPhoneNumbers`` lists the numbers. No
-  ``.json`` suffix on this one, unlike the v1 paths.
+* ``GET /v1/Accounts/{sid}/IncomingPhoneNumbers.json`` lists the numbers. The
+  documented path is ``/v2_beta/Accounts/{sid}/IncomingPhoneNumbers``, but the
+  boloseva2 trial account answers 404 there and 200 on the v1 path, so v1 is
+  asked first and v2_beta only if v1 is not there.
   https://developer.exotel.com/docs/exophones/api-reference/list-numbers
 * ``GET /v1/Accounts/{sid}/Balance.json`` is the credit left, which a trial
   account runs out of quickly. Failure here is not an error: some accounts do
@@ -85,14 +87,31 @@ def numbers_from(body: object) -> list[dict]:
     """The number entries out of a list answer, whatever shape the account returns."""
     if not isinstance(body, dict):
         return []
-    found = body.get("incoming_phone_numbers")
+    found = body.get("incoming_phone_numbers") or body.get("IncomingPhoneNumbers")
     if isinstance(found, list):
         return [entry for entry in found if isinstance(entry, dict)]
+    if isinstance(found, dict):  # v1 answers one number as an object, not a list of one
+        return [found]
     # Some accounts wrap it once more.
     response = body.get("response")
     if isinstance(response, dict):
         return numbers_from(response)
     return []
+
+
+def empty_answer(body: object) -> bool:
+    """True when the account answered "no numbers" rather than failing.
+
+    The v1 path says so with HTTP 200 and a RestException that is not an
+    exception: ``{"RestException": {"Status": 200, "Message": "No matching
+    results"}}``. Read as an error, that becomes "the account was not found",
+    which sends somebody looking for a problem with their key instead of
+    asking Exotel for a number.
+    """
+    if not isinstance(body, dict):
+        return False
+    rest = body.get("RestException")
+    return isinstance(rest, dict) and str(rest.get("Status")) == "200"
 
 
 def main() -> int:
@@ -126,7 +145,11 @@ def main() -> int:
         return 1
 
     assert sid and key and token
-    status, body = call(host, f"/v2_beta/Accounts/{sid}/IncomingPhoneNumbers", key, token)
+    # v1 first: it is what the trial account answers on. v2_beta is the
+    # documented path and may be the only one on other accounts.
+    status, body = call(host, f"/v1/Accounts/{sid}/IncomingPhoneNumbers.json", key, token)
+    if status == 404:
+        status, body = call(host, f"/v2_beta/Accounts/{sid}/IncomingPhoneNumbers", key, token)
 
     if status == 0:
         return 1
@@ -146,7 +169,7 @@ def main() -> int:
         print(json.dumps(body, indent=2)[:800] if body else "(no body)")
         return 1
 
-    found = numbers_from(body)
+    found = [] if empty_answer(body) else numbers_from(body)
     if not found:
         print("The account has no ExoPhone number yet.")
         print("\nA number is what somebody dials, so nothing can be demonstrated")

@@ -24,7 +24,7 @@ curl http://localhost:8080/api/telephony/ready
 
 | Field | False means |
 |---|---|
-| `provider` | `mock`: `EXOTEL_API_KEY` or `EXOTEL_API_TOKEN` is empty. |
+| `provider` | `mock`: `TELEPHONY_PROVIDER` is not `exotel`, or the key or token is empty. |
 | `webhook_secret` | `TELEPHONY_WEBHOOK_SECRET` is not set. Every webhook is refused without it. |
 | `answers_calls` | The two above, together. Until this is true, a call reaches nothing. |
 | `calls_back` | `EXOTEL_CALLER_ID` or `EXOTEL_APP_ID` is missing. Incoming calls still work. |
@@ -45,16 +45,35 @@ SARVAM_API_KEY=<your key>
 `OPENAI_API_KEY` also satisfies it. With neither, `speech` stays false and a
 caller hears nothing, however well Exotel is configured.
 
+**`HOSTED_SPEECH_URL=on` makes `speech` say true without giving you a voice.**
+The hosted provider is on the server side, so the readiness check accepts it;
+but the public deployment has no key of its own and answers
+`{"use_browser": true}`, which a phone cannot do. The call then connects and
+ends in silence. Trust `speech: true` only when a real key is behind it.
+
 ## 2. The account
 
 From **my.exotel.com > API Credentials**, into `.env` (never committed):
 
 ```
+TELEPHONY_PROVIDER=exotel
 EXOTEL_ACCOUNT_SID=boloseva2
 EXOTEL_API_HOST=api.exotel.com
 EXOTEL_API_KEY=<API KEY (USERNAME)>
 EXOTEL_API_TOKEN=<API TOKEN (PASSWORD), behind the eye icon>
 ```
+
+`TELEPHONY_PROVIDER` is the switch. It is `mock` by default, and with `mock`
+the phone channel is off however good the rest of the settings are.
+
+Then ask the account what it has, instead of hunting through the dashboard:
+
+```
+python backend/scripts/exotel_check.py
+```
+
+It proves the key and token are accepted, lists the numbers, and prints the
+`EXOTEL_CALLER_ID` line to paste back. It reads only and spends no credit.
 
 `EXOTEL_API_HOST` follows the account region, which that same page shows:
 `api.exotel.com` for Singapore, `api.in.exotel.com` for Mumbai. The wrong one
