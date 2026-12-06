@@ -8,7 +8,7 @@ from app.config import Settings
 def test_empty_environment_gives_safe_defaults():
     s = Settings.from_env({})
     assert s.primary_language == "gu-IN"
-    assert s.stt_chain == ("sarvam", "openai", "hosted", "browser")
+    assert s.stt_chain == ("sarvam", "elevenlabs", "openai", "hosted", "browser")
     assert s.llm_chain[-1] == "rules"
     assert s.openai_api_key is None and s.sarvam_api_key is None
 

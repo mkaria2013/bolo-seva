@@ -50,8 +50,11 @@ KEYLESS_TERMINAL: dict[str, str] = {
 DEFAULT_CHAINS: dict[str, tuple[str, ...]] = {
     # "hosted" borrows the public Bolo Seva server's voice, and only when asked
     # (app/providers/hosted.py), so a fresh clone still speaks with Sarvam.
-    "stt": ("sarvam", "openai", "hosted", "browser"),
-    "tts": ("sarvam", "openai", "hosted", "browser"),
+    # "elevenlabs" sits behind Sarvam: both speak Gujarati, but every
+    # ElevenLabs voice is American, British or Australian, so Sarvam's native
+    # one wins when its key is there. app/config.py holds the same list.
+    "stt": ("sarvam", "elevenlabs", "openai", "hosted", "browser"),
+    "tts": ("sarvam", "elevenlabs", "openai", "hosted", "browser"),
     "llm": ("openai", "sarvam", "rules"),
     "ocr": ("openai", "fixture"),
 }
@@ -59,6 +62,7 @@ DEFAULT_CHAINS: dict[str, tuple[str, ...]] = {
 # The key variable of each keyed provider name.
 KEY_ENV: dict[str, str] = {
     "sarvam": "SARVAM_API_KEY",
+    "elevenlabs": "ELEVENLABS_API_KEY",
     "openai": "OPENAI_API_KEY",
 }
 
@@ -300,21 +304,25 @@ def default_registry() -> dict[tuple[str, str], ProviderFactory]:
     from app.providers.llm.openai import OpenAiLlm
     from app.providers.llm.sarvam import SarvamLlm
     from app.providers.stt.browser import BrowserStt
+    from app.providers.stt.elevenlabs import ElevenLabsStt
     from app.providers.stt.mock import MockStt
     from app.providers.stt.openai import OpenAiStt
     from app.providers.stt.sarvam import SarvamStt
     from app.providers.tts.browser import BrowserTts
+    from app.providers.tts.elevenlabs import ElevenLabsTts
     from app.providers.tts.mock import MockTts
     from app.providers.tts.openai import OpenAiTts
     from app.providers.tts.sarvam import SarvamTts
 
     classes: list[type[ProviderBase]] = [
         SarvamStt,
+        ElevenLabsStt,
         OpenAiStt,
         HostedStt,
         BrowserStt,
         MockStt,
         SarvamTts,
+        ElevenLabsTts,
         OpenAiTts,
         HostedTts,
         BrowserTts,
