@@ -83,20 +83,44 @@ def call(host: str, path: str, key: str, token: str) -> tuple[int, object]:
         return 0, None
 
 
+def tidy(entry: dict) -> dict:
+    """One number in the same shape whichever path answered.
+
+    v2_beta says ``phone_number`` and carries ``capabilities``; v1 says
+    ``PhoneNumber`` and carries neither. Reading only v2_beta's spelling made
+    a number that was plainly there look like no number at all.
+    """
+    number = entry.get("phone_number") or entry.get("PhoneNumber") or ""
+    name = entry.get("friendly_name") or entry.get("FriendlyName") or ""
+    can = entry.get("capabilities")
+    # v1 does not say. A number that answers at all answers voice, so the
+    # absence of the field is not taken for the absence of the capability.
+    voice = can.get("voice", True) if isinstance(can, dict) else True
+    flow = entry.get("voice_url") or entry.get("VoiceUrl") or ""
+    return {"number": str(number), "name": str(name), "voice": bool(voice), "flow": str(flow)}
+
+
 def numbers_from(body: object) -> list[dict]:
-    """The number entries out of a list answer, whatever shape the account returns."""
+    """The number entries out of an answer, whatever shape the account returns."""
     if not isinstance(body, dict):
         return []
-    found = body.get("incoming_phone_numbers") or body.get("IncomingPhoneNumbers")
-    if isinstance(found, list):
-        return [entry for entry in found if isinstance(entry, dict)]
-    if isinstance(found, dict):  # v1 answers one number as an object, not a list of one
-        return [found]
+    for key in ("incoming_phone_numbers", "IncomingPhoneNumbers", "IncomingPhoneNumber"):
+        found = body.get(key)
+        if isinstance(found, list):
+            return [tidy(e) for e in found if isinstance(e, dict)]
+        if isinstance(found, dict):  # v1 answers a single number as an object
+            return [tidy(found)]
     # Some accounts wrap it once more.
     response = body.get("response")
     if isinstance(response, dict):
         return numbers_from(response)
     return []
+
+
+def app_id_from(flow_url: str) -> str:
+    """The App id at the end of ``.../exoml/start_voice/1412899``."""
+    tail = flow_url.rstrip("/").rsplit("/", 1)[-1]
+    return tail if tail.isdigit() else ""
 
 
 def empty_answer(body: object) -> bool:
@@ -183,23 +207,28 @@ def main() -> int:
 
     print(f"{len(found)} ExoPhone number(s) on this account:\n")
     for entry in found:
-        number = str(entry.get("phone_number") or "?")
-        name = entry.get("friendly_name") or ""
-        can = entry.get("capabilities")
-        voice = "voice" if isinstance(can, dict) and can.get("voice") else "no voice"
-        print(f"  {number}   {voice}   {name}")
+        flow = app_id_from(entry["flow"])
+        attached = f"flow {flow}" if flow else "no flow attached"
+        print(f"  {entry['number'] or '?'}   {'voice' if entry['voice'] else 'no voice'}   {attached}")
 
-    speaking = [e for e in found if not isinstance(e.get("capabilities"), dict) or e["capabilities"].get("voice")]
+    speaking = [e for e in found if e["voice"]]
     if not speaking:
         print("\nNone of them takes calls. An SMS-only number cannot be dialled.")
         return 1
 
-    chosen = str(speaking[0].get("phone_number") or "").lstrip("+")
-    print("\nPut this in .env:\n")
-    print(f"  EXOTEL_CALLER_ID={chosen}")
-    print("\nThen give the number a call flow: App Bazaar > Create App > Custom App,")
-    print("a Voicebot applet as its first step, and the answer address in its URL.")
-    print("docs/phone-setup.md has the address and the rest of it.")
+    chosen = speaking[0]
+    print("\nPut these in .env:\n")
+    print(f"  EXOTEL_CALLER_ID={chosen['number'].lstrip('+')}")
+    app_id = app_id_from(chosen["flow"])
+    if app_id:
+        print(f"  EXOTEL_APP_ID={app_id}")
+        print("\nThat flow is already on the number. Open it and make sure its first")
+        print("step is a Voicebot applet holding this application's answer address:")
+        print(f"  https://my.exotel.com/{sid}/flow-builder/{app_id}")
+    else:
+        print("\nThe number has no call flow yet. Make one in App Bazaar with a")
+        print("Voicebot applet as its first step, and put its id in EXOTEL_APP_ID.")
+    print("\ndocs/phone-setup.md has the answer address and the rest of it.")
 
     status, body = call(host, f"/v1/Accounts/{sid}/Balance.json", key, token)
     if status == 200 and isinstance(body, dict):
