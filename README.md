@@ -325,7 +325,8 @@ not understood, rejected at the read-back), by form and box only.
 - **By phone, for people without a smartphone.** A caller is asked the same
   questions by voice and types numbers on the keypad; a missed call is called
   back. The form goes to their WhatsApp. Needs a telephony account
-  (`TELEPHONY_PROVIDER`); see the limitations below.
+  (`TELEPHONY_PROVIDER`): [docs/phone-setup.md](docs/phone-setup.md) has the steps. See
+  the limitations below.
 - **Installed on a phone or a shared computer.** The site installs as an app
   and opens without a network (answers still need the server).
   `/desk?kiosk=1` is for a shared computer at a service centre: a large
