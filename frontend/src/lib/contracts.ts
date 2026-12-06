@@ -228,6 +228,8 @@ export interface SessionView {
   product_stage?: string | null;
   /** Optional boxes the customer can still add, in the order offered. */
   optional_fields?: string[];
+  /** Additive: the form is made and the agent still asks where to send it; the answer box stays open. */
+  delivery_open?: boolean;
   spelling_field?: string | null;
   last_heard?: string | null;
   form_id: string | null;

@@ -610,6 +610,9 @@ class SessionView(Contract):
     product_stage: str | None = None  # "area" / "decide" while the account is explained (additive)
     # Optional boxes the customer can still add, in the order they are offered (additive).
     optional_fields: list[str] = Field(default_factory=list)
+    # The form is made and the agent is still asking where to send it (additive). A screen
+    # that hides its answer box once the form is done keeps it open while this is true.
+    delivery_open: bool = False
     spelling_field: str | None = None
     last_heard: str | None = None
     form_id: str | None

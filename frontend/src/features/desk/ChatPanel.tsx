@@ -394,7 +394,10 @@ export function ChatPanel({
   const nextUser = pick(nextStep(conv)?.user);
   const live = conv.mode === "live";
   const demoMic = useDemoMic(conv, busy, () => act({ type: "next", source: "voice" }), nextUser);
-  const micOn = live && !busy && !isDone(conv);
+  // The form being made ends the questions, except the last one: "shall I send it to your
+  // WhatsApp?". While the agent waits for that answer the box and the microphone stay.
+  const answering = !isDone(conv) || conv.deliveryOpen;
+  const micOn = live && !busy && answering;
   const lang = conv.language ?? code;
   const browserMic = useLiveMic(micOn && !sttProvider, lang, (t) => send?.(t, "voice"));
   // Opt-in (`?voice=ws`): the microphone over /ws/voice. Without the flag `wsMic` is inert
@@ -402,7 +405,7 @@ export function ChatPanel({
   const [wsFlag] = useState(() => readVoiceTransport() === "ws");
   const wsSpoken = useRef(false);
   const wsMic = useWsMic({
-    enabled: wsFlag && live && !!sttProvider && !isDone(conv),
+    enabled: wsFlag && live && !!sttProvider && answering,
     busy,
     lang,
     session: voiceSession,
@@ -563,7 +566,7 @@ export function ChatPanel({
         </>
       </div>
 
-      {!isDone(conv) && (
+      {answering && (
         <div className={cx("grid grid-cols-[minmax(0,1fr)] gap-2 border-t border-band-fg/10 pb-2.5 pt-2 sm:gap-3 sm:pb-4 sm:pt-3", gutter)}>
           {!busy && (
             // Phones: one row that scrolls sideways, so many answers never push the chat off screen.
