@@ -1,0 +1,14 @@
+# The voice that needs no key. Not part of the app's own requirements: a copy
+# with none of this installed runs exactly as before, and the tests never
+# import any of it.
+#
+#   scripts/prebake_voice.py needs all three, at build time, to speak the fixed
+#   lines and to fetch the model.
+#   app/providers/tts/local.py, which speaks in the process, needs onnxruntime
+#   and numpy at run time. It never needs the hub: it is handed a directory.
+#
+# The Dockerfile installs this file for either build arg and then drops back to
+# whichever of the three that build still needs.
+onnxruntime==1.32.0
+numpy==2.5.5
+huggingface-hub==2.6.0

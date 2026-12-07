@@ -15,6 +15,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 from pypdf import PdfReader, PdfWriter
+from pypdf.actions import JavaScript
 from pypdf.generic import DictionaryObject, NameObject, TextStringObject
 from reportlab.pdfgen import canvas
 
@@ -75,7 +76,8 @@ def _blank_pdf() -> bytes:
 
 def _with_script(data: bytes) -> bytes:
     writer = PdfWriter(clone_from=PdfReader(io.BytesIO(data)))
-    writer.add_js("app.alert('EVILNAMESSCRIPT');")
+    # Document-level JavaScript: /Names -> /JavaScript -> /Names [name, action].
+    writer.add_open_action(JavaScript("app.alert('EVILNAMESSCRIPT');"))
     action = DictionaryObject(
         {
             NameObject("/S"): NameObject("/JavaScript"),
@@ -133,7 +135,10 @@ def test_sniff_reads_the_bytes_not_the_name() -> None:
 
 def test_scripts_open_actions_and_attachments_are_removed() -> None:
     dirty = _with_script(MOCK_PDF.read_bytes())
-    assert b"EVILOPENACTION" in dirty  # The fixture really carries the payload.
+    # The fixture really carries all three, so what follows tests the stripping
+    # and not a library that quietly stopped writing one of them.
+    for payload in (b"EVILOPENACTION", b"EVILNAMESSCRIPT", b"EVILATTACHMENT"):
+        assert payload in dirty
     clean = sanitize.sanitize(dirty)
     assert clean.removed >= 2
     root = PdfReader(io.BytesIO(clean.data)).trailer["/Root"]

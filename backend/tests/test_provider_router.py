@@ -19,6 +19,9 @@ from app.providers.stt.base import SttProvider
 from app.providers.tts.sarvam import parse_speakers
 
 KEYS = {"SARVAM_API_KEY": "test-sarvam", "OPENAI_API_KEY": "test-openai"}
+# A directory with no baked audio in it, so the prebaked voice stays out of the way.
+NOTHING_BAKED = "tests/nothing-is-baked-here"
+NO_MODEL = "tests/no-model-is-here"
 
 
 class Clock:
@@ -31,7 +34,17 @@ class Clock:
 
 def make(env: Mapping[str, str] | None = None, clock: Clock | None = None) -> ProviderRouter:
     # Offline by default: these tests are about the keyless path, with no network.
-    return ProviderRouter({"HOSTED_SPEECH_URL": "off", **(env or {})}, clock=clock or Clock())
+    # NOTHING_BAKED and NO_MODEL keep a developer's own baked audio and voice
+    # model out of the chain, so these tests say the same thing in CI.
+    return ProviderRouter(
+        {
+            "HOSTED_SPEECH_URL": "off",
+            "TTS_PREBAKE_DIR": NOTHING_BAKED,
+            "TTS_LOCAL_MODEL_DIR": NO_MODEL,
+            **(env or {}),
+        },
+        clock=clock or Clock(),
+    )
 
 
 # -- chain parsing -----------------------------------------------------------
@@ -39,7 +52,16 @@ def make(env: Mapping[str, str] | None = None, clock: Clock | None = None) -> Pr
 
 def test_parse_chain_default_when_empty() -> None:
     assert parse_chain("", "stt") == ("sarvam", "openai", "hosted", "browser")
-    assert parse_chain(None, "tts") == ("sarvam", "openai", "hosted", "browser")
+    # The voice has one step more: audio baked at build time, under the keyed
+    # providers and over the browser engine.
+    assert parse_chain(None, "tts") == (
+        "sarvam",
+        "openai",
+        "hosted",
+        "prebaked",
+        "local",
+        "browser",
+    )
 
 
 def test_parse_chain_cleans_input() -> None:
@@ -71,10 +93,16 @@ def test_keyless_resolves_to_browser_stub() -> None:
         assert res.provider is not None
         assert res.provider.name == "browser"
         assert res.provider.client_side
-        assert [(s.provider, s.reason) for s in res.skipped] == [
+        skipped = [
             ("sarvam", ProviderReason.KEY_NOT_SET),
             ("openai", ProviderReason.KEY_NOT_SET),
         ]
+        if cap == "tts":
+            # A test run has nothing baked and no model unpacked, so neither of
+            # the two keyless voices serves any language: both are stepped over.
+            skipped.append(("prebaked", ProviderReason.DISABLED))
+            skipped.append(("local", ProviderReason.DISABLED))
+        assert [(s.provider, s.reason) for s in res.skipped] == skipped
 
 
 def test_keyless_status_reports_offline_fallback() -> None:

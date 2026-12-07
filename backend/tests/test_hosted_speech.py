@@ -16,9 +16,16 @@ from app.providers import hosted
 from app.providers.hosted import DEFAULT_HOSTED_URL, HostedStt, HostedTts, hosted_url
 from app.providers.router import ClientSideFallback, ProviderError, ProviderRouter
 
+# A fresh clone has neither a baked voice nor the voice model: both come from an
+# opt-in step and neither is in the repository. A developer who has run that step
+# must not get a different answer from these tests than the clone does.
+FRESH_CLONE = {
+    "TTS_PREBAKE_DIR": "tests/nothing-is-baked-here",
+    "TTS_LOCAL_MODEL_DIR": "tests/no-model-is-here",
+}
 # Hosted speech is off unless it is asked for, so every test that exercises the
 # provider itself must ask.
-ON_ENV = {"HOSTED_SPEECH_URL": "on"}
+ON_ENV = {"HOSTED_SPEECH_URL": "on", **FRESH_CLONE}
 
 
 def test_off_unless_asked_for():
@@ -46,7 +53,7 @@ def test_never_calls_itself_on_the_hosted_server():
 
 def test_a_fresh_clone_keeps_the_voice_on_the_machine():
     """No key and no request for hosted speech: the browser engine, not our server."""
-    res = ProviderRouter({}).resolve("tts", "gu-IN")
+    res = ProviderRouter(FRESH_CLONE).resolve("tts", "gu-IN")
     assert res.provider is not None and res.provider.name == "browser"
 
 
@@ -57,11 +64,13 @@ def test_no_speech_provider_leaves_the_machine_on_a_default():
     and the read-back that repeats it, must not reach a server we run unless
     somebody asked for that. Only "browser" keeps both on the machine.
     """
-    router = ProviderRouter({})
+    router = ProviderRouter(FRESH_CLONE)
     for capability in ("stt", "tts"):
         res = router.resolve(capability, "gu-IN")
         assert res.provider is not None
         assert res.provider.name == "browser", f"{capability} left the machine by default"
+    # A copy that has baked its prompts answers from its own disk instead, which
+    # keeps the same promise; test_prebaked_tts.py holds that one.
 
 
 def test_hosted_comes_before_the_browser_once_it_is_asked_for():

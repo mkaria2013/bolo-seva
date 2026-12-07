@@ -10,18 +10,8 @@ name: bolo-seva
 
 services:
   backend:
-    build:
-      context: ./backend
-      args:
-        # 1 installs the engine of the local voice (see TTS_CHAIN in .env.example).
-        WITH_LOCAL_VOICE: ${WITH_LOCAL_VOICE:-0}
-    volumes:
-      # The local voices, fetched once with scripts/get_voices.py. A rebuild keeps them.
-      - voices:/srv/voices
+    build: ./backend
     environment:
-      LOCAL_TTS_DIR: /srv/voices
-      LOCAL_TTS_SPEED: ${LOCAL_TTS_SPEED:-}
-      LOCAL_TTS_THREADS: ${LOCAL_TTS_THREADS:-}
       APP_ENV: ${APP_ENV:-production}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:8080}
@@ -49,6 +39,15 @@ services:
       OPENAI_VISION_MODEL: ${OPENAI_VISION_MODEL:-}
       STT_CHAIN: ${STT_CHAIN:-}
       TTS_CHAIN: ${TTS_CHAIN:-}
+      # Where the voice baked by --build-arg PREBAKE_VOICE is read from.
+      # Empty means /srv/voice_cache, which is where the image bakes it.
+      TTS_PREBAKE_DIR: ${TTS_PREBAKE_DIR:-}
+      # Where the model fetched by --build-arg WITH_LOCAL_VOICE is read from,
+      # one directory per language. Empty means /srv/voice_model. No model
+      # there and the provider supports no language, so it is stepped over.
+      TTS_LOCAL_MODEL_DIR: ${TTS_LOCAL_MODEL_DIR:-}
+      # female (default) or male.
+      TTS_LOCAL_VOICE: ${TTS_LOCAL_VOICE:-}
       LLM_CHAIN: ${LLM_CHAIN:-}
       OCR_CHAIN: ${OCR_CHAIN:-}
       FORM_LIVE_FETCH: ${FORM_LIVE_FETCH:-}
@@ -117,6 +116,3 @@ services:
       retries: 5
       start_period: 5s
     restart: unless-stopped
-
-volumes:
-  voices:

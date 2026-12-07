@@ -1,16 +1,19 @@
 # Runtime dependencies. Pin every version (PLAN.md section 10).
-fastapi==0.115.12
-uvicorn[standard]==0.34.0
-pydantic==2.11.3
-pypdf==5.4.0
-reportlab==4.4.0
-# Shapes Gujarati and Hindi on the PDF cover sheet (vowel signs, conjuncts). Wheels for 3.11 to 3.13.
-uharfbuzz==0.51.1
+fastapi==0.165.0
+uvicorn[standard]==0.55.0
+pydantic==2.14.4
+# 7 removed PdfWriter.add_js, which only the upload tests used, for
+# add_open_action(JavaScript(...)). The same document-level name tree either way,
+# and app/forms/sanitize.py strips it either way.
+pypdf==7.2.0
+reportlab==5.1.2
+# Shapes Gujarati and Hindi on the PDF cover sheet (vowel signs, conjuncts). One abi3 wheel covers 3.11 and newer.
+uharfbuzz==0.57.0
 # Label and comb-cell detection for the ingester and anchored fields.
-pdfplumber==0.11.5
+pdfplumber==0.11.11
 # The document upload endpoint needs this for multipart parsing.
-python-multipart==0.0.20
+python-multipart==0.0.34
 # Ed25519 for the Branch Verify QR, and AES for password-protected PDFs.
 cryptography==50.0.2
 # Used only when a provider key is set. The app runs without it.
-httpx==0.28.1
+httpx==0.29.0

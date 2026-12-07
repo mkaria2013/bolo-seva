@@ -76,3 +76,11 @@ evolution-qr.png
 
 # Crash dumps from the Git Bash shell.
 *.stackdump
+
+# Audio baked by backend/scripts/prebake_voice.py: generated, large, and
+# rebuilt from the copy deck whenever that changes.
+backend/voice_cache/
+
+# The speech model unpacked by prebake_voice.py --fetch-model: 91 MB of ONNX,
+# downloaded, not written here.
+backend/voice_model/

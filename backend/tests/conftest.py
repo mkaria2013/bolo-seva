@@ -14,6 +14,12 @@ sys.path.insert(0, str(BACKEND_DIR))
 os.environ.setdefault("SESSION_DB_PATH", ":memory:")
 # Tests never call the network: no borrowing speech from the hosted server.
 os.environ["HOSTED_SPEECH_URL"] = "off"
+# Tests never read baked audio either, and never load the voice model: a
+# developer who has run scripts/prebake_voice.py must not get a different suite
+# from CI, and starting the app in a test must not load 96 MB of ONNX.
+# test_local_tts.py points both at its own directories.
+os.environ["TTS_PREBAKE_DIR"] = str(BACKEND_DIR / "tests" / "nothing-is-baked-here")
+os.environ["TTS_LOCAL_MODEL_DIR"] = str(BACKEND_DIR / "tests" / "no-model-is-here")
 # Most tests script a yes after every box. The lighter confirmation of low-risk
 # boxes has its own tests (test_confirm_tiers.py), which switch it on.
 os.environ["CONFIRM_MODE"] = "all_explicit"

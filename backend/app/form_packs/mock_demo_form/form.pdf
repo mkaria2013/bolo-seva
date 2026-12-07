@@ -1,5 +1,5 @@
 %PDF-1.4
-%“Œ‹ž ReportLab Generated PDF document http://www.reportlab.com
+%“Œ‹ž ReportLab Generated PDF document (opensource)
 1 0 obj
 <<
 /F1 2 0 R /F2 3 0 R
@@ -32,7 +32,7 @@ endobj
 endobj
 6 0 obj
 <<
-/Author (Bolo Seva) /CreationDate (D:20000101000000+00'00') /Creator (backend/scripts/make_mock_form.py) /Keywords () /ModDate (D:20000101000000+00'00') /Producer (ReportLab PDF Library - www.reportlab.com) 
+/Author (Bolo Seva) /CreationDate (D:20000101000000+00'00') /Creator (backend/scripts/make_mock_form.py) /Keywords () /ModDate (D:20000101000000+00'00') /Producer (ReportLab PDF Library - \(opensource\)) 
   /Subject (unspecified) /Title (Bolo Seva Demo Account Opening Form \(specimen\)) /Trapped /False
 >>
 endobj
@@ -214,24 +214,24 @@ endobj
 xref
 0 9
 0000000000 65535 f 
-0000000073 00000 n 
-0000000114 00000 n 
-0000000221 00000 n 
-0000000333 00000 n 
-0000000536 00000 n 
-0000000604 00000 n 
-0000000932 00000 n 
-0000000991 00000 n 
+0000000061 00000 n 
+0000000102 00000 n 
+0000000209 00000 n 
+0000000321 00000 n 
+0000000524 00000 n 
+0000000592 00000 n 
+0000000917 00000 n 
+0000000976 00000 n 
 trailer
 <<
 /ID 
 [<3cbe64373db7889268f01d2684ae1d72><3cbe64373db7889268f01d2684ae1d72>]
-% ReportLab generated PDF document -- digest (http://www.reportlab.com)
+% ReportLab generated PDF document -- digest (opensource)
 
 /Info 6 0 R
 /Root 5 0 R
 /Size 9
 >>
 startxref
-5149
+5134
 %%EOF
