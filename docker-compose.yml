@@ -10,8 +10,18 @@ name: bolo-seva
 
 services:
   backend:
-    build: ./backend
+    build:
+      context: ./backend
+      args:
+        # 1 installs the engine of the local voice (see TTS_CHAIN in .env.example).
+        WITH_LOCAL_VOICE: ${WITH_LOCAL_VOICE:-0}
+    volumes:
+      # The local voices, fetched once with scripts/get_voices.py. A rebuild keeps them.
+      - voices:/srv/voices
     environment:
+      LOCAL_TTS_DIR: /srv/voices
+      LOCAL_TTS_SPEED: ${LOCAL_TTS_SPEED:-}
+      LOCAL_TTS_THREADS: ${LOCAL_TTS_THREADS:-}
       APP_ENV: ${APP_ENV:-production}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:8080}
@@ -107,3 +117,6 @@ services:
       retries: 5
       start_period: 5s
     restart: unless-stopped
+
+volumes:
+  voices:

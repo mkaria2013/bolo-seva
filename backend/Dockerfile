@@ -28,13 +28,20 @@ RUN apt-get update \
 COPY requirements.txt .
 RUN pip install -r requirements.txt
 
+# The local voice (app/providers/tts/local.py): a speech engine that runs on this
+# machine with no key. Off unless asked for, like ffmpeg above:
+#   WITH_LOCAL_VOICE=1 in .env, or  docker compose build --build-arg WITH_LOCAL_VOICE=1 backend
+# The voices themselves are fetched once with scripts/get_voices.py.
+ARG WITH_LOCAL_VOICE=0
+RUN if [ "$WITH_LOCAL_VOICE" = "1" ]; then pip install sherpa-onnx==2.0.3; fi
+
 COPY app ./app
 COPY scripts ./scripts
 
 # Run as a normal user. /srv/data is for the SQLite file and other runtime output.
 RUN useradd --create-home --uid 10001 app \
-    && mkdir -p /srv/data \
-    && chown -R app:app /srv/data
+    && mkdir -p /srv/data /srv/voices \
+    && chown -R app:app /srv/data /srv/voices
 USER app
 
 EXPOSE 8000

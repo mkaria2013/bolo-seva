@@ -52,6 +52,14 @@ def _provider(settings: Settings, cap: CapabilityName, name: str) -> ProviderSta
         return ProviderState(provider=name, ready=True, reason=ProviderReason.KEYLESS)
     if name in KEYLESS_PROVIDERS[cap]:
         return ProviderState(provider=name, ready=True, reason=ProviderReason.KEYLESS)
+    if name == "local" and cap is CapabilityName.TTS:
+        # The voice on this machine: no key, but only there once its engine and voices are installed.
+        from app.providers.tts.local import LocalTts
+
+        ready = LocalTts().has_key()
+        return ProviderState(
+            provider=name, ready=ready, reason=ProviderReason.KEYLESS if ready else ProviderReason.DISABLED
+        )
     reason = _key_state(settings, name)
     if reason is None:
         return ProviderState(

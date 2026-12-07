@@ -304,6 +304,7 @@ def default_registry() -> dict[tuple[str, str], ProviderFactory]:
     from app.providers.stt.openai import OpenAiStt
     from app.providers.stt.sarvam import SarvamStt
     from app.providers.tts.browser import BrowserTts
+    from app.providers.tts.local import LocalTts
     from app.providers.tts.mock import MockTts
     from app.providers.tts.openai import OpenAiTts
     from app.providers.tts.sarvam import SarvamTts
@@ -319,6 +320,7 @@ def default_registry() -> dict[tuple[str, str], ProviderFactory]:
         HostedTts,
         BrowserTts,
         MockTts,
+        LocalTts,
         OpenAiLlm,
         SarvamLlm,
     ]
