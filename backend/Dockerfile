@@ -1,5 +1,7 @@
 # Backend image: FastAPI on port 8000, behind nginx. Not exposed to the host.
-FROM python:3.11-slim
+# The same Python that CI tests with. The voice packages in requirements-voice.txt
+# (numpy 2.5) need 3.12 or newer: on 3.11 a build that asked for a voice failed.
+FROM python:3.13-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
