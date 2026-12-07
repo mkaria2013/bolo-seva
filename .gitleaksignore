@@ -1,0 +1,8 @@
+# Findings the secret scan may pass over, one fingerprint a line
+# (commit:file:rule:line). Each names one line of one commit, so no rule is
+# loosened: the same text anywhere else is still reported.
+
+# A made-up PAN in a comment that explained how a code is read aloud. It is not
+# anyone's: the fourth letter is P and the rest is ABC..1234. The file was
+# removed in the next commit, but the scan reads history, where it stays.
+504a9e1dfe1aea9f9e7587fa4bbd7e918740453b:backend/app/language/speakable.py:pan-number:158
