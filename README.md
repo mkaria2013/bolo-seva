@@ -534,14 +534,19 @@ signed Branch Verify QR · a scam guard · a shorter conversation.
   `"verified": false` and the summary sheet warns the user.
 - **Gujarati speech recognition** with local accents, code-mixing and background
   noise is untested on our own data. The typed path works regardless.
-- **Some bank forms are image-only scans** with no text layer. Those need OCR
-  before they can be mapped; we found one and said so rather than faking it.
+- **Some bank forms carry no text layer**: an image-only scan, or a form whose
+  labels are drawn as outlines rather than written as words. Both are now read
+  by OCR (Docker only), and what comes back is weaker than a real text layer: a
+  word read wrongly gives a wrong question. The upload says so and the review
+  screen is where it is put right.
 - **Branch acceptance** of a printed pre-fill is not yet validated at scale.
 - **An uploaded form is mapped by the scanner alone.** A dense bank form still
   gives some wrong questions (a caption read as a box). Tick boxes on an
-  uploaded form are left empty, its questions use the form's own English
-  labels, and an image-only scanned PDF is refused. A photo of a paper form is
-  read (Docker only), but more weakly still: the words come from OCR, the cells
+  uploaded form are left empty, and its questions use the form's own English
+  labels. A form with no text layer is read by OCR (Docker only); it keeps the
+  cells drawn on the page, so answers still land in them, but a word read
+  wrongly gives a wrong question, and reading one adds up to a minute. A photo
+  of a paper form is read (Docker only), but more weakly still: the cells
   drawn on the paper are not found, so each answer is printed beside its label,
   and a badly lit or crooked photo gives wrong or missing questions. The review screen and
   the read-back are there for this.

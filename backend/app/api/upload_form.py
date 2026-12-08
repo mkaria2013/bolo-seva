@@ -41,7 +41,7 @@ from pydantic import BaseModel, ConfigDict, TypeAdapter, ValidationError
 
 from app.api import limits
 from app.db import seal
-from app.forms import autocurate, filler, ingest, photo
+from app.forms import autocurate, filler, ingest, photo, rasterize
 from app.forms.ephemeral import EphemeralPacks, Upload
 from app.forms.models import (
     AcroFormPlacement,
@@ -68,6 +68,16 @@ PARSE_TIMEOUT_S = 20.0
 # Reading the words off a photo takes longer than scanning a PDF's own text.
 PHOTO_TIMEOUT_S = 45.0
 PHOTO_WARNING = "This form was read from a photo. Check every box before you fill it."
+# A form whose labels are drawn carries no words to read, so they are read off a
+# picture of the page. That takes a few seconds a page, and runs after the scan.
+# This and PARSE_TIMEOUT_S together must stay under the 120 s that nginx waits
+# for the API (nginx/nginx.conf), or the citizen gets a gateway error instead of
+# the answer. 20 + 75 leaves a margin for the upload itself.
+OCR_BUDGET_S = 75.0
+DRAWN_WARNING = (
+    "The words on this form are drawn, so they were read as a picture. "
+    "Check every box before you fill it."
+)
 _PHOTO_UNREADABLE = (
     "The words on this photo could not be read. Take it again: the whole page, "
     "flat, straight from above, in good light. A JPG or PNG photo works."
@@ -211,6 +221,52 @@ def _store(request: Request) -> EphemeralPacks:
 def _scan(pdf: bytes) -> ingest.Proposal:
     """Scan and curate. Runs in a worker thread, under the time limit."""
     return autocurate.curate(ingest.propose(pdf))
+
+
+def _asks(proposal: ingest.Proposal) -> int:
+    """How many boxes this proposal would ask about."""
+    return sum(1 for f in proposal.fields if f.ask)
+
+
+def _read_drawn_pages(
+    pdf: bytes, proposal: ingest.Proposal
+) -> tuple[ingest.Proposal, bytes] | None:
+    """A second scan for a form whose labels are drawn, not written.
+
+    Such a page gives the scanner its cells but no words to name them with, so
+    every box stays unnamed and nothing can be asked. Here the words are read
+    off a picture of the page and laid under the page itself, which keeps the
+    cells. Runs in a worker thread, under its own time limit.
+
+    Returns the new proposal and the copy it was read from, or ``None`` when
+    there is nothing to read, when the reading fails, or when it found no more
+    than the first scan did. The caller then keeps the proposal it already had.
+
+    The copy goes into the pack, not only into the scan. The filler finds each
+    box by looking for its label in the pack's own PDF, and the form as it
+    arrived holds no such words. The copy keeps the page it came from on top,
+    so the citizen still gets the form they brought.
+    """
+    answered = {f.page for f in proposal.fields if f.ask}
+    pages = [n for n in rasterize.drawn_pages(pdf) if n not in answered]
+    if not pages:
+        return None
+    try:
+        enriched = rasterize.enrich(pdf, pages, deadline=time.monotonic() + OCR_BUDGET_S)
+    except Exception as exc:  # a page that cannot be read must not lose the upload
+        log.info("Drawn pages not read (%s).", type(exc).__name__)
+        return None
+    if enriched is pdf:
+        return None
+    try:
+        better = autocurate.curate(ingest.propose(enriched))
+    except Exception as exc:
+        log.info("The enriched copy could not be scanned (%s).", type(exc).__name__)
+        return None
+    if _asks(better) <= _asks(proposal):
+        return None
+    better.warnings.insert(0, DRAWN_WARNING)
+    return better, enriched
 
 
 def _summary(upload: Upload) -> UploadSummary:
@@ -361,6 +417,23 @@ def upload_form(
         log.info("Upload refused: the scan failed (%s, %d bytes).", type(exc).__name__, len(data))
         return _error(422, "unreadable", "This PDF cannot be read.")
 
+    # A form whose labels are drawn gives cells with no words against them. Read
+    # the words off a picture of those pages, under a limit of their own, and keep
+    # the result only when it asks about more than the first scan could.
+    source = clean.data
+    if not from_photo and _asks(proposal) == 0 and rasterize.available():
+        reading = _workers.submit(_read_drawn_pages, clean.data, proposal)
+        try:
+            read = reading.result(timeout=OCR_BUDGET_S)
+        except concurrent.futures.TimeoutError:
+            reading.cancel()  # Stops it only if it has not started.
+            log.info("The drawn pages passed %.0f s; the first scan stands.", OCR_BUDGET_S)
+        except Exception as exc:
+            log.info("The drawn pages could not be read (%s).", type(exc).__name__)
+        else:
+            if read is not None:
+                proposal, source = read
+
     if from_photo and not proposal.fields:
         return _error(422, "photo_unreadable", _PHOTO_UNREADABLE)
     if not proposal.fields and proposal.has_text_layer is False:
@@ -373,7 +446,7 @@ def upload_form(
     if from_photo:
         proposal.warnings.insert(0, PHOTO_WARNING)
     try:
-        upload = _store(request).add(clean.data, proposal)
+        upload = _store(request).add(source, proposal)
     except PackBuildError:
         return _error(422, "photo_unreadable" if from_photo else "no_fields", _PHOTO_UNREADABLE if from_photo else "No box to fill was found on this form.")
     log.info(

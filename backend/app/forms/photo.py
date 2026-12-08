@@ -59,6 +59,11 @@ def _languages() -> tuple[str, ...]:
     return tuple(code for code in LANGUAGES if code in listed)
 
 
+def languages() -> tuple[str, ...]:
+    """The form languages this machine can read. Empty when there is no reader."""
+    return _languages()
+
+
 def available() -> bool:
     """True when a photo can be read on this machine."""
     return bool(_languages())
