@@ -11,6 +11,9 @@ reportlab==5.1.2
 uharfbuzz==0.57.0
 # Label and comb-cell detection for the ingester and anchored fields.
 pdfplumber==0.11.11
+# Draws a page as a picture, so Tesseract can read a form whose labels are drawn
+# rather than written (app/forms/rasterize.py). One wheel, no system library.
+pypdfium2==5.15.2
 # The document upload endpoint needs this for multipart parsing.
 python-multipart==0.0.34
 # Ed25519 for the Branch Verify QR, and AES for password-protected PDFs.
