@@ -1379,3 +1379,22 @@ def test_the_caller_is_not_left_in_silence_while_the_form_is_made_and_sent(phone
     sent = line.press("1")
     assert t("phone_sending", GU) in sent
 
+
+def test_the_ways_a_caller_asks_to_hear_again_or_to_change_the_answer_before(phone) -> None:
+    make, voice, account, engine = phone
+    line = make()
+    line.say("હા")
+    _fill_until_mobile(line)
+    call = line.call
+    assert len(call._asked) >= 2
+    for said in ("પાછું બોલો", "રિપીટ કરો", "ફરીથી કહો", "સંભળાયું નહીં"):
+        assert call._asks_again(said), said
+    call._expects_yes_no = False
+    for said in ("પાછા", "આની પહેલાનું શું હતું", "પહેલાનું બદલવું છે", "બદલવું છે", "આગળનો જવાબ સુધારવો છે", "ભૂલ થઈ"):
+        asked = call._back_to(said)
+        assert asked and asked.endswith(t("phone_change_word", GU)), said
+    for said in ("હનુમાન મંદિર પાછળ સ્ટેશન રોડ રાજકોટ", "રમેશભાઈ પટેલ", "હા"):
+        assert call._back_to(said) is None and not call._asks_again(said), said
+    call._expects_yes_no = True  # a value is being read back
+    assert call._back_to("બદલવું છે") == t("no", GU)
+

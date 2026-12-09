@@ -129,16 +129,28 @@ WORDS_IN_GO_BACK = 3
 # Longer than that it must also speak of a question ("પાછળનો સવાલ પાછો પૂછો", heard on a live
 # call and not understood): "મંદિર પાછળ, સ્ટેશન રોડ" is an address, not a wish to go back.
 WORDS_IN_GO_BACK_QUESTION = 7
-_QUESTION_WORDS = ("સવાલ", "પ્રશ્ન", "सवाल", "प्रश्न", "question")
+_QUESTION_WORDS = (
+    "સવાલ", "પ્રશ્ન", "જવાબ", "શું હતું", "બદલ", "સુધાર", "ભૂલ",
+    "सवाल", "प्रश्न", "जवाब", "क्या था", "बदल", "सुधार", "गलती", "question", "answer", "change", "edit",
+)
+# "I want to change it", with no box named. A caller does not know the names of the boxes:
+# while a value is being read back it means "no, not that"; otherwise, the answer before.
+WORDS_IN_CHANGE = 4
+_CHANGE_WORDS = (
+    "બદલવું", "બદલવો", "બદલવી", "બદલો", "બદલી", "સુધારવું", "સુધારવો", "સુધારવી", "સુધારો", "ભૂલ થઈ", "ખોટું બોલાયું", "ખોટું લખાયું",
+    "बदलना", "बदलो", "सुधारना", "गलती हो गई", "बदलायचे", "change", "edit", "correct it", "mistake",
+)
 # "Say it again": the question is said again. Heard as "ફરીથી બોલો" and written into a box.
 WORDS_IN_REPEAT = 4
 _REPEAT_WORDS = (
-    "ફરીથી બોલો", "ફરી બોલો", "ફરીથી કહો", "ફરી કહો", "ફરીથી", "પાછું બોલો", "ફરી એક વાર", "શું કહ્યું",
+    "ફરીથી બોલો", "ફરી બોલો", "ફરીથી કહો", "ફરી કહો", "ફરીથી", "પાછું બોલો", "પાછું કહો", "ફરી એક વાર", "શું કહ્યું",
+    "રિપીટ", "રીપીટ", "રિપિટ", "બીજી વાર", "સંભળાયું નહીં", "સંભળાતું નથી", "रिपीट", "सुनाई नहीं",
     "फिर से बोलो", "फिर से बोलिए", "फिर से", "दोबारा", "क्या कहा", "पुन्हा सांगा", "पुन्हा", "repeat", "say again", "once more",
 )
 _BACK_WORDS = (
-    "પાછા", "પાછો", "પાછી", "પાછળ", "પાછું", "પાછલો", "પાછલા", "આગળનો સવાલ", "પહેલાનો સવાલ",
-    "पीछे", "वापस", "पिछला", "पिछले",
+    "પાછા", "પાછો", "પાછી", "પાછળ", "પાછું", "પાછલો", "પાછલા", "પાછલું", "આગળનો સવાલ", "પહેલાનો સવાલ",
+    "પહેલાનું", "પહેલાંનું", "પહેલાનો", "પહેલાંનો", "આની પહેલા", "આની પહેલાં", "એની પહેલા", "આગળનું", "આગળનો",
+    "पीछे", "वापस", "पिछला", "पिछले", "इससे पहले", "पहले वाला",
     "मागे", "परत", "मागचा",
     "go back", "back", "previous",
 )
@@ -869,9 +881,15 @@ class PhoneCall:
         """
         said = " ".join(tokens(text))
         count = len(said.split())
-        if len(self._asked) < 2 or not said or count > WORDS_IN_GO_BACK_QUESTION:
+        if not said or count > WORDS_IN_GO_BACK_QUESTION:
             return None
         back = any(words in said for words in _BACK_WORDS) or ("પહેલો" in said and "સવાલ" in said)
+        if not back and count <= WORDS_IN_CHANGE and any(" ".join(tokens(w)) in said for w in _CHANGE_WORDS):
+            if self._expects_yes_no:
+                return t("no", self.language)  # "change it", to a value just read out: not that one
+            back = True  # no box named: the one answered last
+        if len(self._asked) < 2:
+            return None
         if not back or (count > WORDS_IN_GO_BACK and not any(word in said for word in _QUESTION_WORDS)):
             return None
         try:
