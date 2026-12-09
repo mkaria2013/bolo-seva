@@ -63,20 +63,33 @@ log = logging.getLogger("app.api.upload_form")
 
 router = APIRouter(prefix="/forms/upload", tags=["upload"])
 
-# A PDF that takes longer than this to scan is refused, not waited for.
-PARSE_TIMEOUT_S = 20.0
+# A PDF that takes longer than this to scan is refused, not waited for. A real
+# bank form can be slow and still be sound: a 7-page account opening form drawn
+# as vector art carries about 1000 rectangles a page and takes 22 s to scan,
+# measured three times over. At the old 20 s such a form was called too complex
+# and never reached the reading below, so this leaves room for one.
+PARSE_TIMEOUT_S = 40.0
 # Reading the words off a photo takes longer than scanning a PDF's own text.
 PHOTO_TIMEOUT_S = 45.0
 PHOTO_WARNING = "This form was read from a photo. Check every box before you fill it."
 # A form whose labels are drawn carries no words to read, so they are read off a
 # picture of the page. That takes a few seconds a page, and runs after the scan.
+# Reading the pages and scanning them again takes about 40 s for that form.
 # This and PARSE_TIMEOUT_S together must stay under the 120 s that nginx waits
 # for the API (nginx/nginx.conf), or the citizen gets a gateway error instead of
-# the answer. 20 + 75 leaves a margin for the upload itself.
-OCR_BUDGET_S = 75.0
+# the answer. 40 + 70 leaves a margin for the upload itself.
+OCR_BUDGET_S = 70.0
 DRAWN_WARNING = (
     "The words on this form are drawn, so they were read as a picture. "
     "Check every box before you fill it."
+)
+# A Gujarati or Hindi form typed in a pre-Unicode font carries words that come
+# out as the wrong letters (app/forms/rasterize.py). Those pages are read as a
+# picture too, and the citizen is told, because this reading replaced what the
+# file itself said rather than only adding to it.
+GARBLED_WARNING = (
+    "The words on this form could not be read from the file itself, so they "
+    "were read as a picture. Check every box before you fill it."
 )
 _PHOTO_UNREADABLE = (
     "The words on this photo could not be read. Take it again: the whole page, "
@@ -223,50 +236,45 @@ def _scan(pdf: bytes) -> ingest.Proposal:
     return autocurate.curate(ingest.propose(pdf))
 
 
-def _asks(proposal: ingest.Proposal) -> int:
-    """How many boxes this proposal would ask about."""
-    return sum(1 for f in proposal.fields if f.ask)
+def _read_unreadable_pages(pdf: bytes) -> tuple[bytes, str | None]:
+    """Put a text layer on any page whose words cannot be read, and say why.
 
+    A page is unreadable in one of two ways. Its labels may be drawn instead of
+    written, which gives the scanner its cells but no words to name them with,
+    so every box stays unnamed and nothing can be asked. Or its words may be
+    there and wrong: a Gujarati or Hindi form typed in a pre-Unicode font reads
+    back as the wrong letters, which is worse, because the scanner believes
+    them and the agent reads them out. Either way the words are read off a
+    picture of the page and laid under the page itself, which keeps the cells.
+    Runs in a worker thread, under its own time limit.
 
-def _read_drawn_pages(
-    pdf: bytes, proposal: ingest.Proposal
-) -> tuple[ingest.Proposal, bytes] | None:
-    """A second scan for a form whose labels are drawn, not written.
-
-    Such a page gives the scanner its cells but no words to name them with, so
-    every box stays unnamed and nothing can be asked. Here the words are read
-    off a picture of the page and laid under the page itself, which keeps the
-    cells. Runs in a worker thread, under its own time limit.
-
-    Returns the new proposal and the copy it was read from, or ``None`` when
-    there is nothing to read, when the reading fails, or when it found no more
-    than the first scan did. The caller then keeps the proposal it already had.
+    This runs BEFORE the scan, not after it. Scanning a dense form costs about
+    as much as reading it does, and a form read afterwards has to be scanned
+    twice; together that passed what nginx waits for. Only a page the scanner
+    could not have read is touched; a sound page is left exactly as it was.
 
     The copy goes into the pack, not only into the scan. The filler finds each
     box by looking for its label in the pack's own PDF, and the form as it
-    arrived holds no such words. The copy keeps the page it came from on top,
-    so the citizen still gets the form they brought.
+    arrived holds no such words. The words go under the page they came from, so
+    the citizen still gets the form they brought.
+
+    Returns the form and the warning the citizen should see. The form comes back
+    unchanged, with no warning, when no page needed reading or none could be read.
     """
-    answered = {f.page for f in proposal.fields if f.ask}
-    pages = [n for n in rasterize.drawn_pages(pdf) if n not in answered]
-    if not pages:
-        return None
-    try:
-        enriched = rasterize.enrich(pdf, pages, deadline=time.monotonic() + OCR_BUDGET_S)
-    except Exception as exc:  # a page that cannot be read must not lose the upload
-        log.info("Drawn pages not read (%s).", type(exc).__name__)
-        return None
-    if enriched is pdf:
-        return None
-    try:
-        better = autocurate.curate(ingest.propose(enriched))
-    except Exception as exc:
-        log.info("The enriched copy could not be scanned (%s).", type(exc).__name__)
-        return None
-    if _asks(better) <= _asks(proposal):
-        return None
-    better.warnings.insert(0, DRAWN_WARNING)
-    return better, enriched
+    drawn, garbled = rasterize.unreadable_pages(pdf)
+    if not drawn and not garbled:
+        return pdf, None
+    read = rasterize.enrich(
+        pdf,
+        drawn + garbled,
+        deadline=time.monotonic() + OCR_BUDGET_S,
+        drop_text=tuple(garbled),
+    )
+    if read is pdf:
+        return pdf, None
+    # A form with both kinds of page is reported as garbled: that is the warning
+    # that says the file's own words were replaced, which is the stronger claim.
+    return read, GARBLED_WARNING if garbled else DRAWN_WARNING
 
 
 def _summary(upload: Upload) -> UploadSummary:
@@ -406,7 +414,22 @@ def upload_form(
                 warnings=[],
             )
 
-    future = _workers.submit(_scan, clean.data)
+    # A page whose labels are drawn carries no words to name its cells with, and
+    # a page typed in a pre-Unicode font carries the wrong ones. Read those pages
+    # first, so the form is scanned once and not twice.
+    source, read_warning = clean.data, None
+    if not from_photo and rasterize.available():
+        reading = _workers.submit(_read_unreadable_pages, clean.data)
+        try:
+            source, read_warning = reading.result(timeout=OCR_BUDGET_S)
+        except concurrent.futures.TimeoutError:
+            reading.cancel()  # Stops it only if it has not started.
+            log.info("The unread pages passed %.0f s; the form is scanned as it came.", OCR_BUDGET_S)
+        except Exception as exc:  # a page that cannot be read must not lose the upload
+            log.info("The unread pages could not be read (%s).", type(exc).__name__)
+            source, read_warning = clean.data, None
+
+    future = _workers.submit(_scan, source)
     try:
         proposal = future.result(timeout=PARSE_TIMEOUT_S)
     except concurrent.futures.TimeoutError:
@@ -417,22 +440,8 @@ def upload_form(
         log.info("Upload refused: the scan failed (%s, %d bytes).", type(exc).__name__, len(data))
         return _error(422, "unreadable", "This PDF cannot be read.")
 
-    # A form whose labels are drawn gives cells with no words against them. Read
-    # the words off a picture of those pages, under a limit of their own, and keep
-    # the result only when it asks about more than the first scan could.
-    source = clean.data
-    if not from_photo and _asks(proposal) == 0 and rasterize.available():
-        reading = _workers.submit(_read_drawn_pages, clean.data, proposal)
-        try:
-            read = reading.result(timeout=OCR_BUDGET_S)
-        except concurrent.futures.TimeoutError:
-            reading.cancel()  # Stops it only if it has not started.
-            log.info("The drawn pages passed %.0f s; the first scan stands.", OCR_BUDGET_S)
-        except Exception as exc:
-            log.info("The drawn pages could not be read (%s).", type(exc).__name__)
-        else:
-            if read is not None:
-                proposal, source = read
+    if read_warning is not None:
+        proposal.warnings.insert(0, read_warning)
 
     if from_photo and not proposal.fields:
         return _error(422, "photo_unreadable", _PHOTO_UNREADABLE)
