@@ -16,7 +16,7 @@ from __future__ import annotations
 import re
 
 from app.agent.assist import invents, only_words_of
-from app.agent.confirm import confirmation_text, mask_value, options_text, spoken_value
+from app.agent.confirm import confirmation_text, heard_choice, mask_value, options_text, spoken_value
 from app.agent.extract import Extraction, clean_name_text, extract
 from app.agent.handlers.common import (
     OFFER_TYPING_AFTER,
@@ -447,6 +447,8 @@ class AnswerMixin:
         self._commit(s)
         s.last_implicit = f.id
         shown = spoken_value(f, ex.value, lang)
+        if s.channel == "phone":
+            shown = heard_choice(f, shown)
         if ex.original and ex.original != ex.value:
             # What will print, with the customer's own words. On a call both are the same
             # sounds said twice, so the caller hears their own words once.

@@ -1398,3 +1398,39 @@ def test_the_ways_a_caller_asks_to_hear_again_or_to_change_the_answer_before(pho
     call._expects_yes_no = True  # a value is being read back
     assert call._back_to("બદલવું છે") == t("no", GU)
 
+
+def test_a_piece_with_no_words_is_not_sent_to_the_voice(phone, monkeypatch) -> None:
+    """Both voice services refuse "?" alone; on a live call that ended the call."""
+    monkeypatch.undo()
+    from app.agent.intents import IntentKind, detect_intent
+
+    make, voice, account, engine = phone
+    line = make()
+    before = len(voice.said)
+    line.call._say("દેશ: ભારત. ? — . બરાબર?", remember=False)
+    said = voice.said[before:]
+    assert said and all(any(ch.isalnum() for ch in piece) for piece in said) and not line.call.over
+    assert detect_intent("શું?", [], answering=True).kind is IntentKind.REPEAT
+
+
+def test_which_box_says_the_names_and_a_choice_is_said_without_its_examples(phone) -> None:
+    from app.agent.confirm import heard_choice
+    from app.forms.models import FieldDef, FieldType
+
+    choice = FieldDef.model_construct(id="occupation", type=FieldType.ENUM)
+    assert heard_choice(choice, "વ્યાવસાયિક (ડૉક્ટર, વકીલ)") == "વ્યાવસાયિક"
+    make, voice, account, engine = phone
+    line = make()
+    line.say("હા")
+    _fill_until_mobile(line)
+    session = engine.get(line.call.session_id)
+    pack = engine.packs.get(session.form_id)
+    from app.db.models import Awaiting
+
+    session.awaiting = Awaiting.FIELD_CHOICE
+    engine.store.save(session, force=True)
+    asked = line.say("કંઈક ન સમજાય એવું")
+    names = t("correction_which_names", GU, names="X").split("X")[0]
+    assert names in asked  # not "which box?" over and over: the names to choose from
+    assert pack is not None and line.say("બરાબર") and engine.get(line.call.session_id).awaiting is Awaiting.NOTHING
+

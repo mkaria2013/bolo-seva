@@ -459,6 +459,12 @@ S: dict[str, dict[str, str]] = {
         "mr": "ठीक आहे, {label} पुन्हा घेऊया.",
         "en": "All right, let us take the {label} again.",
     },
+    "correction_which_names": {
+        "gu": "કયું બદલવું છે? તેનું નામ કહો. જેમ કે: {names}. કંઈ બદલવું ન હોય તો 'બરાબર' કહો.",
+        "hi": "कौन सा बदलना है? उसका नाम बोलिए। जैसे: {names}। कुछ नहीं बदलना हो तो 'सही है' कहिए।",
+        "mr": "कोणते बदलायचे आहे? त्याचे नाव सांगा. जसे: {names}.",
+        "en": "Which one shall I change? Say its name. For example: {names}. If nothing needs changing, say 'correct'.",
+    },
     "correction_which": {
         "gu": "કયું ખાનું બદલવું છે? ખાનાનું નામ કહો.",
         "hi": "कौन-सा खाना बदलना है? खाने का नाम बताइए।",

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import logging
 
-from app.agent.confirm import display_value, mask_text
+from app.agent.confirm import display_value, heard_choice, mask_text
 
 log = logging.getLogger(__name__)
 from app.agent.handlers.common import _Turn
@@ -74,7 +74,9 @@ class ReviewMixin:
                     s.read_ok.append(field_id)
         elif yn is YesNo.NO:
             s.awaiting = Awaiting.FIELD_CHOICE
-            turn.say(t("correction_which", lang))
+            # A caller cannot see the boxes: the names are said with the question.
+            named = s.channel == "phone" and pack is not None
+            turn.say(self._which_box(s, pack, p, step) if named else t("correction_which", lang))
             turn.ask = False
         else:
             turn.say(t("yes_no_unclear", lang))
@@ -92,7 +94,7 @@ class ReviewMixin:
             # rest is said a few values at a time with no "part 2 of 7": on a live call
             # seven parts and seven yeses took two minutes and forty seconds.
             items = "; ".join(
-                f"{loc(f.label, lang)}: {display_value(f, s.values.get(f.id), lang)}"
+                f"{loc(f.label, lang)}: {heard_choice(f, display_value(f, s.values.get(f.id), lang))}"
                 for fid in self._heard_next(s, p)
                 if (f := pack.fieldmap.get(fid)) is not None
             )

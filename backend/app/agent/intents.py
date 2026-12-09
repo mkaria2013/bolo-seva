@@ -126,6 +126,7 @@ _REPEAT = _phrases([
     "repeat", "again", "say again", "pardon",
     "पुन्हा सांगा", "पुन्हा बोला", "पुन्हा", "परत सांगा", "परत एकदा", "काय म्हणालात", "काय म्हणाला",  # Marathi
 ])
+_WHAT = {w for p in _phrases(["શું", "હેં", "હે", "क्या", "काय", "what", "huh", "sorry"]) for w in p}
 _HELP = _phrases([
     "મદદ", "સમજાયું નહીં", "સમજ ન પડી", "ખબર નથી", "मदद", "समझ नहीं", "समझा नहीं", "पता नहीं",
     "help", "dont understand", "don't understand", "samajh nahi",
@@ -360,6 +361,8 @@ def detect_intent(text: str, fields: Sequence[FieldDef] = (), *, answering: bool
 
     if is_go_back(toks):
         return Intent(IntentKind.GO_BACK)
+    if len(toks) == 1 and toks[0] in _WHAT:
+        return Intent(IntentKind.REPEAT)  # "શું?": not heard. On a live call it was written as the country.
     if _any_phrase(_REPEAT, toks) and len(toks) <= 4:
         return Intent(IntentKind.REPEAT)
     # "help" or "મદદ" is a short plea; "Help line building, Ring road" is an address.

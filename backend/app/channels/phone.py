@@ -578,6 +578,10 @@ class PhoneCall:
         self._barge_loud = self._barge_quiet = self._peak = 0.0
         end = -1.0
         for piece in _stream_pieces(text):
+            if not any(ch.isalnum() for ch in piece):
+                # Only a "?" or a dash: there is nothing to say. Both voice services refuse
+                # such a piece, and on a live call that ended the call.
+                continue
             audio = self._speech.synthesize(_for_voice(piece), self.language.value)
             if audio is None:
                 log.info("Phone call ended: no voice available.")

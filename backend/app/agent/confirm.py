@@ -85,6 +85,17 @@ def in_groups(value: str, size: int, lang: Language) -> str:
     return ", ".join(" ".join(digits[i : i + size]) for i in range(0, len(digits), max(1, size)))
 
 
+def heard_choice(field: FieldDef, text: str) -> str:
+    """A choice as it is said on a call: its name, without the examples in brackets.
+
+    "વ્યાવસાયિક (ડૉક્ટર, વકીલ)" on a screen tells what the choice covers. Said
+    aloud to a computer engineer it sounds like "you are a doctor, a lawyer".
+    """
+    if field.type is not FieldType.ENUM:
+        return text
+    return re.sub(r"\s*\([^)]*\)", "", text).strip() or text
+
+
 def spoken_value(field: FieldDef, value: FieldValue, lang: Language) -> str:
     """The value as the agent says it, in the session language."""
     if value is None:
