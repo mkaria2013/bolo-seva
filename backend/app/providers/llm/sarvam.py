@@ -22,4 +22,6 @@ class SarvamLlm(LlmProvider):
         base = env_text(self.env, "SARVAM_BASE_URL", DEFAULT_BASE_URL).rstrip("/")
         url = env_text(self.env, "SARVAM_LLM_URL", base + "/v1/chat/completions")
         model = env_text(self.env, "SARVAM_LLM_MODEL", DEFAULT_MODEL)
-        return chat_completion(url, {"api-subscription-key": self.api_key()}, model, system, user, self.env)
+        return self.with_key(
+            lambda key: chat_completion(url, {"api-subscription-key": key}, model, system, user, self.env)
+        )
