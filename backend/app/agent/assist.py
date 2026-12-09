@@ -100,6 +100,20 @@ def invents(field: FieldDef, heard: str, rewrite: str) -> bool:
     return any(count > said[ch] for ch, count in given.items())
 
 
+def only_words_of(rewrite: str, heard: str) -> bool:
+    """True when every word of the model's rewrite is a word the customer said.
+
+    For a name picked out of a sentence: the model may leave words out, never
+    put one in. "મહેશભાઈ" from "મારા પિતા મહેશભાઈ છે" passes; a name the
+    customer did not say does not.
+    """
+    from app.language.normalize import tokens
+
+    said = set(tokens(heard))
+    words = tokens(rewrite)
+    return bool(words) and all(word in said for word in words)
+
+
 def prompt_for(field: FieldDef) -> str | None:
     """The system prompt for this one field, or None if the field is never sent."""
     if field.type is None or field.type in NEVER_SENT:

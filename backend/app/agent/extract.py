@@ -21,6 +21,7 @@ from app.language.banks import match_bank
 from app.language.codes import IFSC_FILLERS, PAN_FILLERS, read_code
 from app.language.dates import DATE_TRAILERS, DateReading, is_number_token, parse_date_detail
 from app.language.digits import to_ascii_digits
+from app.language.email_speech import parse_spoken_email
 from app.language.enum_match import match_enum, synonyms_for
 from app.language.mobile import collect_digits, parse_mobile
 from app.language.normalize import fold, tokens
@@ -82,6 +83,18 @@ _NAME_LEAD_INS = {
     fold(w) for w in ["જી", "હા", "હાં", "जी", "हाँ", "हां", "ji", "haan", "yes", "sir", "સાહેબ", "साहब", "हो", "होय"]
 }
 _NAME_PUNCT = " .,!?।"
+# The word that says "name" or "surname", in any of the languages. What stands before it
+# says whose name it is ("મારા પિતાનું", "my father's") and is never part of the name.
+_NAME_LABELS = {
+    fold(w)
+    for w in [
+        "નામ", "અટક", "સરનેમ", "ઉપનામ",
+        "नाम", "उपनाम", "सरनेम", "नाव", "आडनाव",
+        "name", "surname", "naam", "nam", "atak",
+    ]
+}
+_NAME_LINKS = {"is", "છે", "है", "आहे"}  # "name is ...": between the label and the name
+_NAME_LABEL_WITHIN = 6  # the label is looked for in the first words only: a name does not hold one
 
 
 def clean_name_text(text: str) -> str:
@@ -101,6 +114,19 @@ def clean_name_text(text: str) -> str:
             break
         cut(1)
     had_prefix = False
+    # "મારા પિતાનું નામ મહેશભાઈ છે", "મારી અટક પટેલ છે", "my father's name is Mahesh": whoever's
+    # name or surname it is, the name starts after the word that says "name". Without this
+    # the whole sentence was printed as the name ("MARI ATAK PATEL").
+    for at in range(min(len(keys), _NAME_LABEL_WITHIN) - 1, -1, -1):
+        if keys[at] in _NAME_LABELS and at + 1 < len(keys):
+            rest = keys[at + 1 :]
+            if rest[0] in _NAME_LINKS and len(rest) > 1:  # "name is Mahesh"
+                rest = rest[1:]
+            if all(k in _NAME_SUFFIXES or k in _LATIN_NAME_SUFFIXES for k in rest):
+                break  # "મારું નામ છે": nothing follows that could be a name
+            cut(len(keys) - len(rest))
+            had_prefix = True
+            break
     for prefix in _NAME_PREFIXES:
         if keys[: len(prefix)] == prefix and len(keys) > len(prefix):
             cut(len(prefix))
@@ -121,6 +147,28 @@ _NOT_NAME_WORDS = {
                 "want", "need", "bank", "account", "form",
                 "पाहिजे", "हवे", "हवं", "बँक", "बॅंक", "खाते", "खातं", "अर्ज"] for w in tokens(p)
 }
+
+
+_YEAR_BOX = ("annual", "yearly", "per_year", "year")
+_MONTH_WORDS = {
+    fold(w)
+    for w in [
+        "મહિને", "મહિનાના", "મહિનાનો", "મહિનાની", "મહિનામાં", "માસિક", "માસે",
+        "महीने", "महीना", "माह", "मासिक", "माहवार", "महिन्याला", "दरमहा",
+        "monthly", "month", "mahine", "mahina", "pm",
+    ]
+}
+
+
+def _asks_for_a_year(field: FieldDef) -> bool:
+    """A box for an amount over a year: "annual_income", "Yearly income"."""
+    label = (field.label.en or "").lower()
+    return any(mark in field.id for mark in _YEAR_BOX) or "annual" in label or "year" in label
+
+
+def _says_a_month(text: str) -> bool:
+    said = set(tokens(text))
+    return bool(said & _MONTH_WORDS) or "per month" in fold(text) or "a month" in fold(text)
 
 
 def _only_yes_no(text: str) -> bool:
@@ -269,7 +317,13 @@ def extract(
         r = validate_ifsc(read_code(text, IFSC_FILLERS))
     elif t is FieldType.INR_AMOUNT:
         amount = parse_amount(text)
-        return Extraction(ok=True, value=amount) if amount is not None else _bad("amount")
+        if amount is None:
+            return _bad("amount")
+        if _asks_for_a_year(field) and _says_a_month(text):
+            # "મહિને દસ હજાર મળે છે" in the yearly-income box was printed as ₹10,000 a year.
+            # The amount for the year is twelve times that, and the agent says so before the yes.
+            return Extraction(ok=True, value=amount * 12, warning="monthly_amount")
+        return Extraction(ok=True, value=amount)
     elif t is FieldType.ENUM:
         options = field.options or {}
         code = match_enum(text, options, synonyms_for(field.id, list(options)))
@@ -280,6 +334,12 @@ def extract(
             return _bad("yes_no")
         return Extraction(ok=True, value=yn is YesNo.YES)
     elif field.id == "email":
+        # What speech-to-text really writes ("મારું ઈમેલ રમેશ પટેલ 123@gmail.com છે.") is read by
+        # the same reader as the "where shall I send it" question. This box had its own, older
+        # reader, which took none of those forms: on a call an address was never understood.
+        heard = parse_spoken_email(text)
+        if heard:
+            return Extraction(ok=True, value=heard.upper())
         # "ramesh dot patel at gmail dot com", "રમેશ એટ જીમેલ ડોટ કોમ" (the read-back shows it).
         said = " " + fold(to_ascii_digits(text)) + " "
         for word, sign in (

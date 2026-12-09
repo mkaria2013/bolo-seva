@@ -70,7 +70,7 @@ RUN if [ -n "$PREBAKE_VOICE" ] || [ -n "$WITH_LOCAL_VOICE" ]; then \
 # The voice was written here by root, and the server reads it as app, so make
 # sure it can: the download sets its own permissions on what it unpacks.
 RUN useradd --create-home --uid 10001 app \
-    && mkdir -p /srv/data \
+    && mkdir -p /srv/data /srv/data/voice \
     && chown -R app:app /srv/data \
     && for d in /srv/voice_cache /srv/voice_model; do \
          if [ -d "$d" ]; then chmod -R a+rX "$d"; fi; done

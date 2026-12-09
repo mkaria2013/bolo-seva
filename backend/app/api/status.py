@@ -65,9 +65,15 @@ def _installed(name: str) -> bool:
 def _key_state(settings: Settings, provider: str) -> ProviderReason | None:
     """Return the key state of a keyed provider, or None for an unknown provider."""
     keys = {"sarvam": settings.sarvam_api_key, "openai": settings.openai_api_key}
-    if provider not in keys:
-        return None
-    return ProviderReason.KEY_SET if keys[provider] else ProviderReason.KEY_NOT_SET
+    if provider in keys:
+        return ProviderReason.KEY_SET if keys[provider] else ProviderReason.KEY_NOT_SET
+    # A keyed provider the settings do not name (Gnani): its key variable says.
+    from app.providers.keys import read_keys
+    from app.providers.router import KEY_ENV
+
+    if provider in KEY_ENV:
+        return ProviderReason.KEY_SET if read_keys(os.environ, KEY_ENV[provider]) else ProviderReason.KEY_NOT_SET
+    return None
 
 
 def _provider(settings: Settings, cap: CapabilityName, name: str) -> ProviderState:

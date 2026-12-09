@@ -1,4 +1,4 @@
-import type { FormSummary, LanguageCode, LocalizedText, SessionCreated, SessionView, TurnResponse } from "@/lib/contracts";
+import type { FormDetail, FormSummary, LanguageCode, LocalizedText, SessionCreated, SessionView, TurnResponse } from "@/lib/contracts";
 import {
   labelOf, initialState, log, reducer as demoReducer, say, type Action, type ConversationState, type Source,
 } from "@/features/desk/conversation/reducer";
@@ -181,7 +181,15 @@ const AREA = {
   village: { gu: "ગામ", en: "Village", hi: "गाँव", mr: "गाव" },
 } as const;
 
-export function liveSuggestions(s: ConversationState): string[] {
+/** More choices than this are a list to read, not buttons to tap. */
+const MAX_CHOICE_BUTTONS = 6;
+
+/**
+ * The answers offered as buttons under the chat. `form` is the form on screen:
+ * with it, a box that has fixed choices (marital status, occupation, any choice
+ * on any form) offers exactly those choices, so the customer can tap one or say it.
+ */
+export function liveSuggestions(s: ConversationState, form?: Pick<FormDetail, "fields"> | null): string[] {
   const l = short(s.language);
   if (s.state === "GREETING" || s.state === "CONSENT" || s.state === "SECTION_READ_BACK") return [YES[l], NO[l]];
   // The engine matches the bank's full name from its pack, so offer exactly that.
@@ -208,6 +216,13 @@ export function liveSuggestions(s: ConversationState): string[] {
   if (s.state === "FILLING") {
     if (s.heard) return [YES[l], NO[l]];
     if (s.spelling) return []; // spelling a name: sample answers would be wrong here
+    const field = s.current ? form?.fields.find((f) => f.id === s.current) : undefined;
+    if (field?.type === "bool") return [YES[l], NO[l]];
+    if (field?.type === "enum" && field.options) {
+      // The form's own choices, in its own order: the same words the agent says.
+      const choices = Object.values(field.options).map((label) => label[l] ?? label.en);
+      if (choices.length >= 2 && choices.length <= MAX_CHOICE_BUTTONS) return choices;
+    }
     return (s.current && FIELD_SAMPLES[s.current]?.map((x) => x[l])) || [];
   }
   return [];

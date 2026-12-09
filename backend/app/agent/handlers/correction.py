@@ -56,11 +56,36 @@ class CorrectionMixin:
         if field_id is None:
             field_id, _ = match_field_by_label(tokens(text), self._correctable(s, pack, p))
         if field_id is None:
-            turn.say(t("correction_which", lang))
+            # Part of a name, or a name three boxes share ("સરનામું"): the first box it fits.
+            filled = [f for f in self._correctable(s, pack, p) if s.values.get(f.id) not in (None, "")]
+            field_id, _ = match_field_by_label(tokens(text), filled, loose=True)
+        if field_id is None:
+            # Not understood. "Which box?" again tells nobody what the boxes are called:
+            # on a live call it was asked over and over. Say the names to choose from.
+            turn.say(self._which_box(s, pack, p, step))
             turn.ask = False
             return
         s.awaiting = Awaiting.NOTHING
         self._clear(s, pack, field_id, turn)
+
+    NAMES_OFFERED = 8
+
+    def _which_box(self, s: SessionState, pack: FormPack, p: Plan | None, step: Step) -> str:
+        """ "Which box?", with the names of the boxes that can be changed."""
+        fields = [f for f in self._correctable(s, pack, p) if s.values.get(f.id) not in (None, "")]
+        if step.state is AgentState.SECTION_READ_BACK and p is not None:
+            if s.channel == "phone":
+                just_read = [i for i in p.required if i not in s.read_ok][: self.NAMES_OFFERED]
+            else:
+                part = open_part(read_back_parts(pack, p.required), s.read_ok)
+                just_read = part[1] if part else []
+            first = [f for f in fields if f.id in just_read]
+            fields = first + [f for f in fields if f.id not in just_read]
+        names = [name for f in fields if (name := loc(f.label, s.language))]
+        names = list(dict.fromkeys(names))[: self.NAMES_OFFERED]
+        if not names:
+            return t("correction_which", s.language)
+        return t("correction_which_names", s.language, names=", ".join(names))
 
     # ------------------------------------------------------ the refused form
 
@@ -254,6 +279,7 @@ class CorrectionMixin:
         s.extra_fields.clear()
         s.said.clear()
         s.read_ok.clear()
+        s.asked.clear()
         s.pending = None
         s.awaiting = Awaiting.NOTHING
         s.spelling_for = None

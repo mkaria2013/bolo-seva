@@ -236,6 +236,7 @@ FORM_FIELDS: dict[str, object] = {
     "extra_fields": ["a"],
     "said": ["say_something"],
     "read_ok": ["a"],
+    "asked": ["a"],
     "pending": PendingValue(field_id="a", value="x"),
     "awaiting": Awaiting.SPELLING,
     "spelling_for": "a",

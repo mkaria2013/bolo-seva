@@ -40,11 +40,9 @@
       "address_pincode",
       "perm_line_1",
       "perm_city_state",
-      "perm_country",
       "perm_pincode",
       "comm_line_1",
       "comm_city_state",
-      "comm_country",
       "comm_pincode",
       "occupation",
       "annual_income"
@@ -57,7 +55,9 @@
     ],
     "force": {
       "mobile_country_code": "91",
-      "address_country": "INDIA"
+      "address_country": "INDIA",
+      "perm_country": "INDIA",
+      "comm_country": "INDIA"
     },
     "optional": [
       "email",
@@ -127,11 +127,9 @@
       "address_pincode",
       "perm_line_1",
       "perm_city_state",
-      "perm_country",
       "perm_pincode",
       "comm_line_1",
       "comm_city_state",
-      "comm_country",
       "comm_pincode"
     ],
     "skip": [
@@ -142,7 +140,9 @@
     "force": {
       "mobile_country_code": "91",
       "marital_status": "single",
-      "address_country": "INDIA"
+      "address_country": "INDIA",
+      "perm_country": "INDIA",
+      "comm_country": "INDIA"
     },
     "optional": [
       "email",

@@ -63,8 +63,24 @@ def _leading_ho(toks: list[str]) -> bool:
     return len(toks) == 1 or toks[1] not in _HO_GOES_ON
 
 
+# "No problem": a yes that is said with a word for no. Heard on a live call at a
+# read-back ("હા, વાંધો નહીં"), where it was taken for a new address and printed.
+_NO_PROBLEM = [
+    tokens(w)
+    for w in (
+        "વાંધો નહીં", "વાંધો નથી", "વાંધો નહિ", "કોઈ વાંધો નહીં", "કોઈ વાંધો નથી",
+        "कोई बात नहीं", "कोई दिक्कत नहीं", "हरकत नाही", "काही हरकत नाही", "no problem", "no issue",
+    )
+]
+
+
 def read_yes_no(text: str) -> YesNo:
     toks = tokens(text)
+    for phrase in _NO_PROBLEM:
+        if phrase_in(phrase, toks):
+            rest = [tok for tok in toks if tok not in phrase]
+            other_no = any(phrase_in(p, rest) for p in NO_PHRASES)
+            return YesNo.UNCLEAR if other_no else YesNo.YES
     yes = any(phrase_in(p, toks) for p in YES_PHRASES) or _leading_ho(toks)
     no = any(phrase_in(p, toks) for p in NO_PHRASES)
     negated = any(tok in _NEGATORS for tok in toks)

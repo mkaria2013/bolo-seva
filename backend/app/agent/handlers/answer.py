@@ -15,9 +15,9 @@ from __future__ import annotations
 
 import re
 
-from app.agent.assist import invents
-from app.agent.confirm import confirmation_text, mask_value, options_text, spoken_value
-from app.agent.extract import Extraction, extract
+from app.agent.assist import invents, only_words_of
+from app.agent.confirm import confirmation_text, heard_choice, mask_value, options_text, spoken_value
+from app.agent.extract import Extraction, clean_name_text, extract
 from app.agent.handlers.common import (
     OFFER_TYPING_AFTER,
     SPELL_AFTER_NOES,
@@ -51,7 +51,7 @@ from app.forms.models import (
 from app.forms.pack import FormPack
 from app.language.digits import to_ascii_digits
 from app.language.normalize import tokens
-from app.language.spelling import letter_by_letter, spell
+from app.language.spelling import letter_by_letter, spell, spoken_letters
 
 # A value said again after its box was left (see ``_late_correction``): how far back to look,
 # and which kinds can be told apart from an answer to the box now asked.
@@ -69,6 +69,47 @@ _WHOLE = {
     FieldType.IFSC: re.compile(r"[A-Z]{4}0[A-Z0-9]{6}"),
     FieldType.PAN: re.compile(r"[A-Z]{5}\d{4}[A-Z]"),
 }
+
+
+MAX_SPOKEN_CHOICES = 5  # more choices than this are too many to say in one question
+# A box for one part of a name: more than this many words in it is a sentence, not a name.
+_ONE_PART_NAME = ("first_name", "last_name", "middle_name", "surname")
+WORDS_IN_ONE_PART = 2
+WORDS_IN_A_NAME = 4
+
+
+_PHONE_ACKS = ("implicit_ack", "implicit_ack_ok", "implicit_ack_good")
+_FIRST_NAME, _LAST_NAME = "first_name", "last_name"
+
+
+def _first_and_last(f: FieldDef, text: str, upcoming: list[FieldDef]) -> tuple[str, list[tuple[str, str]]]:
+    """ "રમેશ પટેલ" said for the first name, when the surname is the next question.
+
+    Asked for a first name, most people give their whole name. Taken whole it
+    prints "RAMESH PATEL" as the first name, and the surname is asked again.
+    Exactly two words, and the surname box of the same person coming up: the
+    first word answers this box and the second waits for the next. Each is
+    still read back on its own. Three words are left alone: the middle one is
+    a father's or a husband's name as often as it is a middle name.
+    """
+    if f.type is not FieldType.NAME or not f.id.endswith(_FIRST_NAME):
+        return text, []
+    last_id = f.id[: -len(_FIRST_NAME)] + _LAST_NAME
+    if not any(g.id == last_id and g.type is FieldType.NAME for g in upcoming[:3]):
+        return text, []
+    words = clean_name_text(text).split()
+    if len(words) != 2:
+        return text, []
+    return words[0], [(last_id, words[1])]
+
+
+def _wordy_name(f: FieldDef, ex: Extraction) -> bool:
+    """A name the rules accepted that has more words than its box is for."""
+    if f.type is not FieldType.NAME or any(k in f.id for k in ("bank", "branch")):
+        return False
+    words = len(str(ex.original or ex.value).split())
+    limit = WORDS_IN_ONE_PART if any(part in f.id for part in _ONE_PART_NAME) else WORDS_IN_A_NAME
+    return words > limit
 
 
 def _whole_answer_kind(text: str) -> FieldType | None:
@@ -107,12 +148,19 @@ class AnswerMixin:
             elif s.pending.same:
                 parts.append(t("confirm_same", lang, label=loc(f.label, lang), value=str(s.pending.value)))
             elif s.pending.spelled:
-                parts.append(t("confirm_spelled", lang, letters=letter_by_letter(str(s.pending.value))))
+                spelled = str(s.pending.value)
+                # "Z-A-V-E-R" is for the eye. On a call the letters are said by their names.
+                letters = spoken_letters(spelled, lang.value) if s.channel == "phone" else ""
+                parts.append(t("confirm_spelled", lang, letters=letters or letter_by_letter(spelled)))
             else:
-                parts.append(confirmation_text(f, s.pending.value, lang, s.pending.original))
+                parts.append(confirmation_text(f, s.pending.value, lang, s.pending.original, heard_only=s.channel == "phone"))
             return " ".join(parts)
         if _same_leader(pack, f):
             return t("ask_same_as", lang, label=loc(f.label, lang))
+        if f.type is FieldType.ENUM and 2 <= len(f.options or {}) <= MAX_SPOKEN_CHOICES:
+            # The choices are part of the question. Before, they were said only after a
+            # wrong answer, so the customer had to guess what the form allows.
+            return t("ask_choice", lang, label=loc(f.label, lang), options=options_text(f, lang, heard_only=s.channel == "phone"))
         return t("ask_field", lang, label=loc(f.label, lang))
 
     def _fill(
@@ -125,7 +173,15 @@ class AnswerMixin:
         if s.pending is not None:
             yn = read_yes_no(text)
             if yn is YesNo.YES:
+                # A block copied from the current address ("the same"): the caller agreed to
+                # exactly that, and the current address has its own read-back.
+                agreed = [field_id, *s.pending.copies] if s.pending.same else [field_id]
                 self._commit(s)
+                if s.channel == "phone":
+                    # On a call every word costs the caller time. This value was read out
+                    # on its own and agreed to: that was its read-back, and the read-back
+                    # at the end of the section does not say it a second time.
+                    s.read_ok.extend(i for i in agreed if i not in s.read_ok)
                 self._cross_say(s, pack, field_id, src, turn)
                 self._take_queued(s, pack, src, turn)
                 return
@@ -155,7 +211,8 @@ class AnswerMixin:
                         # Saying it again gives the same spelling: ask for it letter by letter.
                         s.awaiting = Awaiting.SPELLING
                         s.spelling_for = field_id
-                        turn.say(t("spell_ask", lang))
+                        # A caller has no screen to type on: the phone's words do not offer one.
+                        turn.say(t("spell_ask_phone" if s.channel == "phone" else "spell_ask", lang))
                         turn.ask = False  # the spelling request is the question
                         return
                 turn.say(t("value_rejected", lang))
@@ -213,6 +270,8 @@ class AnswerMixin:
                 text = trimmed
             else:
                 extras = []
+        if not extras:
+            text, extras = _first_and_last(f, text, upcoming if p_now is not None else [])
         s.pending_queue = [QueuedAnswer(field_id=i, text=words) for i, words in extras]
 
         if self._late_number_in_text(s, pack, f, text, src, turn):
@@ -229,6 +288,16 @@ class AnswerMixin:
                 if again.ok:
                     ex = again
                     guessed = True  # a rewrite is a guess: it always waits for a yes
+        if ex.ok and self.assist is not None and _wordy_name(f, ex):
+            # A sentence in a box for one name ("my father, his name, people call him Mahesh").
+            # The rules took all of it. The model may pick the name out, and only out: every
+            # word it gives must be one the customer said, so it cannot supply a name.
+            picked = self.assist(f, text, lang)
+            if picked and only_words_of(picked, text):
+                again = extract(f, picked, values=s.values, today=self.today())
+                if again.ok and again.value != ex.value:
+                    ex = again
+                    guessed = True
         self._field_stat(
             s, pack, field_id, attempts=1, typed=int(src is InputSource.TYPED), assisted=int(guessed), errors=int(not ex.ok)
         )
@@ -248,7 +317,7 @@ class AnswerMixin:
             return
         s.pending_queue = []
         s.retries[field_id] = s.retries.get(field_id, 0) + 1
-        turn.say(self._error_text(f, ex.error or "invalid", lang))
+        turn.say(self._error_text(f, ex.error or "invalid", lang, heard_only=s.channel == "phone"))
         if s.retries[field_id] >= OFFER_TYPING_AFTER:
             turn.say(t("offer_typing", lang))
         self._say_way_out(s, f, turn)
@@ -378,9 +447,15 @@ class AnswerMixin:
         self._commit(s)
         s.last_implicit = f.id
         shown = spoken_value(f, ex.value, lang)
+        if s.channel == "phone":
+            shown = heard_choice(f, shown)
         if ex.original and ex.original != ex.value:
-            shown = f"{shown} ({ex.original})"  # what will print, with the customer's own words
-        turn.say(t("implicit_ack", lang, label=loc(f.label, lang), value=shown))
+            # What will print, with the customer's own words. On a call both are the same
+            # sounds said twice, so the caller hears their own words once.
+            shown = ex.original if s.channel == "phone" else f"{shown} ({ex.original})"
+        # The same words after every answer are tiring to hear twenty times on a call.
+        ack = _PHONE_ACKS[len(s.values) % len(_PHONE_ACKS)] if s.channel == "phone" else "implicit_ack"
+        turn.say(t(ack, lang, label=loc(f.label, lang), value=shown))
         if not s.implicit_hint_given:
             turn.say(t("implicit_hint", lang))
             s.implicit_hint_given = True
@@ -396,6 +471,8 @@ class AnswerMixin:
         """
         if self.confirm_mode != "tiered" or guessed or ex.warning:
             return False
+        if s.channel == "phone" and f.id == "email":
+            return False  # heard, not seen: an address is read out and agreed to before it is written
         if confirm_tier(f) != IMPLICIT or s.service_id is None:
             return False
         before = self._plan(s, pack)
@@ -474,7 +551,7 @@ class AnswerMixin:
             return
         ex = extract(f, latin, values=s.values, today=self.today())
         if not ex.ok:
-            turn.say(self._error_text(f, ex.error or "invalid", lang))
+            turn.say(self._error_text(f, ex.error or "invalid", lang, heard_only=s.channel == "phone"))
             return
         if self._too_long_for_form(pack, f, ex.value, lang):
             turn.say(self._too_long_text(pack, f, lang))
@@ -563,10 +640,10 @@ class AnswerMixin:
                 return t("err_too_long_parts", lang, first=sizes[0], middle=sizes[1], last=sizes[2])
         return t("err_too_long_box", lang, max=filler.chain_capacity(pack, f))
 
-    def _error_text(self, f: FieldDef, error: str, lang: Language) -> str:
+    def _error_text(self, f: FieldDef, error: str, lang: Language, *, heard_only: bool = False) -> str:
         if error == "yes_no":
             return t("yes_no_unclear", lang)
         key = f"err_{error}"
         if not has(key):
             return t("not_understood", lang)
-        return t(key, lang, max=f.max_chars or 0, options=options_text(f, lang))
+        return t(key, lang, max=f.max_chars or 0, options=options_text(f, lang, heard_only=heard_only))

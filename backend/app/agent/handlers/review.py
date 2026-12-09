@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import logging
 
-from app.agent.confirm import display_value, mask_text
+from app.agent.confirm import display_value, heard_choice, mask_text
 
 log = logging.getLogger(__name__)
 from app.agent.handlers.common import _Turn
@@ -67,12 +67,16 @@ class ReviewMixin:
         if yn is YesNo.YES and pack is not None and p is not None:
             # The yes covers the part that was read out, and nothing else.
             part = open_part(read_back_parts(pack, p.required), s.read_ok)
+            if s.channel == "phone":
+                part = (0, self._heard_next(s, p))
             for field_id in part[1] if part else []:
                 if field_id not in s.read_ok:
                     s.read_ok.append(field_id)
         elif yn is YesNo.NO:
             s.awaiting = Awaiting.FIELD_CHOICE
-            turn.say(t("correction_which", lang))
+            # A caller cannot see the boxes: the names are said with the question.
+            named = s.channel == "phone" and pack is not None
+            turn.say(self._which_box(s, pack, p, step) if named else t("correction_which", lang))
             turn.ask = False
         else:
             turn.say(t("yes_no_unclear", lang))
@@ -85,6 +89,16 @@ class ReviewMixin:
         all_parts = read_back_parts(pack, p.required)
         part = open_part(all_parts, s.read_ok)
         number, ids = part if part else (0, list(p.required))
+        if s.channel == "phone":
+            # What was read out alone and agreed to is not read out again (see _fill). The
+            # rest is said a few values at a time with no "part 2 of 7": on a live call
+            # seven parts and seven yeses took two minutes and forty seconds.
+            items = "; ".join(
+                f"{loc(f.label, lang)}: {heard_choice(f, display_value(f, s.values.get(f.id), lang))}"
+                for fid in self._heard_next(s, p)
+                if (f := pack.fieldmap.get(fid)) is not None
+            )
+            return t("read_back_phone", lang, items=items)
         items = "; ".join(
             f"{loc(f.label, lang)}: {display_value(f, s.values.get(f.id), lang)}"
             for fid in ids
@@ -93,6 +107,13 @@ class ReviewMixin:
         if len(all_parts) <= 1:
             return t("read_back", lang, items=items)
         return t("read_back_part", lang, n=number + 1, total=len(all_parts), items=items)
+
+    HEARD_AT_ONCE = 6  # values a listener can check in one go
+
+    def _heard_next(self, s: SessionState, p: Plan) -> list[str]:
+        """On a call: the next few boxes the caller has not yet agreed to."""
+        left = [i for i in p.required if i not in s.read_ok]
+        return left[: self.HEARD_AT_ONCE]
 
     # ----------------------------------------------------------- the final yes
 

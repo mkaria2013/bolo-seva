@@ -27,9 +27,11 @@ import asyncio
 import contextlib
 import json
 import logging
+import os
 import threading
 import time
 import urllib.parse
+from pathlib import Path
 from collections import OrderedDict, deque
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
@@ -41,13 +43,20 @@ from starlette.websockets import WebSocketDisconnect
 from app.agent.orchestrator import SessionNotFound
 from app.api.limits import RateGuard
 from app.channels.phone import (
+    FIXED,
     RESUME_HOURS,
     CallbackLimiter,
     PhoneCall,
     PhoneSpeech,
     RouterSpeech,
+    _cut,
+    _for_voice,
     caller_hash,
     caller_mobile,
+    fixed_sentences,
+    greeting_text,
+    live_recently,
+    make_ready,
 )
 from app.forms.models import AgentState, Language
 from app.telephony.base import (
@@ -154,6 +163,78 @@ def speech(app: Any) -> PhoneSpeech:
     if found is None:
         found = app.state.phone_speech = RouterSpeech(getattr(app.state, "providers", None))
     return found
+
+
+def warm_greeting(app: Any) -> None:
+    """Make the greeting's sound before the first call, in the background.
+
+    Every call opens with the same words. Made when the call arrives, the
+    caller hears the first sentence, then waits while the next is made. Made
+    here, they play without a pause. Nothing about any caller is in them.
+    A failure costs nothing: the call makes them itself, as before.
+    """
+
+    def work() -> None:
+        try:
+            settings = app.state.settings
+            if telephony(app) is None:
+                return
+            voice = speech(app)
+            lang = Language(settings.primary_language)
+            if not voice.ready(lang.value):
+                return
+            can_send = bool(_notifier(app).channels().get("whatsapp"))
+            text = greeting_text(
+                app.state.engine,
+                lang,
+                can_send=can_send,
+                talk_over=settings.phone_barge_in,
+                minutes=max(1, settings.phone_max_call_minutes),
+            )
+            _keep_fixed_lines(app, lang, text)
+            log.info("Phone greeting made ready: %d piece(s).", make_ready(voice, text, lang.value))
+            _make_fixed_lines(voice, lang)
+        except Exception as exc:  # no provider, no network: the call still works, a little slower
+            log.info("Phone greeting not made ready: %s", type(exc).__name__)
+
+    threading.Thread(target=work, name="phone-greeting", daemon=True).start()
+
+
+# The settings the sound of a sentence depends on. A change of voice must not play the old one.
+_VOICE_SETTINGS = ("TTS_CHAIN", "GNANI_TTS_VOICE", "GNANI_TTS_MODEL", "SARVAM_TTS_MODEL", "SARVAM_TTS_SPEAKERS")
+QUIET_BEFORE_MAKING_S = 20.0  # no call has spoken for this long
+BETWEEN_LINES_S = 1.2  # the voice service takes one request a second
+
+
+def _keep_fixed_lines(app: Any, lang: Language, greeting: str) -> None:
+    """Name the sentences whose sound is kept. Only with PHONE_VOICE_DIR set; without it nothing changes."""
+    directory = os.environ.get("PHONE_VOICE_DIR", "").strip()
+    if not directory:
+        FIXED.configure(None, "")
+        return
+    identity = "|".join(os.environ.get(name, "") for name in _VOICE_SETTINGS)
+    FIXED.configure(Path(directory), identity)
+    FIXED.register(lang.value, fixed_sentences(app.state.packs, lang))
+    FIXED.register(lang.value, [_for_voice(sentence) for sentence in _cut(greeting)])
+
+
+def _make_fixed_lines(voice: Any, lang: Language) -> None:
+    """Make the sound of the fixed sentences not made yet, one at a time, never while a call speaks."""
+    if not FIXED.on:
+        return
+    waiting = FIXED.pending(lang.value)
+    made = failed = 0
+    for text in waiting:
+        while live_recently(QUIET_BEFORE_MAKING_S):
+            time.sleep(2.0)
+        if voice.synthesize(text, lang.value) is None:
+            failed += 1
+            if failed >= 5:
+                break  # the voice service is down: the next start goes on from here
+        else:
+            made += 1
+        time.sleep(BETWEEN_LINES_S)
+    log.info("Phone fixed lines: %d made now, %d still to make.", made, len(waiting) - made)
 
 
 def _secret(app: Any) -> str:
@@ -393,6 +474,7 @@ async def phone_socket(ws: WebSocket, session_id: str) -> None:
                     clock=phone.clock,
                     clear=clear,
                     barge_in=app.state.settings.phone_barge_in,
+                    trace=os.environ.get("PHONE_TRACE", "").strip().lower() in ("on", "1", "true", "yes"),
                 )
                 phone.live.add(session_id)
                 run(call.start())
@@ -400,11 +482,12 @@ async def phone_socket(ws: WebSocket, session_id: str) -> None:
                 continue
             elif event.kind == MEDIA:
                 if running():
-                    call.tick(len(event.pcm))
+                    call.overheard(event.pcm)
                 else:
                     run(call.on_audio(event.pcm))
             elif event.kind == DTMF:
                 if running():
+                    call.hush()  # a key means "I know the answer": stop the words still going out
                     keys.append(event.digit)
                 else:
                     run(call.on_dtmf(event.digit))
