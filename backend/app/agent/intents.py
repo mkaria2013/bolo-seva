@@ -32,6 +32,8 @@ class IntentKind(StrEnum):
     CORRECTION = "correction"
     CHANGE_FORM = "change_form"
     REPEAT = "repeat"
+    # "Go back", "what was the question before": the box answered last, with no box named.
+    GO_BACK = "go_back"
     HELP = "help"
     # The customer mentions an OTP, a card PIN, a password or a scam call.
     SCAM_SIGNAL = "scam_signal"
@@ -119,7 +121,8 @@ _STOP = _phrases([
     "थांबा", "थांब", "बंद करा",  # Marathi
 ])
 _REPEAT = _phrases([
-    "ફરી બોલો", "ફરીથી", "ફરી", "શું કહ્યું", "फिर से", "दोबारा", "फिर बोलो", "क्या कहा",
+    "ફરી બોલો", "ફરીથી", "ફરીથીને", "ફરી", "શું કહ્યું", "પાછું બોલો", "પાછું કહો", "રિપીટ", "રીપીટ", "રિપિટ",
+    "સંભળાયું નહીં", "फिर से", "दोबारा", "फिर बोलो", "क्या कहा", "रिपीट",
     "repeat", "again", "say again", "pardon",
     "पुन्हा सांगा", "पुन्हा बोला", "पुन्हा", "परत सांगा", "परत एकदा", "काय म्हणालात", "काय म्हणाला",  # Marathi
 ])
@@ -249,6 +252,34 @@ def _language_target(toks: list[str]) -> Language | None:
     return None
 
 
+# "Go back". A person does not know the form's names for its boxes; they know they want the
+# one before. Said in the customer's own words on a live call: "પાછળનો સવાલ પાછો પૂછો",
+# "આની પહેલા શું પૂછ્યું તું", "આની પહેલાનો પ્રશ્ન શું હતો".
+_BACK = _phrases([
+    "પાછા", "પાછો", "પાછી", "પાછું", "પાછલો", "પાછલા", "પાછલું", "પાછળનો", "પાછળનું", "પહેલાનો", "પહેલાંનો",
+    "પહેલાનું", "પહેલાંનું", "આની પહેલા", "આની પહેલાં", "એની પહેલા", "એની પહેલાં", "આગળનો", "આગળનું",
+    "पीछे", "वापस", "पिछला", "पिछले", "इससे पहले", "पहले वाला", "मागे", "मागचा", "मागील",
+    "go back", "back", "previous", "before this",
+])
+# In a longer sentence it must also speak of a question or an answer: "મંદિર પાછળ, સ્ટેશન
+# રોડ" and "પાછા ફરતા રસ્તે" are addresses.
+_BACK_ABOUT = ("સવાલ", "પ્રશ્ન", "જવાબ", "પૂછ", "શું હતું", "બદલ", "સુધાર", "सवाल", "प्रश्न", "जवाब", "पूछ", "क्या था",
+               "बदल", "question", "answer", "ask", "asked", "change")
+_BACK_SHORT = 3
+_BACK_LONG = 8
+
+
+def is_go_back(toks: list[str]) -> bool:
+    if not toks or len(toks) > _BACK_LONG:
+        return False
+    said = " ".join(toks)
+    if not (_any_phrase(_BACK, toks) or ("પહેલો" in toks and "સવાલ" in toks)):
+        return False
+    if _any_phrase(_phrases(["પાછું બોલો", "પાછું કહો"]), toks):
+        return False  # "say it back": the same question again
+    return len(toks) <= _BACK_SHORT or any(word in said for word in _BACK_ABOUT)
+
+
 def _any_phrase(phrases: list[list[str]], toks: list[str]) -> bool:
     return any(phrase_in(p, toks) for p in phrases)
 
@@ -327,6 +358,8 @@ def detect_intent(text: str, fields: Sequence[FieldDef] = (), *, answering: bool
         if score and (not answering or short or score >= 10):
             return Intent(IntentKind.CORRECTION, field_id=field_id)
 
+    if is_go_back(toks):
+        return Intent(IntentKind.GO_BACK)
     if _any_phrase(_REPEAT, toks) and len(toks) <= 4:
         return Intent(IntentKind.REPEAT)
     # "help" or "મદદ" is a short plea; "Help line building, Ring road" is an address.

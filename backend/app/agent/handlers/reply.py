@@ -111,6 +111,8 @@ class ReplyMixin:
 
         s.state = step.state
         s.current_field = step.field_id
+        if step.field_id and s.asked[-1:] != [step.field_id]:
+            s.asked.append(step.field_id)  # the order of the questions, for "go back"
         s.last_agent_text = text
         s.updated_at = self.now()
         self._audit(s, "agent_turn", transcript=mask_text(text))

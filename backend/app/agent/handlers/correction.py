@@ -254,6 +254,7 @@ class CorrectionMixin:
         s.extra_fields.clear()
         s.said.clear()
         s.read_ok.clear()
+        s.asked.clear()
         s.pending = None
         s.awaiting = Awaiting.NOTHING
         s.spelling_for = None

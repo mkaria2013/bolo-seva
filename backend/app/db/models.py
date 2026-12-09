@@ -91,6 +91,8 @@ class SessionState(BaseModel):
     # by part, and a correction takes out only the corrected box, so one change
     # re-reads one part and not the whole form.
     read_ok: list[str] = Field(default_factory=list)
+    # The boxes in the order they were asked, so that "go back" knows the one before.
+    asked: list[str] = Field(default_factory=list)
     # The box written without a yes on the last turn (a low-risk box, echoed
     # with the next question). A "no" on the next turn takes it back.
     last_implicit: str | None = None

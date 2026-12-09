@@ -397,6 +397,17 @@ class ConversationEngine(
             # "ના, મારો મોબાઇલ નંબર 9876543211 છે": the correction carries the new value. Use it.
             if not self._correction_with_value(s, pack, intent.field_id, text, src, turn):
                 self._correct(s, pack, intent.field_id, turn)
+        elif intent.kind is IntentKind.GO_BACK and pack is not None and s.consent:
+            # The box answered last, by no name: the one asked before the open one that has a value.
+            before = [i for i in s.asked if i != s.current_field and s.values.get(i) not in (None, "")]
+            allowed = {f.id for f in self._correctable(s, pack, p)}
+            before = [i for i in before if i in allowed]
+            if before:
+                self._clear(s, pack, before[-1], turn)
+            else:
+                turn.repeat = True  # nothing before this: the question again
+        elif intent.kind is IntentKind.GO_BACK:
+            turn.repeat = True
         elif intent.kind is IntentKind.REPEAT:
             turn.repeat = True
         elif intent.kind is IntentKind.HELP:

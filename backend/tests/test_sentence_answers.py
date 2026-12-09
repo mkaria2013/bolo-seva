@@ -179,3 +179,19 @@ def test_only_words_of_lets_words_out_and_none_in() -> None:
     assert only_words_of("રમેશ પટેલ", "હું રમેશ, અટક પટેલ")
     assert not only_words_of("મહેશભાઈ પટેલ", "મારા પિતા મહેશભાઈ છે")
     assert not only_words_of("", "મારા પિતા મહેશભાઈ છે")
+
+
+# --- "go back", on every channel ---------------------------------------------------------------
+
+
+def test_go_back_is_understood_in_the_customers_own_words() -> None:
+    from app.agent.intents import IntentKind, detect_intent
+
+    for said in ("પાછા", "પાછા જાઓ", "આની પહેલા શું પૂછ્યું તું", "આની પહેલાનો પ્રશ્ન શું હતો", "પાછળનો સવાલ પાછો પૂછો",
+                 "પહેલો સવાલ શું હતો", "पिछला सवाल", "go back", "what was the previous question"):
+        assert detect_intent(said, [], answering=True).kind is IntentKind.GO_BACK, said
+    for said in ("હનુમાન મંદિર પાછળ સ્ટેશન રોડ રાજકોટ", "રમેશભાઈ પટેલ", "હા", "17 એપ્રિલ 1991"):
+        assert detect_intent(said, [], answering=True).kind is not IntentKind.GO_BACK, said
+    for said in ("પાછું બોલો", "રિપીટ કરો", "ફરીથી કહો"):
+        assert detect_intent(said, [], answering=True).kind is IntentKind.REPEAT, said
+
