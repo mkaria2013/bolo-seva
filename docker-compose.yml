@@ -20,6 +20,10 @@ services:
       SARVAM_API_KEY: ${SARVAM_API_KEY:-}
       # Several keys, used one after the other when one runs out (app/providers/keys.py).
       SARVAM_API_KEYS: ${SARVAM_API_KEYS:-}
+      # Gnani (Vachana) speech, a second cloud provider. Put "gnani" in STT_CHAIN / TTS_CHAIN.
+      GNANI_API_KEY: ${GNANI_API_KEY:-}
+      GNANI_TTS_VOICE: ${GNANI_TTS_VOICE:-}
+      GNANI_TTS_MODEL: ${GNANI_TTS_MODEL:-}
       # With no key, speech goes through the public Bolo Seva server (its own Sarvam key).
       # HOSTED_SPEECH_URL=on borrows Sarvam speech from the team's server. Off by
       # default: without it the voice never leaves this machine.

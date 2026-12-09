@@ -66,6 +66,7 @@ DEFAULT_CHAINS: dict[str, tuple[str, ...]] = {
 KEY_ENV: dict[str, str] = {
     "sarvam": "SARVAM_API_KEY",
     "openai": "OPENAI_API_KEY",
+    "gnani": "GNANI_API_KEY",
 }
 
 # Default language list. Override with <PROVIDER>_<CAPABILITY>_LANGUAGES.
@@ -341,10 +342,12 @@ def default_registry() -> dict[tuple[str, str], ProviderFactory]:
     from app.providers.llm.openai import OpenAiLlm
     from app.providers.llm.sarvam import SarvamLlm
     from app.providers.stt.browser import BrowserStt
+    from app.providers.stt.gnani import GnaniStt
     from app.providers.stt.mock import MockStt
     from app.providers.stt.openai import OpenAiStt
     from app.providers.stt.sarvam import SarvamStt
     from app.providers.tts.browser import BrowserTts
+    from app.providers.tts.gnani import GnaniTts
     from app.providers.tts.local import LocalTts
     from app.providers.tts.mock import MockTts
     from app.providers.tts.openai import OpenAiTts
@@ -353,11 +356,13 @@ def default_registry() -> dict[tuple[str, str], ProviderFactory]:
 
     classes: list[type[ProviderBase]] = [
         SarvamStt,
+        GnaniStt,
         OpenAiStt,
         HostedStt,
         BrowserStt,
         MockStt,
         SarvamTts,
+        GnaniTts,
         OpenAiTts,
         HostedTts,
         PrebakedTts,
