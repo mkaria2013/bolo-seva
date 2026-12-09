@@ -72,6 +72,35 @@ def spell(text: str) -> str | None:
     return "".join(out).strip()
 
 
+def _names_of(*tables: dict[str, str]) -> dict[str, str]:
+    """Letter -> the name it is called by. The first name listed for a letter is the usual one."""
+    out: dict[str, str] = {}
+    for table in tables:
+        for name, letter in table.items():
+            out.setdefault(letter, name)
+    return out
+
+
+# Marathi's own letter names come first; the rest are as in Hindi.
+_SPOKEN = {"gu": _names_of(_GUJARATI), "hi": _names_of(_HINDI), "mr": _names_of(_MARATHI, _HINDI)}
+
+
+def spoken_letters(name: str, language: str) -> str:
+    """ "RAMESH PATEL" as it is said aloud: "આર એ એમ ઈ એસ એચ, પી એ ટી ઈ એલ".
+
+    For a phone call, where the spelling cannot be seen. Each letter by the
+    name the caller knows it by, with a pause between the words. Anything
+    that is not a letter A-Z is left out: it has no name to say.
+    """
+    names = _SPOKEN.get(language[:2].lower())
+    words = []
+    for word in name.upper().split():
+        letters = [names.get(ch, ch) if names else ch for ch in word if "A" <= ch <= "Z"]
+        if letters:
+            words.append(" ".join(letters))
+    return ", ".join(words)
+
+
 def letter_by_letter(name: str) -> str:
     """ "ZAVER CHAND" -> "Z-A-V-E-R / C-H-A-N-D", for the read-back."""
     return " / ".join("-".join(word) for word in name.split())

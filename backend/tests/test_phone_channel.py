@@ -1156,3 +1156,226 @@ def test_the_greeting_is_made_ready_before_a_call(phone) -> None:
     voice.mute = True
     assert phone_channel.make_ready(voice, text, GU.value) == 0  # no voice: nothing made, nothing raised
 
+
+def test_a_name_is_read_back_with_its_spelling_on_a_call(phone) -> None:
+    """Asked after a live call: "RAMESHBHAI (રમેશભાઈ)" is heard as the name said twice."""
+    from app.language.spelling import spell, spoken_letters
+
+    assert spoken_letters("RAMESH PATEL", "gu-IN") == "આર એ એમ ઈ એસ એચ, પી એ ટી ઈ એલ"
+    assert spoken_letters("RAM", "hi-IN") == "आर ए एम" and spoken_letters("RAM", "en-IN") == "R A M"
+    assert spoken_letters("VIJAY", "mr-IN").split()[0] == "व्ही"  # Marathi's own name for V
+    # What we say is what we understand when it is said back: every letter, in every language.
+    for language in ("gu-IN", "hi-IN", "mr-IN", "en-IN"):
+        assert spell(spoken_letters("ABCDEFGHIJKLMNOPQRSTUVWXYZ", language)) == "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    make, voice, account, engine = phone
+    line = make()
+    line.say("હા")
+    read_back = line.say("રમેશભાઈ પટેલ")
+    assert "રમેશભાઈ પટેલ. સ્પેલિંગ: આર એ એમ ઈ એસ એચ બી એચ એ આઈ, પી એ ટી ઈ એલ. બરાબર?" in read_back
+    assert "RAMESHBHAI" not in read_back
+    line.say("હા")
+    assert engine.get(line.call.session_id).values["full_name"] == "RAMESHBHAI PATEL"
+
+
+def test_on_a_screen_a_name_is_read_back_as_before() -> None:
+    from app.agent.confirm import confirmation_text
+    from app.forms.models import FieldDef, FieldType
+
+    name = FieldDef.model_construct(id="full_name", type=FieldType.NAME)
+    assert confirmation_text(name, "RAMESH", GU, "રમેશ") == t("confirm_name", GU, value="RAMESH (રમેશ)")
+
+
+# --- an email address on a call ---------------------------------------------------------------
+#
+# Reported after a live call: "@gmail.com" was never understood. The form's email box had its
+# own, older reader; the good one was used only for "where shall I send the form".
+
+
+def test_the_forms_email_box_reads_what_speech_to_text_writes() -> None:
+    from app.agent.extract import extract
+    from app.forms.models import FieldDef, FieldType
+
+    box = FieldDef.model_construct(id="email", type=FieldType.TEXT, options=None, label=None)
+    for heard, address in (
+        ("મારું ઈમેલ રમેશ પટેલ 123@gmail.com છે.", "RAMESHPATEL123@GMAIL.COM"),
+        ("રમેશ dot પટેલ @ gmail.com.", "RAMESH.PATEL@GMAIL.COM"),
+        ("મહેશ_પટેલ @ the rate outlook.com.", "MAHESH_PATEL@OUTLOOK.COM"),
+        ("રમેશ પટેલ 1238 the rate gmail.com", "RAMESHPATEL123@GMAIL.COM"),  # "at the rate" heard as "8 the rate"
+        ("રમેશ એક બે ત્રણ એટ ધ રેટ જીમેલ ડોટ કોમ", "RAMESH123@GMAIL.COM"),
+        ("ramesh dot patel at gmail dot com", "RAMESH.PATEL@GMAIL.COM"),
+    ):
+        got = extract(box, heard)
+        assert got.ok and got.value == address, (heard, got)
+    assert not extract(box, "મને ખબર નથી").ok
+
+
+def test_the_two_halves_of_an_address() -> None:
+    from app.language.email_speech import join_address, spoken_email, spoken_local_part, spoken_mail_host
+
+    assert spoken_local_part("રમેશ પટેલ એક બે ત્રણ") == "rameshpatel123"
+    assert spoken_local_part("મારું ઈમેલ રમેશ ડોટ પટેલ છે") == "ramesh.patel"
+    assert spoken_local_part("ramesh 99 at gmail dot com") == "ramesh99"  # more was said: the first half of it
+    assert spoken_local_part("ડોટ") is None
+    assert spoken_mail_host("જીમેલ") == "gmail.com" and spoken_mail_host("yahoo") == "yahoo.com"
+    assert spoken_mail_host("યાહૂ ડોટ કો ડોટ ઇન") == "yahoo.co.in"
+    assert spoken_mail_host("એટ ધ રેટ જીમેલ ડોટ કોમ") == "gmail.com"
+    assert spoken_mail_host("ખબર નથી") is None
+    assert join_address("rameshpatel123", "gmail.com") == "rameshpatel123@gmail.com"
+    assert spoken_email("RAM12@GMAIL.COM", "gu-IN") == "આર એ એમ ૧ ૨, એટ ધ રેટ, જીમેલ ડોટ કોમ"
+    assert spoken_email("a.b@yahoo.co.in", "en-IN") == "A dot B, at, yahoo dot co dot in"
+
+
+def _call_at_the_email_question(phone, engine_reply: str = "ઈમેલ સરનામું કહો."):
+    """A call whose engine asks for the email address, whatever is said."""
+    make, voice, account, engine = phone
+    line = make()
+    line.say("હા")
+
+    class Reply:
+        language = GU
+        state = AgentState.FILLING
+        current_field = "email"
+        agent_text = engine_reply
+        progress = None
+
+        def __init__(self, understood: bool) -> None:
+            self.needs_confirm = understood  # an address it could read is read back for a yes
+
+    turns: list[str] = []
+
+    def run_turn(session_id, text, audio, source):
+        turns.append(text)
+        return Reply("@" in text)
+
+    engine_run, engine.run_turn = engine.run_turn, run_turn
+    return line, voice, turns, lambda: setattr(engine, "run_turn", engine_run)
+
+
+def test_an_address_not_understood_whole_is_asked_for_in_two_halves(phone) -> None:
+    line, voice, turns, restore = _call_at_the_email_question(phone)
+    try:
+        asked = line.say("ઈમેલ ઉમેરો")  # the engine asks for the address: its own question, the first time
+        assert "ઈમેલ સરનામું કહો." in asked and line.call.stage == "talk"
+        asked = line.say("કંઈક ન સમજાય એવું")  # not understood: the engine asks again
+        assert line.call.stage == "email_name" and t("phone_email_name", GU) in asked
+        asked = line.say("રમેશ પટેલ એક બે ત્રણ")
+        assert line.call.stage == "email_host" and t("phone_email_host", GU) in asked
+        before = len(turns)
+        line.say("હા")  # it is Gmail
+        assert turns[before:] == ["rameshpatel123@gmail.com"] and line.call.stage == "talk"
+        assert line.call._email_local is None  # not kept once it is used
+    finally:
+        restore()
+
+
+def test_another_mail_service_is_named_and_a_key_says_gmail(phone) -> None:
+    line, voice, turns, restore = _call_at_the_email_question(phone)
+    try:
+        line.say("ઈમેલ ઉમેરો")
+        line.say("ન સમજાયું")
+        line.say("સીતા શાહ")
+        line.say("યાહૂ")
+        assert turns[-1] == "sitashah@yahoo.com"
+        line.call._email_halves = 0
+        line.call._email_asked = 1
+        line.say("ફરી ન સમજાયું")
+        line.say("મહેશ")
+        line.press("1")
+        assert turns[-1] == "mahesh@gmail.com"
+    finally:
+        restore()
+
+
+def test_the_whole_address_said_at_the_first_half_is_taken(phone) -> None:
+    line, voice, turns, restore = _call_at_the_email_question(phone)
+    try:
+        line.say("ઈમેલ ઉમેરો")
+        line.say("ન સમજાયું")
+        line.say("રમેશ 99 @ gmail.com")
+        assert turns[-1] == "ramesh99@gmail.com" and line.call.stage == "talk"
+    finally:
+        restore()
+
+
+def test_two_halves_not_understood_either_go_back_to_the_engine(phone) -> None:
+    line, voice, turns, restore = _call_at_the_email_question(phone)
+    try:
+        line.say("ઈમેલ ઉમેરો")
+        line.say("ન સમજાયું")
+        again = line.say("ડોટ")
+        assert t("phone_email_again", GU) in again and line.call.stage == "email_name"
+        line.say("ડોટ")
+        assert turns[-1] == "ડોટ"  # the engine hears it, and offers to leave the box for later
+    finally:
+        restore()
+
+
+def test_an_email_address_is_read_back_by_its_letters_on_a_call() -> None:
+    from app.agent.confirm import confirmation_text
+    from app.forms.models import FieldDef, FieldType
+
+    box = FieldDef.model_construct(id="email", type=FieldType.TEXT)
+    said = confirmation_text(box, "RAM12@GMAIL.COM", GU, heard_only=True)
+    assert said == t("confirm_email_spoken", GU, address="આર એ એમ ૧ ૨, એટ ધ રેટ, જીમેલ ડોટ કોમ")
+    assert "RAM12@GMAIL.COM" in confirmation_text(box, "RAM12@GMAIL.COM", GU)  # on a screen: as it is written
+
+
+def test_the_greeting_says_how_to_go_back(phone) -> None:
+    make, voice, account, engine = phone
+    make()
+    assert t("phone_back_hint", GU) in voice.said[0]
+
+
+# --- found in the recording of a 13-minute live call (9 December 2026) ------------------------
+
+
+def test_what_the_recording_showed_about_words() -> None:
+    from app.agent.yesno import YesNo, read_yes_no
+    from app.channels.phone import _for_voice
+    from app.language.email_speech import parse_spoken_email
+    from app.language.translit import to_latin_caps
+
+    assert to_latin_caps("પ્રજ્ઞેશ") == "PRAGNESH"  # was PRAJNESH
+    assert read_yes_no("હા વાંધો નહીં") is YesNo.YES  # was written into the address box
+    assert read_yes_no("ના") is YesNo.NO and read_yes_no("વાંધો છે") is YesNo.UNCLEAR
+    assert parse_spoken_email("પ્રજ્ઞેશ એટ ધ રેટ જીમેલ ડોટ કોમ") == "pragnesh@gmail.com"
+    assert parse_spoken_email("પી આર એ જી એન ઈ એસ એચ એટ ધ રેટ જીમેલ ડોટ કોમ") == "pragnesh@gmail.com"
+    assert _for_voice("શહેર RAJKOT, GUJARAT. SMS, SBIN0001234") == "શહેર Rajkot, Gujarat. SMS, SBIN0001234"
+
+
+def test_say_it_again_repeats_the_question_and_is_not_an_answer(phone) -> None:
+    make, voice, account, engine = phone
+    line = make()
+    asked = line.say("હા")
+    turns: list[str] = []
+    run, engine.run_turn = engine.run_turn, lambda *a, **k: turns.append(a[1]) or run(*a, **k)
+    try:
+        again = line.say("ફરીથી બોલો")
+    finally:
+        engine.run_turn = run
+    assert not turns and again and again in asked
+
+
+def test_go_back_in_a_sentence_needs_the_word_question(phone) -> None:
+    make, voice, account, engine = phone
+    line = make()
+    call = line.call
+    call._asked = ["a", "b"]
+    words: list[str] = []
+    for said in ("પાછળનો સવાલ પાછો પૂછો", "પહેલો સવાલ શું હતો", "હનુમાન મંદિર પાછળ સ્ટેશન રોડ રાજકોટ"):
+        text = " ".join(__import__("app.language.normalize", fromlist=["tokens"]).tokens(said))
+        long = len(text.split()) > 3
+        asks = any(w in text for w in ("સવાલ", "પ્રશ્ન"))
+        words.append("back" if (not long or asks) else "answer")
+    assert words == ["back", "back", "answer"]
+    assert call._back_to("હનુમાન મંદિર પાછળ સ્ટેશન રોડ રાજકોટ") is None
+
+
+def test_the_caller_is_not_left_in_silence_while_the_form_is_made_and_sent(phone) -> None:
+    make, voice, account, engine = phone
+    line = make()
+    _fill_to_the_end(line)
+    assert any(t("phone_making", GU) in said for said in voice.said)
+    sent = line.press("1")
+    assert t("phone_sending", GU) in sent
+

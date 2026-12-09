@@ -19,6 +19,7 @@ from app.forms.models import FieldDef, FieldType, FieldValue, Language
 from app.language.dates import format_date_box, format_date_spoken
 from app.language.digits import localize_digits, to_ascii_digits
 from app.language.numbers import format_inr
+from app.language.spelling import spoken_letters
 from app.validators import mask_aadhaar, mask_pan
 
 DIGIT_BY_DIGIT = {FieldType.MOBILE_IN, FieldType.PAN}
@@ -130,9 +131,22 @@ def confirmation_text(
     if heard_only and field.type is FieldType.TEXT and isinstance(value, str) and not original and _long_number(value):
         # An account number. Said as one number it is "twelve thousand crore...": no one can check that.
         return t("confirm_digits", lang, digits=in_groups(value, NUMBER_GROUP, lang))
+    if heard_only and field.id == "email" and isinstance(value, str) and "@" in value:
+        # "RAMESH12@GMAIL.COM" cannot be checked by ear as one word.
+        from app.language.email_speech import spoken_email
+
+        return t("confirm_email_spoken", lang, address=spoken_email(value, lang.value))
+    if heard_only and field.type is FieldType.NAME and isinstance(value, str):
+        # On a call "RAMESH (રમેશ)" is heard as the name said twice: the caller learns
+        # nothing about how it will be printed. The name once, then its spelling.
+        letters = spoken_letters(value, lang.value)
+        if letters:
+            return t("confirm_name_spelled", lang, name=original or value, letters=letters)
     # Names, and free text turned into Latin capitals: say what will print, with the words the customer used.
     if field.type is FieldType.NAME or (field.type is FieldType.TEXT and original):
         shown = f"{value} ({original})" if original and original != value else str(value)
+        if heard_only and original:
+            shown = original  # the same sounds twice tell a listener nothing: their own words, once
         return t("confirm_name", lang, value=shown)
     return t("confirm_value", lang, value=spoken_value(field, value, lang))
 

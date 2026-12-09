@@ -280,5 +280,8 @@ def plain_latin(text: str) -> str:
 def to_latin_caps(text: str) -> str:
     """Transliterate each word; Latin text is upper-cased. Spaces are collapsed."""
     text = unicodedata.normalize("NFC", to_ascii_digits(text))
+    # Gujarati "જ્ઞ" is written GN in names: Pragnesh, Yagnesh, Gnan. Letter by letter it
+    # comes out JN ("PRAJNESH"), which no one of that name writes. Heard on a live call.
+    text = text.replace("જ્ઞ", "ગ્ન")
     words = [w for w in re.split(r"\s+", text.strip()) if w]
     return plain_latin(" ".join(_word(w) for w in words)).upper()

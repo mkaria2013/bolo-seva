@@ -35,6 +35,7 @@ import re
 import unicodedata
 
 from app.language.digits import to_ascii_digits
+from app.language.mobile import collect_digits
 from app.language.translit import to_latin_caps
 from app.validators.email import validate_email
 
@@ -94,8 +95,121 @@ def _latin(word: str) -> str:
     if known:
         return known
     if not word.isascii():
+        digits = collect_digits(word)
+        if digits:
+            return digits  # "એક", "दो": a digit said as a word
         word = to_latin_caps(word).lower()  # a name in Gujarati letters, as the form would print it
     return re.sub(r"[^a-z0-9%+]", "", word)
+
+
+SPELLED_FROM = 3  # this many letter names in a row are a spelling, not words
+
+
+def _written(pieces: list[str]) -> list[str]:
+    """Each piece as it is written in an address.
+
+    A caller whose name was misheard spells it: "પી આર એ જી એન ઈ એસ એચ એટ ધ
+    રેટ જીમેલ ડોટ કોમ". Each of those is a word too ("એ", "કે", "જી"), so
+    only a run of three or more letter names is read as letters.
+    """
+    from app.language.normalize import tokens
+    from app.language.spelling import LETTERS
+
+    def letter(piece: str) -> str | None:
+        if piece in _SIGNS or piece.isdigit():
+            return None
+        folded = tokens(piece)
+        return LETTERS.get(folded[0]) if len(folded) == 1 else None
+
+    out: list[str] = []
+    i = 0
+    while i < len(pieces):
+        run = []
+        while i + len(run) < len(pieces) and (found := letter(pieces[i + len(run)])) is not None:
+            run.append(found.lower())
+        if len(run) >= SPELLED_FROM:
+            out.extend(run)
+            i += len(run)
+            continue
+        piece = pieces[i]
+        out.append(piece if piece in _SIGNS else _latin(piece))
+        i += 1
+    return out
+
+
+def _eight_the_rate(said: str) -> str:
+    """ "at the rate" heard as "8 the rate": the service wrote the first word as the digit it sounds like.
+
+    Heard from Gnani on 9 December 2026: "રમેશ પટેલ 1238 the rate gmail.com" for
+    "... one two three at the rate gmail dot com". An "8" standing directly
+    before "the rate" is that word, when the text has no "@" of its own.
+    """
+    if "@" in said:
+        return said
+    rate = "|".join(re.escape(_norm(w)) for w in ("the rate of", "the rate", "ધ રેટ ઓફ", "ધ રેટ", "ધી રેટ", "द रेट ऑफ", "द रेट"))
+    return re.sub(rf"8\s*(?:{rate})(?![^\s@._\-])", " @ ", said, count=1)
+
+
+# The mail services people in India name by one word, and the address each one means.
+HOSTS = {
+    "gmail": "gmail.com",
+    "yahoo": "yahoo.com",
+    "outlook": "outlook.com",
+    "hotmail": "hotmail.com",
+    "rediffmail": "rediffmail.com",
+    "rediff": "rediffmail.com",
+    "icloud": "icloud.com",
+}
+_LOCAL = re.compile(r"^[a-z0-9](?:[a-z0-9._%+\-]*[a-z0-9])?$")
+_HOST = re.compile(r"^[a-z0-9\-]+(?:\.[a-z0-9\-]+)*\.[a-z]{2,}$")
+
+
+def _signs_for_words(text: str) -> str:
+    said = _norm(text).replace("।", " ").replace(",", " ")
+    said = _eight_the_rate(said)
+    said = _replace_words(said, _AT, "@")
+    said = _replace_words(said, _DOT, ".")
+    said = _replace_words(said, _UNDERSCORE, "_")
+    return _replace_words(said, _DASH, "-")
+
+
+def spoken_local_part(text: str) -> str | None:
+    """The part before the "@", said on its own: "રમેશ પટેલ એક બે ત્રણ" -> "rameshpatel123".
+
+    For a phone call, where the whole address in one breath is misheard too
+    often and is asked for in two halves. If more was said ("... at gmail dot
+    com"), what stands before the "@" is taken.
+    """
+    said = _signs_for_words(text).split("@", 1)[0]
+    pieces = _PIECE.findall(said)
+    while pieces and (pieces[0] in _AROUND or pieces[0] in _SIGNS):
+        pieces.pop(0)
+    while pieces and (pieces[-1] in _AROUND or pieces[-1] in _SIGNS):
+        pieces.pop()
+    local = "".join(_written(pieces))
+    local = re.sub(r"\.{2,}", ".", local)
+    return local if _LOCAL.match(local) and len(local) <= 64 else None
+
+
+def spoken_mail_host(text: str) -> str | None:
+    """The part after the "@", said on its own: "જીમેલ" -> "gmail.com", "યાહૂ ડોટ કો ડોટ ઇન" -> "yahoo.co.in"."""
+    said = _signs_for_words(text).rsplit("@", 1)[-1]
+    pieces = [piece for piece in _PIECE.findall(said) if piece not in _AROUND]
+    while pieces and pieces[-1] in _SIGNS:
+        pieces.pop()
+    while pieces and pieces[0] in _SIGNS:
+        pieces.pop(0)
+    words = [piece if piece in _SIGNS else _latin(piece) for piece in pieces]
+    for word in words:
+        if word in HOSTS and "." not in words:
+            return HOSTS[word]  # the service named by its one word
+    host = re.sub(r"\.{2,}", ".", "".join(words))
+    return host if _HOST.match(host) and len(host) <= 255 else None
+
+
+def join_address(local: str, host: str) -> str | None:
+    checked = validate_email(f"{local}@{host}")
+    return str(checked.value) if checked.ok else None
 
 
 def parse_spoken_email(text: str) -> str | None:
@@ -110,6 +224,7 @@ def parse_spoken_email(text: str) -> str | None:
             return str(checked.value)
 
     said = _norm(raw).replace("।", " ").replace(",", " ")
+    said = _eight_the_rate(said)
     said = _replace_words(said, _AT, "@")
     said = _replace_words(said, _DOT, ".")
     said = _replace_words(said, _UNDERSCORE, "_")
@@ -125,9 +240,55 @@ def parse_spoken_email(text: str) -> str | None:
     while pieces and (pieces[-1] in _AROUND or pieces[-1] in _SIGNS):
         pieces.pop()
 
-    candidate = "".join(piece if piece in _SIGNS else _latin(piece) for piece in pieces)
+    candidate = "".join(_written(pieces))
     candidate = re.sub(r"\.{2,}", ".", candidate)
     if candidate.count("@") != 1:
         return None
     checked = validate_email(candidate)
     return str(checked.value) if checked.ok else None
+
+
+# --- an address said aloud, for a phone call ------------------------------------------------
+
+_SAID = {
+    "gu": {"@": "એટ ધ રેટ", ".": "ડોટ", "_": "અન્ડરસ્કોર", "-": "ડેશ", "gmail": "જીમેલ", "yahoo": "યાહૂ", "outlook": "આઉટલુક",
+           "hotmail": "હોટમેલ", "rediffmail": "રેડિફમેલ", "com": "કોમ", "in": "ઇન", "co": "કો", "net": "નેટ"},
+    "hi": {"@": "एट द रेट", ".": "डॉट", "_": "अंडरस्कोर", "-": "डैश", "gmail": "जीमेल", "yahoo": "याहू", "outlook": "आउटलुक",
+           "hotmail": "हॉटमेल", "rediffmail": "रेडिफमेल", "com": "कॉम", "in": "इन", "co": "को", "net": "नेट"},
+    "en": {"@": "at", ".": "dot", "_": "underscore", "-": "dash"},
+}
+_SAID["mr"] = _SAID["hi"]
+
+
+def spoken_email(address: str, language: str) -> str:
+    """ "ramesh12@gmail.com" as it is read out: "આર એ એમ ઈ એસ એચ ૧ ૨, એટ ધ રેટ, જીમેલ ડોટ કોમ".
+
+    The part before the "@" letter by letter, because that is where a
+    spelling goes wrong; the mail service by its name, because that is how
+    people know it.
+    """
+    from app.language.digits import localize_digits
+    from app.language.spelling import spoken_letters
+
+    code = language[:2].lower()
+    words = _SAID.get(code, _SAID["en"])
+    local, _, host = address.lower().partition("@")
+
+    def letters(run: str) -> list[str]:
+        out: list[str] = []
+        for ch in run:
+            if ch in "._-":
+                out.append(words[ch])
+            elif ch.isdigit():
+                out.append(localize_digits(ch, language))
+            elif ch.isalpha():
+                out.append(spoken_letters(ch, language) or ch)
+        return out
+
+    host_said: list[str] = []
+    for i, part in enumerate(host.split(".")):
+        if i:
+            host_said.append(words["."])
+        host_said.extend([words[part]] if part in words else ([part] if code == "en" else letters(part)))
+    return f"{' '.join(letters(local))}, {words['@']}, {' '.join(host_said)}"
+

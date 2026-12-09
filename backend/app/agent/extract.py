@@ -21,6 +21,7 @@ from app.language.banks import match_bank
 from app.language.codes import IFSC_FILLERS, PAN_FILLERS, read_code
 from app.language.dates import DATE_TRAILERS, DateReading, is_number_token, parse_date_detail
 from app.language.digits import to_ascii_digits
+from app.language.email_speech import parse_spoken_email
 from app.language.enum_match import match_enum, synonyms_for
 from app.language.mobile import collect_digits, parse_mobile
 from app.language.normalize import fold, tokens
@@ -333,6 +334,12 @@ def extract(
             return _bad("yes_no")
         return Extraction(ok=True, value=yn is YesNo.YES)
     elif field.id == "email":
+        # What speech-to-text really writes ("મારું ઈમેલ રમેશ પટેલ 123@gmail.com છે.") is read by
+        # the same reader as the "where shall I send it" question. This box had its own, older
+        # reader, which took none of those forms: on a call an address was never understood.
+        heard = parse_spoken_email(text)
+        if heard:
+            return Extraction(ok=True, value=heard.upper())
         # "ramesh dot patel at gmail dot com", "રમેશ એટ જીમેલ ડોટ કોમ" (the read-back shows it).
         said = " " + fold(to_ascii_digits(text)) + " "
         for word, sign in (

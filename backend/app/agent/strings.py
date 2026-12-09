@@ -125,6 +125,19 @@ S: dict[str, dict[str, str]] = {
         "mr": "काळजी घ्या: बोलो सेवा कधीही OTP, PIN, पासवर्ड किंवा पैसे मागत नाही. कोणी मागितले तर देऊ नका. फसवणूक झाली असेल तर 1930 वर फोन करा.",
         "en": "Please be careful: Bolo Seva never asks for an OTP, a PIN, a password or money. If anyone asks, do not give it. If you were cheated, call 1930.",
     },
+    # A phone call: the name as the caller said it, then how it will be printed, letter by letter.
+    "confirm_name_spelled": {
+        "gu": "{name}. સ્પેલિંગ: {letters}. બરાબર?",
+        "hi": "{name}। स्पेलिंग: {letters}। सही है?",
+        "mr": "{name}. स्पेलिंग: {letters}. बरोबर आहे का?",
+        "en": "{name}. Spelled: {letters}. Is that right?",
+    },
+    "confirm_email_spoken": {
+        "gu": "ઈમેલ: {address}. બરાબર?",
+        "hi": "ईमेल: {address}। सही है?",
+        "mr": "ईमेल: {address}. बरोबर आहे का?",
+        "en": "Email: {address}. Is that right?",
+    },
     "confirm_name": {
         "gu": "ફોર્મમાં આમ લખાશે: {value}. બરાબર?",
         "hi": "फ़ॉर्म में ऐसे लिखा जाएगा: {value}। सही है?",
@@ -580,6 +593,24 @@ S: dict[str, dict[str, str]] = {
         "mr": "ठीक आहे, {label} भरत नाही.",
         "en": "All right, we will not fill the {label}.",
     },
+    "read_back_phone": {
+        "gu": "એક વાર સાંભળી લો. {items}. આ બરાબર છે?",
+        "hi": "एक बार सुन लीजिए। {items}। यह सही है?",
+        "mr": "एकदा ऐकून घ्या. {items}. हे बरोबर आहे का?",
+        "en": "Please listen once. {items}. Is this correct?",
+    },
+    "phone_making": {
+        "gu": "એક ક્ષણ, ફોર્મ બનાવું છું.",
+        "hi": "एक क्षण, फ़ॉर्म बना रही हूँ।",
+        "mr": "एक क्षण, फॉर्म बनवत आहे.",
+        "en": "One moment, I am making the form.",
+    },
+    "phone_sending": {
+        "gu": "એક ક્ષણ, મોકલું છું.",
+        "hi": "एक क्षण, भेज रही हूँ।",
+        "mr": "एक क्षण, पाठवत आहे.",
+        "en": "One moment, I am sending it.",
+    },
     # A long form is read back part by part: nobody can check twenty values in one sentence.
     "read_back_part": {
         "gu": "ભાગ {n} / {total}: {items}. આ ભાગ બરાબર છે?",
@@ -910,6 +941,31 @@ S: dict[str, dict[str, str]] = {
     },
     # A word the engine reads as "change this box" (app.agent.intents._CHANGE), after the box's name.
     "phone_change_word": {"gu": "બદલો", "hi": "बदलो", "mr": "बदला", "en": "change"},
+    # An email address on a call, asked for in two halves after it was not understood whole.
+    "phone_email_name": {
+        "gu": "ઈમેલ બે ભાગમાં લઈએ. પહેલાં, એટ ધ રેટ પહેલાંનો ભાગ કહો. જેમ કે: રમેશ એક બે ત્રણ.",
+        "hi": "ईमेल दो हिस्सों में लेते हैं। पहले, एट द रेट से पहले का हिस्सा बोलिए। जैसे: रमेश एक दो तीन।",
+        "mr": "ईमेल दोन भागांत घेऊ. आधी, ॲट द रेटच्या आधीचा भाग सांगा. जसे: रमेश एक दोन तीन.",
+        "en": "Let us take the email in two parts. First, say the part before the at sign. For example: ramesh one two three.",
+    },
+    "phone_email_host": {
+        "gu": "હવે પછીનો ભાગ. જીમેલ છે? 'હા' કહો, નહીં તો નામ કહો, જેમ કે યાહૂ.",
+        "hi": "अब बाद का हिस्सा। जीमेल है? 'हाँ' कहिए, नहीं तो नाम बोलिए, जैसे याहू।",
+        "mr": "आता नंतरचा भाग. जीमेल आहे का? 'हो' म्हणा, नाहीतर नाव सांगा, जसे याहू.",
+        "en": "Now the part after it. Is it Gmail? Say yes, or say the name, like Yahoo.",
+    },
+    "phone_email_again": {
+        "gu": "એ સમજાયું નહીં.",
+        "hi": "वह समझ नहीं आया।",
+        "mr": "ते समजले नाही.",
+        "en": "I did not get that.",
+    },
+    "phone_back_hint": {
+        "gu": "પાછલા સવાલ પર જવા 'પાછા' બોલો.",
+        "hi": "पिछले सवाल पर जाने के लिए 'पीछे' बोलिए।",
+        "mr": "मागच्या प्रश्नावर जायला 'मागे' म्हणा.",
+        "en": "To go to the question before, say 'go back'.",
+    },
     "phone_no_send_now": {
         "gu": "ધ્યાન આપો: અત્યારે આ ફોન પરથી ભરેલું ફોર્મ તમને મોકલી શકાતું નથી. ફોર્મ હાથમાં જોઈતું હોય તો બોલો સેવાની વેબસાઇટ કે હેલ્પ ડેસ્ક પર ભરો.",
         "hi": "ध्यान दीजिए: अभी इस फ़ोन से भरा हुआ फ़ॉर्म आपको भेजा नहीं जा सकता। फ़ॉर्म हाथ में चाहिए तो बोलो सेवा की वेबसाइट या हेल्प डेस्क पर भरिए।",

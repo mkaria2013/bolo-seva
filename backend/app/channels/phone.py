@@ -40,6 +40,7 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import logging
+import re
 import threading
 import time
 from collections.abc import Callable
@@ -51,6 +52,7 @@ from app.agent.strings import loc, t
 from app.agent.yesno import YesNo, read_yes_no
 from app.forms.models import AgentState, FieldType, Language
 from app.language.digits import localize_digits
+from app.language.email_speech import HOSTS, join_address, parse_spoken_email, spoken_local_part, spoken_mail_host
 from app.language.mobile import parse_mobile, to_e164_digits
 from app.language.normalize import tokens
 from app.telephony import vad
@@ -118,9 +120,24 @@ MAX_HOLDS = 3
 # calling from. In every form pack the applicant's own mobile is this box; a
 # nominee's or a guardian's number is another box and is always asked.
 OWN_MOBILE_FIELD = "mobile"
+# An email address, whole, is the answer a call mishears most. Not understood once, it is
+# asked for in two halves: the part before the "@", then the mail service by its name.
+EMAIL_FIELD = "email"
+EMAIL_HALVES_AFTER = 2  # times the box has been asked
+MAX_EMAIL_HALVES = 2  # times a call tries it this way
 WORDS_IN_GO_BACK = 3
+# Longer than that it must also speak of a question ("પાછળનો સવાલ પાછો પૂછો", heard on a live
+# call and not understood): "મંદિર પાછળ, સ્ટેશન રોડ" is an address, not a wish to go back.
+WORDS_IN_GO_BACK_QUESTION = 7
+_QUESTION_WORDS = ("સવાલ", "પ્રશ્ન", "सवाल", "प्रश्न", "question")
+# "Say it again": the question is said again. Heard as "ફરીથી બોલો" and written into a box.
+WORDS_IN_REPEAT = 4
+_REPEAT_WORDS = (
+    "ફરીથી બોલો", "ફરી બોલો", "ફરીથી કહો", "ફરી કહો", "ફરીથી", "પાછું બોલો", "ફરી એક વાર", "શું કહ્યું",
+    "फिर से बोलो", "फिर से बोलिए", "फिर से", "दोबारा", "क्या कहा", "पुन्हा सांगा", "पुन्हा", "repeat", "say again", "once more",
+)
 _BACK_WORDS = (
-    "પાછા", "પાછળ", "પાછું", "આગળનો સવાલ", "પહેલાનો સવાલ",
+    "પાછા", "પાછો", "પાછી", "પાછળ", "પાછું", "પાછલો", "પાછલા", "આગળનો સવાલ", "પહેલાનો સવાલ",
     "पीछे", "वापस", "पिछला", "पिछले",
     "मागे", "परत", "मागचा",
     "go back", "back", "previous",
@@ -267,6 +284,18 @@ def _sentences(text: str) -> list[str]:
     return out
 
 
+_CAPITALS = re.compile(r"(?<![A-Za-z0-9])[A-Z]{5,}(?![A-Za-z0-9])")
+
+
+def _for_voice(text: str) -> str:
+    """Words written in capitals, as a voice can say them: "RAJKOT, GUJARAT" -> "Rajkot, Gujarat".
+
+    The form prints capitals. A voice reads a word in capitals letter by
+    letter ("આર એ જે કોટ" on a live call). A code with digits is left as it is.
+    """
+    return _CAPITALS.sub(lambda m: m.group(0).capitalize(), text)
+
+
 def _stream_pieces(text: str) -> list[str]:
     """A reply cut for speaking as it is made: a short piece first, longer ones after.
 
@@ -322,6 +351,7 @@ def greeting_text(engine: Any, lang: Language, *, can_send: bool, talk_over: boo
     parts.append(t("phone_keys", lang))
     if talk_over:
         parts.append(t("phone_talk_over", lang))
+    parts.append(t("phone_back_hint", lang))
     # The engine's own consent question, with where the voice goes when it leaves this server.
     parts.append(engine._consent_text(lang))  # noqa: SLF001 - the same words as every channel
     return " ".join(parts)
@@ -472,6 +502,11 @@ class PhoneCall:
         self._own_offered = False  # "write this same number?" is asked once
         self._own_question = ""  # the engine's question for the mobile box, if they say no
         self._left_said = False
+        self._state: Any = None  # where the engine is, as of its last reply
+        self._email_asked = 0  # times in a row the engine has asked for the email address
+        self._email_halves = 0  # times this call has asked for it in two halves
+        self._email_local: str | None = None  # the part before the "@", until the second half is heard
+        self._email_misses = 0
         self._asked: list[str] = []  # the boxes asked, in order: "go back" means the one before
         self._holds = 0  # times the caller has asked us to wait
         self._holding = False  # waiting quietly for the caller to come back
@@ -531,7 +566,7 @@ class PhoneCall:
         self._barge_loud = self._barge_quiet = self._peak = 0.0
         end = -1.0
         for piece in _stream_pieces(text):
-            audio = self._speech.synthesize(piece, self.language.value)
+            audio = self._speech.synthesize(_for_voice(piece), self.language.value)
             if audio is None:
                 log.info("Phone call ended: no voice available.")
                 self.over = True
@@ -783,6 +818,8 @@ class PhoneCall:
             self._holds += 1
             self._holding = True
             self._say(t("phone_holding", self.language), remember=False)
+        elif self._prompt and self._asks_again(text):
+            self._say(self._prompt, remember=False)
         elif self._held and not self._expects_yes_no and self.stage == "talk" and self._is_back(text):
             # "Found it" is not the account number. Ask again, now that they are listening.
             self._say(self._re_ask(), remember=False)
@@ -794,6 +831,8 @@ class PhoneCall:
                 self._greet()
                 return
             self._turn(self._back_to(text) or text, "voice")
+        elif self.stage in ("email_name", "email_host"):
+            self._email_half(text)
         elif self.stage == "own_number" and parse_mobile(text):
             # They answered with a number instead of yes or no: that is the number.
             self.stage = "talk"
@@ -829,9 +868,11 @@ class PhoneCall:
         last one again. So "back" is turned into that request here.
         """
         said = " ".join(tokens(text))
-        if len(self._asked) < 2 or not said or len(said.split()) > WORDS_IN_GO_BACK:
+        count = len(said.split())
+        if len(self._asked) < 2 or not said or count > WORDS_IN_GO_BACK_QUESTION:
             return None
-        if not any(words in said for words in _BACK_WORDS):
+        back = any(words in said for words in _BACK_WORDS) or ("પહેલો" in said and "સવાલ" in said)
+        if not back or (count > WORDS_IN_GO_BACK and not any(word in said for word in _QUESTION_WORDS)):
             return None
         try:
             session = self.engine.get(self.session_id)
@@ -842,6 +883,13 @@ class PhoneCall:
         if field is None:
             return None
         return f"{loc(field.label, self.language)} {t('phone_change_word', self.language)}"
+
+    def _asks_again(self, text: str) -> bool:
+        """ "Say it again", and nothing else."""
+        said = " ".join(tokens(text))
+        if not said or len(said.split()) > WORDS_IN_REPEAT:
+            return False
+        return any(" ".join(tokens(words)) in said for words in _REPEAT_WORDS)
 
     def _asks_to_wait(self, text: str) -> bool:
         """"One minute": short, and nothing but the request."""
@@ -877,7 +925,7 @@ class PhoneCall:
             # Not yes or no: they are typing another number. That is the answer to the form's question.
             self.stage = "talk"
             self._expects_yes_no = False
-        if self.stage in ("resume", "offer", "confirm_mobile", "own_number"):
+        if self.stage in ("resume", "offer", "confirm_mobile", "own_number", "email_name", "email_host"):
             if digit == "1":
                 return self._job(lambda: self._yes_no(YesNo.YES))
             if digit == "2":
@@ -913,6 +961,9 @@ class PhoneCall:
     # ------------------------------------------------------------------ the engine
 
     def _turn(self, text: str, source: str) -> None:
+        if self._state is AgentState.FINAL_CONFIRM and read_yes_no(text) is YesNo.YES:
+            # Making the form takes seconds. In silence a caller says yes again, and again.
+            self._say(t("phone_making", self.language), remember=False)
         self._after(self.engine.run_turn(self.session_id, text[:2000], None, source))
 
     def _after(self, reply: Any) -> None:
@@ -921,6 +972,7 @@ class PhoneCall:
         if reply.current_field and reply.current_field not in self._asked[-1:]:
             self._asked.append(reply.current_field)
         self._expects_yes_no = reply.needs_confirm or reply.state in _YES_NO_STATES
+        self._state = reply.state
         self._menu = None
         if reply.state is AgentState.RENDER_PDF:
             self.form_done = True
@@ -936,9 +988,63 @@ class PhoneCall:
                 lines = [t("phone_menu_option", self.language, name=name, n=i + 1) for i, name in enumerate(options)]
                 self._say(f"{t('phone_menu', self.language)} {' '.join(lines)}")
                 return
-        if self._offer_own_number(reply):
+        if self._email_in_halves(reply) or self._offer_own_number(reply):
             return
         self._say(f"{self._with_what_is_left(reply)} {self._hint(reply)}".strip())
+
+    def _email_in_halves(self, reply: Any) -> bool:
+        """The engine asks for the email again: the whole address was not understood. Ask for half."""
+        asking = reply.state is AgentState.FILLING and reply.current_field == EMAIL_FIELD
+        if not asking:
+            self._email_asked = 0
+            return False
+        if reply.needs_confirm:
+            return False  # an address is being read back: that is the engine's question
+        self._email_asked += 1
+        if self._email_asked < EMAIL_HALVES_AFTER or self._email_halves >= MAX_EMAIL_HALVES:
+            return False
+        self._email_halves += 1
+        self._email_misses = 0
+        self._email_local = None
+        self.stage = "email_name"
+        self._say(t("phone_email_name", self.language))
+        return True
+
+    def _email_half(self, text: str) -> None:
+        """One half of an address, or the whole of it after all."""
+        whole = parse_spoken_email(text)
+        if whole:
+            self._email_done(whole)
+            return
+        if self.stage == "email_name":
+            local = spoken_local_part(text)
+            if local:
+                self._email_local = local
+                self._email_misses = 0
+                self.stage = "email_host"
+                self._say(t("phone_email_host", self.language))
+                return
+            question = "phone_email_name"
+        else:
+            host = HOSTS["gmail"] if read_yes_no(text) is YesNo.YES else spoken_mail_host(text)
+            address = join_address(self._email_local or "", host) if host else None
+            if address:
+                self._email_done(address)
+                return
+            question = "phone_email_host"
+        self._email_misses += 1
+        if self._email_misses >= 2:
+            # Twice not understood this way too. Back to the engine, which offers to leave it for later.
+            self._email_local = None
+            self.stage = "talk"
+            self._turn(text, "voice")
+            return
+        self._say(f"{t('phone_email_again', self.language)} {t(question, self.language)}")
+
+    def _email_done(self, address: str) -> None:
+        self._email_local = None
+        self.stage = "talk"
+        self._turn(address, "voice")  # the engine checks it and reads it back, as it does any answer
 
     def _offer_own_number(self, reply: Any) -> bool:
         """The form asks for the caller's mobile, and we know the number they are calling from.
@@ -1051,6 +1157,10 @@ class PhoneCall:
             self._say(self._re_ask(), remember=False)
         elif stage == "own_number":
             self._own_number_answer(answer)
+        elif stage == "email_host" and answer is YesNo.YES:
+            self._email_half(t("yes", self.language))  # key 1: it is Gmail
+        elif stage in ("email_name", "email_host"):
+            self._say(self._re_ask(), remember=False)
         elif stage == "resume":
             if answer is YesNo.YES:
                 self._continue()
@@ -1083,6 +1193,9 @@ class PhoneCall:
         self._end(f"{t('phone_cannot_send', self.language)} {t('phone_bye', self.language)}")
 
     def _send_form(self, number: str) -> None:
+        self._say(t("phone_sending", self.language), remember=False)  # the send took 15 silent seconds on a live call
+        if self.over:
+            return
         self._send_tries += 1
         self._number = None  # used once, not kept
         try:
@@ -1118,6 +1231,7 @@ class PhoneCall:
         self._buffer.clear()
         self._keys = ""
         self._number = None
+        self._email_local = None
         if not self.key:
             return
         try:

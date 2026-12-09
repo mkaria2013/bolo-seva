@@ -724,7 +724,7 @@ def test_no_optional_boxes_by_default_and_none_counted_as_not_applicable():
 
 @pytest.mark.parametrize(
     ("fid", "said", "want"),
-    [("email", "ramesh dot patel at gmail dot com", "RAMESH.PATEL@GMAIL.COM"), ("email", "રમેશ એટ જીમેલ ડોટ કોમ", None),
+    [("email", "ramesh dot patel at gmail dot com", "RAMESH.PATEL@GMAIL.COM"), ("email", "રમેશ એટ જીમેલ ડોટ કોમ", "RAMESH@GMAIL.COM"),
      ("landline", "079 2345 6789", "917923456789"), ("landline", "12345", None), ("passport_no", "કે 1234567", "K1234567"),
      ("passport_no", "12345", None), ("nationality", "ભારતીય", "INDIAN"), ("title", "શ્રીમતી", "mrs"),
      ("qualification", "ગ્રેજ્યુએટ", "graduate"), ("residential_status", "ભારતમાં રહું છું", "resident"),

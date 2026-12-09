@@ -51,7 +51,7 @@ from app.forms.models import (
 from app.forms.pack import FormPack
 from app.language.digits import to_ascii_digits
 from app.language.normalize import tokens
-from app.language.spelling import letter_by_letter, spell
+from app.language.spelling import letter_by_letter, spell, spoken_letters
 
 # A value said again after its box was left (see ``_late_correction``): how far back to look,
 # and which kinds can be told apart from an answer to the box now asked.
@@ -148,7 +148,10 @@ class AnswerMixin:
             elif s.pending.same:
                 parts.append(t("confirm_same", lang, label=loc(f.label, lang), value=str(s.pending.value)))
             elif s.pending.spelled:
-                parts.append(t("confirm_spelled", lang, letters=letter_by_letter(str(s.pending.value))))
+                spelled = str(s.pending.value)
+                # "Z-A-V-E-R" is for the eye. On a call the letters are said by their names.
+                letters = spoken_letters(spelled, lang.value) if s.channel == "phone" else ""
+                parts.append(t("confirm_spelled", lang, letters=letters or letter_by_letter(spelled)))
             else:
                 parts.append(confirmation_text(f, s.pending.value, lang, s.pending.original, heard_only=s.channel == "phone"))
             return " ".join(parts)
@@ -170,13 +173,15 @@ class AnswerMixin:
         if s.pending is not None:
             yn = read_yes_no(text)
             if yn is YesNo.YES:
-                alone = not s.pending.same  # a copied block is more than the one box that was read out
+                # A block copied from the current address ("the same"): the caller agreed to
+                # exactly that, and the current address has its own read-back.
+                agreed = [field_id, *s.pending.copies] if s.pending.same else [field_id]
                 self._commit(s)
-                if alone and s.channel == "phone" and field_id not in s.read_ok:
+                if s.channel == "phone":
                     # On a call every word costs the caller time. This value was read out
                     # on its own and agreed to: that was its read-back, and the read-back
                     # at the end of the section does not say it a second time.
-                    s.read_ok.append(field_id)
+                    s.read_ok.extend(i for i in agreed if i not in s.read_ok)
                 self._cross_say(s, pack, field_id, src, turn)
                 self._take_queued(s, pack, src, turn)
                 return
@@ -443,7 +448,9 @@ class AnswerMixin:
         s.last_implicit = f.id
         shown = spoken_value(f, ex.value, lang)
         if ex.original and ex.original != ex.value:
-            shown = f"{shown} ({ex.original})"  # what will print, with the customer's own words
+            # What will print, with the customer's own words. On a call both are the same
+            # sounds said twice, so the caller hears their own words once.
+            shown = ex.original if s.channel == "phone" else f"{shown} ({ex.original})"
         # The same words after every answer are tiring to hear twenty times on a call.
         ack = _PHONE_ACKS[len(s.values) % len(_PHONE_ACKS)] if s.channel == "phone" else "implicit_ack"
         turn.say(t(ack, lang, label=loc(f.label, lang), value=shown))
@@ -462,6 +469,8 @@ class AnswerMixin:
         """
         if self.confirm_mode != "tiered" or guessed or ex.warning:
             return False
+        if s.channel == "phone" and f.id == "email":
+            return False  # heard, not seen: an address is read out and agreed to before it is written
         if confirm_tier(f) != IMPLICIT or s.service_id is None:
             return False
         before = self._plan(s, pack)
