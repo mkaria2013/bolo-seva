@@ -85,6 +85,9 @@ class ReviewMixin:
         all_parts = read_back_parts(pack, p.required)
         part = open_part(all_parts, s.read_ok)
         number, ids = part if part else (0, list(p.required))
+        if s.channel == "phone":
+            # What was read out alone and agreed to is not read out again (see _fill).
+            ids = [i for i in ids if i not in s.read_ok] or ids
         items = "; ".join(
             f"{loc(f.label, lang)}: {display_value(f, s.values.get(f.id), lang)}"
             for fid in ids

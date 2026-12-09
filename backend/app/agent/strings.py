@@ -360,6 +360,12 @@ S: dict[str, dict[str, str]] = {
         "mr": "माफ करा. आधार कार्डवर जसे लिहिले आहे तसे नाव एक-एक अक्षर सांगा, जसे 'झेड ए व्ही ई आर'. किंवा खाली लिहा.",
         "en": "Sorry. Spell the name as it is on the Aadhaar card, one letter at a time, like 'Z A V E R'. Or type it below.",
     },
+    "spell_ask_phone": {
+        "gu": "માફ કરશો. આધાર કાર્ડમાં જેમ લખ્યું છે તેમ નામ એક એક અક્ષર બોલો, જેમ કે 'ઝેડ એ વી ઈ આર'.",
+        "hi": "माफ़ कीजिए। आधार कार्ड में जैसा लिखा है, नाम एक एक अक्षर बोलें, जैसे 'ज़ेड ए वी ई आर'।",
+        "mr": "माफ करा. आधार कार्डवर जसे लिहिले आहे तसे नाव एक-एक अक्षर सांगा, जसे 'झेड ए व्ही ई आर'.",
+        "en": "Sorry. Spell the name as it is on the Aadhaar card, one letter at a time, like 'Z A V E R'.",
+    },
     "spell_again": {
         "gu": "અક્ષર સમજાયા નહીં. એક એક અક્ષર બોલો, જેમ કે 'આર એ એમ' અથવા 'R A M'.",
         "hi": "अक्षर समझ नहीं आए। एक एक अक्षर बोलें, जैसे 'आर ए एम' या 'R A M'।",
@@ -582,6 +588,19 @@ S: dict[str, dict[str, str]] = {
         "en": "Part {n} of {total}: {items}. Is this part correct?",
     },
     # A low-risk box is written at once and echoed; the next question follows.
+    # On a call the acknowledgement takes turns between these three (see _accept).
+    "implicit_ack_ok": {
+        "gu": "ભલે. {label}: {value}.",
+        "hi": "ठीक है। {label}: {value}।",
+        "mr": "ठीक आहे. {label}: {value}.",
+        "en": "All right. {label}: {value}.",
+    },
+    "implicit_ack_good": {
+        "gu": "સરસ. {label}: {value}.",
+        "hi": "अच्छा। {label}: {value}।",
+        "mr": "छान. {label}: {value}.",
+        "en": "Good. {label}: {value}.",
+    },
     "implicit_ack": {
         "gu": "{label}: {value} — લખી લીધું.",
         "hi": "{label}: {value} — लिख लिया।",
@@ -839,17 +858,58 @@ S: dict[str, dict[str, str]] = {
     # --- A phone call (C2): app/channels/phone.py. Every line here is spoken, so it is short.
     # Nothing promises what does not exist: no SMS, no later call, no recording.
     "phone_intro": {
-        "gu": "નમસ્તે, હું બોલો સેવા. આ ફોન પર હું બેંકનું ફોર્મ ભરવામાં તમારી મદદ કરીશ. આ કોલ રેકોર્ડ થતો નથી. નાનું ફોર્મ લગભગ પાંચ મિનિટ લે છે, મોટું ફોર્મ લગભગ પંદર મિનિટ. કોલ {minutes} મિનિટ પછી પૂરો થાય છે.",
-        "hi": "नमस्ते, मैं बोलो सेवा हूँ। इस फ़ोन पर मैं बैंक का फ़ॉर्म भरने में आपकी मदद करूँगी। यह कॉल रिकॉर्ड नहीं होती। छोटा फ़ॉर्म लगभग पाँच मिनट लेता है, बड़ा फ़ॉर्म लगभग पंद्रह मिनट। कॉल {minutes} मिनट बाद पूरी हो जाती है।",
-        "mr": "नमस्कार, मी बोलो सेवा. या फोनवर बँकेचा फॉर्म भरायला मी तुम्हाला मदत करेन. हा कॉल रेकॉर्ड होत नाही. छोट्या फॉर्मला साधारण पाच मिनिटे लागतात, मोठ्या फॉर्मला साधारण पंधरा मिनिटे. कॉल {minutes} मिनिटांनी संपतो.",
-        "en": "Hello, I am Bolo Seva. On this call I will help you fill a bank form. This call is not recorded. A short form takes about five minutes, a long form about fifteen. The call ends after {minutes} minutes.",
+        "gu": "નમસ્તે, હું બોલો સેવા. બેંકનું ફોર્મ ભરવામાં તમારી મદદ કરીશ. આ કોલ રેકોર્ડ થતો નથી.",
+        "hi": "नमस्ते, मैं बोलो सेवा हूँ। बैंक का फ़ॉर्म भरने में आपकी मदद करूँगी। यह कॉल रिकॉर्ड नहीं होती।",
+        "mr": "नमस्कार, मी बोलो सेवा. बँकेचा फॉर्म भरायला तुम्हाला मदत करेन. हा कॉल रेकॉर्ड होत नाही.",
+        "en": "Hello, I am Bolo Seva. I will help you fill a bank form. This call is not recorded.",
     },
     "phone_keys": {
-        "gu": "હા માટે 1 દબાવી શકો, ના માટે 2. નંબર ફોનના બટનથી લખી, છેલ્લે હેશ દબાવી શકો.",
-        "hi": "हाँ के लिए 1 दबा सकते हैं, नहीं के लिए 2। नंबर फ़ोन के बटन से लिखकर आख़िर में हैश दबा सकते हैं।",
-        "mr": "'हो' साठी 1 दाबू शकता, 'नाही' साठी 2. नंबर फोनच्या बटणांनी लिहून शेवटी हॅश दाबू शकता.",
-        "en": "You can press 1 for yes and 2 for no. You can type a number on the keypad and press hash at the end.",
+        "gu": "હા માટે 1 અને ના માટે 2 દબાવી શકો. નંબર બટનથી લખી હેશ દબાવી શકો.",
+        "hi": "हाँ के लिए 1 और नहीं के लिए 2 दबा सकते हैं। नंबर बटन से लिखकर हैश दबा सकते हैं।",
+        "mr": "'हो' साठी 1 आणि 'नाही' साठी 2 दाबू शकता. नंबर बटणांनी लिहून हॅश दाबू शकता.",
+        "en": "You can press 1 for yes and 2 for no. You can type a number on the keypad and press hash.",
     },
+    # Said once, at the start, when the caller may speak over our words.
+    "phone_talk_over": {
+        "gu": "મારી વાત પૂરી થાય તે પહેલાં પણ તમે જવાબ આપી શકો.",
+        "hi": "मेरी बात पूरी होने से पहले भी आप जवाब दे सकते हैं।",
+        "mr": "माझे बोलणे पूर्ण होण्याआधीही तुम्ही उत्तर देऊ शकता.",
+        "en": "You can answer before I finish speaking.",
+    },
+    "phone_holding": {
+        "gu": "ભલે, હું રાહ જોઉં છું. તૈયાર થાઓ ત્યારે બોલો.",
+        "hi": "ठीक है, मैं रुकी हूँ। तैयार हों तब बोलिए।",
+        "mr": "ठीक आहे, मी थांबते. तयार झालात की बोला.",
+        "en": "All right, I will wait. Speak when you are ready.",
+    },
+    # Said in the Gujarati greeting only. "Hindi" is the same word in both languages, so
+    # a caller who follows no Gujarati still hears the one word that matters.
+    "phone_other_language": {
+        "gu": "હિન્દી માટે 'હિન્દી' બોલો.",
+        "hi": "गुजराती के लिए 'गुजराती' बोलिए।",
+        "mr": "हिंदीसाठी 'हिंदी' म्हणा.",
+        "en": "For Hindi, say 'Hindi'.",
+    },
+    "phone_own_number": {
+        "gu": "જે નંબર પરથી તમે કોલ કર્યો છે, છેલ્લા આંકડા {digits}, તે જ મોબાઇલ નંબર ફોર્મમાં લખું?",
+        "hi": "जिस नंबर से आपने कॉल किया है, आख़िरी अंक {digits}, वही मोबाइल नंबर फ़ॉर्म में लिखूँ?",
+        "mr": "ज्या नंबरवरून तुम्ही कॉल केला आहे, शेवटचे अंक {digits}, तोच मोबाइल नंबर फॉर्ममध्ये लिहू का?",
+        "en": "The number you are calling from, ending {digits}: shall I write that as the mobile number?",
+    },
+    "phone_left_3": {
+        "gu": "હવે ફક્ત ત્રણ સવાલ બાકી છે.",
+        "hi": "अब सिर्फ़ तीन सवाल बाक़ी हैं।",
+        "mr": "आता फक्त तीन प्रश्न बाकी आहेत.",
+        "en": "Only three questions left.",
+    },
+    "phone_left_2": {
+        "gu": "હવે ફક્ત બે સવાલ બાકી છે.",
+        "hi": "अब सिर्फ़ दो सवाल बाक़ी हैं।",
+        "mr": "आता फक्त दोन प्रश्न बाकी आहेत.",
+        "en": "Only two questions left.",
+    },
+    # A word the engine reads as "change this box" (app.agent.intents._CHANGE), after the box's name.
+    "phone_change_word": {"gu": "બદલો", "hi": "बदलो", "mr": "बदला", "en": "change"},
     "phone_no_send_now": {
         "gu": "ધ્યાન આપો: અત્યારે આ ફોન પરથી ભરેલું ફોર્મ તમને મોકલી શકાતું નથી. ફોર્મ હાથમાં જોઈતું હોય તો બોલો સેવાની વેબસાઇટ કે હેલ્પ ડેસ્ક પર ભરો.",
         "hi": "ध्यान दीजिए: अभी इस फ़ोन से भरा हुआ फ़ॉर्म आपको भेजा नहीं जा सकता। फ़ॉर्म हाथ में चाहिए तो बोलो सेवा की वेबसाइट या हेल्प डेस्क पर भरिए।",

@@ -400,11 +400,12 @@ async def phone_socket(ws: WebSocket, session_id: str) -> None:
                 continue
             elif event.kind == MEDIA:
                 if running():
-                    call.tick(len(event.pcm))
+                    call.overheard(event.pcm)
                 else:
                     run(call.on_audio(event.pcm))
             elif event.kind == DTMF:
                 if running():
+                    call.hush()  # a key means "I know the answer": stop the words still going out
                     keys.append(event.digit)
                 else:
                     run(call.on_dtmf(event.digit))

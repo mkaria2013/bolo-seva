@@ -17,7 +17,7 @@ import re
 
 from app.agent.assist import invents, only_words_of
 from app.agent.confirm import confirmation_text, mask_value, options_text, spoken_value
-from app.agent.extract import Extraction, extract
+from app.agent.extract import Extraction, clean_name_text, extract
 from app.agent.handlers.common import (
     OFFER_TYPING_AFTER,
     SPELL_AFTER_NOES,
@@ -78,6 +78,31 @@ WORDS_IN_ONE_PART = 2
 WORDS_IN_A_NAME = 4
 
 
+_PHONE_ACKS = ("implicit_ack", "implicit_ack_ok", "implicit_ack_good")
+_FIRST_NAME, _LAST_NAME = "first_name", "last_name"
+
+
+def _first_and_last(f: FieldDef, text: str, upcoming: list[FieldDef]) -> tuple[str, list[tuple[str, str]]]:
+    """ "રમેશ પટેલ" said for the first name, when the surname is the next question.
+
+    Asked for a first name, most people give their whole name. Taken whole it
+    prints "RAMESH PATEL" as the first name, and the surname is asked again.
+    Exactly two words, and the surname box of the same person coming up: the
+    first word answers this box and the second waits for the next. Each is
+    still read back on its own. Three words are left alone: the middle one is
+    a father's or a husband's name as often as it is a middle name.
+    """
+    if f.type is not FieldType.NAME or not f.id.endswith(_FIRST_NAME):
+        return text, []
+    last_id = f.id[: -len(_FIRST_NAME)] + _LAST_NAME
+    if not any(g.id == last_id and g.type is FieldType.NAME for g in upcoming[:3]):
+        return text, []
+    words = clean_name_text(text).split()
+    if len(words) != 2:
+        return text, []
+    return words[0], [(last_id, words[1])]
+
+
 def _wordy_name(f: FieldDef, ex: Extraction) -> bool:
     """A name the rules accepted that has more words than its box is for."""
     if f.type is not FieldType.NAME or any(k in f.id for k in ("bank", "branch")):
@@ -125,7 +150,7 @@ class AnswerMixin:
             elif s.pending.spelled:
                 parts.append(t("confirm_spelled", lang, letters=letter_by_letter(str(s.pending.value))))
             else:
-                parts.append(confirmation_text(f, s.pending.value, lang, s.pending.original))
+                parts.append(confirmation_text(f, s.pending.value, lang, s.pending.original, heard_only=s.channel == "phone"))
             return " ".join(parts)
         if _same_leader(pack, f):
             return t("ask_same_as", lang, label=loc(f.label, lang))
@@ -145,7 +170,13 @@ class AnswerMixin:
         if s.pending is not None:
             yn = read_yes_no(text)
             if yn is YesNo.YES:
+                alone = not s.pending.same  # a copied block is more than the one box that was read out
                 self._commit(s)
+                if alone and s.channel == "phone" and field_id not in s.read_ok:
+                    # On a call every word costs the caller time. This value was read out
+                    # on its own and agreed to: that was its read-back, and the read-back
+                    # at the end of the section does not say it a second time.
+                    s.read_ok.append(field_id)
                 self._cross_say(s, pack, field_id, src, turn)
                 self._take_queued(s, pack, src, turn)
                 return
@@ -175,7 +206,8 @@ class AnswerMixin:
                         # Saying it again gives the same spelling: ask for it letter by letter.
                         s.awaiting = Awaiting.SPELLING
                         s.spelling_for = field_id
-                        turn.say(t("spell_ask", lang))
+                        # A caller has no screen to type on: the phone's words do not offer one.
+                        turn.say(t("spell_ask_phone" if s.channel == "phone" else "spell_ask", lang))
                         turn.ask = False  # the spelling request is the question
                         return
                 turn.say(t("value_rejected", lang))
@@ -233,6 +265,8 @@ class AnswerMixin:
                 text = trimmed
             else:
                 extras = []
+        if not extras:
+            text, extras = _first_and_last(f, text, upcoming if p_now is not None else [])
         s.pending_queue = [QueuedAnswer(field_id=i, text=words) for i, words in extras]
 
         if self._late_number_in_text(s, pack, f, text, src, turn):
@@ -410,7 +444,9 @@ class AnswerMixin:
         shown = spoken_value(f, ex.value, lang)
         if ex.original and ex.original != ex.value:
             shown = f"{shown} ({ex.original})"  # what will print, with the customer's own words
-        turn.say(t("implicit_ack", lang, label=loc(f.label, lang), value=shown))
+        # The same words after every answer are tiring to hear twenty times on a call.
+        ack = _PHONE_ACKS[len(s.values) % len(_PHONE_ACKS)] if s.channel == "phone" else "implicit_ack"
+        turn.say(t(ack, lang, label=loc(f.label, lang), value=shown))
         if not s.implicit_hint_given:
             turn.say(t("implicit_hint", lang))
             s.implicit_hint_given = True

@@ -22,6 +22,7 @@ from starlette.websockets import WebSocketDisconnect
 
 from app.agent.strings import t
 from app.api import telephony as doors
+from app.channels import phone as phone_channel
 from app.channels.phone import PhoneCall, _sentences, caller_hash
 from app.config import Settings
 from app.forms.models import AgentState, Language
@@ -126,6 +127,30 @@ class Line:
         return " ".join(self.voice.said[before:])
 
 
+@pytest.fixture(autouse=True)
+def _replies_noted_whole(monkeypatch):
+    """A reply is spoken in pieces, the first as soon as it is made. These tests read
+    what was said, so the pieces of one reply are noted as the one reply they are.
+    The pieces themselves have their own tests, at the end of this file."""
+    say = PhoneCall._say
+
+    def whole(self, text, *, remember=True):
+        said = getattr(self._speech, "said", None)
+        before = len(said) if said is not None else 0
+        send, sound = self._send, []
+        self._send = sound.append
+        try:
+            say(self, text, remember=remember)
+        finally:
+            self._send = send
+        if sound:
+            send(b"".join(sound))  # one reply, one message: the fake exchange waits for exactly one
+        if said is not None and len(said) > before + 1:
+            said[before:] = [" ".join(said[before:])]
+
+    monkeypatch.setattr(PhoneCall, "_say", whole)
+
+
 @pytest.fixture
 def phone(client):
     """(make a call, the voice, the WhatsApp account, the engine)."""
@@ -152,14 +177,17 @@ def phone(client):
 def _fill_until_mobile(line: Line) -> str:
     for answer in ("હા", "રમેશભાઈ પટેલ", "હા", "17 એપ્રિલ 1991", "હા", "પુરુષ"):
         line.say(answer)
-    return line.say("હા")  # the agent now asks for the mobile number
+    asked = line.say("હા")  # the agent now comes to the mobile number
+    if line.call.stage == "own_number":
+        asked = line.press("2")  # "this same number?" No: the form's own question follows
+    return asked
 
 
 def _fill_to_the_end(line: Line) -> str:
     _fill_until_mobile(line)
     line.press(FORM_MOBILE + "#")
     line.say("હા")
-    line.say("હા")
+    # No read-back of the section follows: each value was read out alone and agreed to.
     return line.say("હા, ફોર્મ બનાવો")
 
 
@@ -193,14 +221,15 @@ def test_a_form_is_filled_by_voice_and_keys_and_sent_to_the_callers_whatsapp(pho
     state = engine.get(line.call.session_id)
     assert state.state is AgentState.RENDER_PDF and state.delivery_stage is None
     assert not any(t("deliver_ask_mobile", GU) in said for said in voice.said)
-    assert state.voice_turns == 10 and state.turns == 11  # the mobile number came by keys
+    assert state.voice_turns == 9 and state.turns == 10  # the mobile number came by keys
 
 
 def test_keys_reach_the_engine_as_typed_digits(phone) -> None:
     make, voice, account, engine = phone
     line = make()
     asked = _fill_until_mobile(line)
-    assert t("phone_type_digits", GU) in asked  # the caller is told the keypad works here
+    # That keys work was said in the greeting, once. It is not said again at every number.
+    assert t("phone_type_digits", GU) not in asked and t("phone_keys", GU) in voice.said[0]
     heard_before = voice.heard
     state = engine.get(line.call.session_id)
     turns, voice_turns = state.turns, state.voice_turns
@@ -429,7 +458,7 @@ def test_a_whole_call_through_the_fake_exchange(exchange, caplog) -> None:
         for answer in ("હા", "રમેશભાઈ પટેલ", "હા", "17 એપ્રિલ 1991", "હા", "પુરુષ", "હા"):
             _speak(ws, voice, answer)
         _press(ws, FORM_MOBILE + "#")  # the mobile number, on the keypad
-        for answer in ("હા", "હા", "હા, ફોર્મ બનાવો"):
+        for answer in ("હા", "હા, ફોર્મ બનાવો"):
             _speak(ws, voice, answer)
         _press(ws, "1")  # yes: send it to the number I am calling from
         with pytest.raises(WebSocketDisconnect):  # the agent says goodbye and hangs up
@@ -832,3 +861,247 @@ def test_a_key_menu_is_read_again_in_full_because_the_options_are_the_question(p
     )
 
     assert line.call._re_ask() == line.call._prompt
+
+
+# --- a call that does not make the caller wait ------------------------------------------------
+#
+# Found on a live call: a reply was made whole before its first word was played (17 seconds of
+# silence once), the caller could not answer until every option had been said, and ten digits
+# were asked for though the caller's own number was known.
+
+
+def test_a_reply_is_cut_so_its_first_piece_is_one_sentence() -> None:
+    text = "ભલે. જાતિ: પુરુષ. " + "આ એક લાંબું વાક્ય છે. " * 30 + "મોબાઇલ નંબર કહો."
+    pieces = phone_channel._stream_pieces(text)
+    assert pieces[0] == "ભલે."  # the quickest thing to make is said first
+    assert " ".join(pieces) == " ".join(text.split())  # nothing lost, nothing said twice
+    assert len(pieces[1]) <= 160 and all(len(piece) <= phone_channel.SPEECH_PIECE_CHARS for piece in pieces)
+    assert phone_channel._stream_pieces("મોબાઇલ નંબર કહો.") == ["મોબાઇલ નંબર કહો."]
+
+
+def test_each_piece_of_a_reply_goes_out_as_soon_as_it_is_made(phone, monkeypatch) -> None:
+    monkeypatch.undo()  # the real way of speaking, piece by piece
+    make, voice, account, engine = phone
+    order: list[str] = []
+    made = voice.synthesize
+
+    def synthesize(text: str, language: str) -> bytes | None:
+        order.append(f"made {len(order) // 2}")
+        return made(text, language)
+
+    voice.synthesize = synthesize  # type: ignore[method-assign]
+    line = Line(None, voice)  # type: ignore[arg-type]
+    sid = engine.create_session(language=GU, channel="phone").session_id
+    line.call = PhoneCall(engine, None, sid, voice, lambda pcm: (order.append(f"sent {len(order) // 2}"), line.sent.append(pcm)))
+    line.call.start()()
+    assert voice.said[0] == "નમસ્તે, હું બોલો સેવા." and len(voice.said) > 1
+    # Made, sent, made, sent: never "all made, then all sent".
+    assert order == [word for i in range(len(voice.said)) for word in (f"made {i}", f"sent {i}")]
+    assert line.call.linger_s > 0
+
+
+def test_a_caller_who_answers_while_the_rest_of_a_reply_is_being_made_is_heard(phone, monkeypatch) -> None:
+    monkeypatch.undo()
+    make, voice, account, engine = phone
+    cleared: list[int] = []
+    line = make(barge_in=True, clear=lambda: cleared.append(1))
+    line.say("હા")
+    sent_before, heard_before = len(line.sent), voice.heard
+
+    def synthesize(text: str, language: str) -> bytes | None:
+        voice.said.append(text)
+        if not text.startswith("એક"):
+            # The first sentence is playing; the rest is still being made. The caller answers now.
+            for _ in range(100):
+                line.call.overheard(LOUD_16K)
+        return LONG_WORDS
+
+    voice.synthesize = synthesize  # type: ignore[method-assign]
+    voice.script.append("પુરુષ")
+    line.call._say("એક. બે. ત્રણ.")
+    assert cleared and len(line.sent) == sent_before + 1  # "one" went out; the rest never did
+    assert line.quiet(1500) and voice.heard == heard_before + 1  # and what they said is taken as the answer
+
+
+def test_a_key_stops_a_reply_that_is_still_being_made(phone, monkeypatch) -> None:
+    monkeypatch.undo()
+    make, voice, account, engine = phone
+    cleared: list[int] = []
+    line = make(clear=lambda: cleared.append(1))  # barge-in by voice is off; a key always works
+    sent_before = len(line.sent)
+
+    def synthesize(text: str, language: str) -> bytes | None:
+        if not text.startswith("એક"):
+            line.call.hush()
+        return LONG_WORDS
+
+    voice.synthesize = synthesize  # type: ignore[method-assign]
+    line.call._say("એક. બે. ત્રણ.")
+    assert cleared and len(line.sent) == sent_before + 1 and line.call.linger_s == 0.0
+
+
+def _until_the_mobile_question(line: Line) -> str:
+    for answer in ("હા", "રમેશભાઈ પટેલ", "હા", "17 એપ્રિલ 1991", "હા", "પુરુષ"):
+        line.say(answer)
+    return line.say("હા")
+
+
+def test_the_callers_own_number_is_offered_for_the_form(phone) -> None:
+    make, voice, account, engine = phone
+    line = make()
+    asked = _until_the_mobile_question(line)
+    assert line.call.stage == "own_number" and t("phone_own_number", GU, digits="૨ ૩ ૪ ૫") in asked
+    assert CALLER_DIGITS[2:] not in " ".join(voice.said)  # only its last four digits are ever said
+    assert "mobile" not in engine.get(line.call.session_id).values  # nothing is written before the yes
+    after = line.press("1")
+    state = engine.get(line.call.session_id)
+    assert state.values["mobile"] == CALLER_DIGITS[-10:] and state.pending is None
+    assert t("confirm_digits", GU, digits="").split(":")[0] not in after  # not read back digit by digit as well
+    assert line.call.stage == "talk"
+
+
+def test_no_to_the_own_number_asks_the_forms_question(phone) -> None:
+    make, voice, account, engine = phone
+    line = make()
+    _until_the_mobile_question(line)
+    asked = line.say("ના")
+    assert line.call.stage == "talk" and "મોબાઇલ" in asked and "mobile" not in engine.get(line.call.session_id).values
+    line.press(FORM_MOBILE + "#")
+    assert engine.get(line.call.session_id).pending.value == FORM_MOBILE
+
+
+def test_another_number_may_be_said_instead_of_yes_or_no(phone) -> None:
+    make, voice, account, engine = phone
+    line = make()
+    _until_the_mobile_question(line)
+    read_back = line.say("9876543210")
+    assert engine.get(line.call.session_id).pending.value == "9876543210"
+    assert "૯ ૮ ૭ ૬ ૫, ૪ ૩ ૨ ૧ ૦" in read_back  # in two halves, with a pause between
+
+
+def test_a_hidden_number_is_never_offered(phone) -> None:
+    make, voice, account, engine = phone
+    line = make(None)
+    asked = _until_the_mobile_question(line)
+    assert line.call.stage == "talk" and t("phone_own_number", GU, digits="").split(",")[0] not in asked
+
+
+def test_a_value_agreed_to_alone_is_not_read_out_again_at_the_end(phone) -> None:
+    make, voice, account, engine = phone
+    line = make()
+    _until_the_mobile_question(line)
+    after = line.press("1")
+    lead = t("read_back", GU, items="").split(":")[0]
+    assert lead not in after and lead not in " ".join(voice.said)
+    assert engine.get(line.call.session_id).state is AgentState.FINAL_CONFIRM
+
+
+def test_wait_holds_the_line_without_counting_the_silence(phone) -> None:
+    make, voice, account, engine = phone
+    line = make()
+    line.say("હા")
+    line.say("રમેશભાઈ પટેલ")
+    question = line.say("હા")  # the date of birth
+    turns = engine.get(line.call.session_id).turns
+    assert t("phone_holding", GU) in line.say("એક મિનિટ")
+    before = len(voice.said)
+    assert not line.quiet(30000) and len(voice.said) == before  # half a minute: not a word, not a strike
+    assert engine.get(line.call.session_id).turns == turns  # the engine never heard "one minute" as an answer
+    again = line.say("મળી ગયું")
+    assert "જન્મ તારીખ" in again and "જન્મ તારીખ" in question  # "found it" is not a date: the question again
+    line.say("17 એપ્રિલ 1991")
+    assert engine.get(line.call.session_id).pending.value == "1991-04-17"
+
+
+def test_a_long_answer_with_minute_in_it_is_an_answer(phone) -> None:
+    make, voice, account, engine = phone
+    line = make()
+    assert not line.call._asks_to_wait("મારું ઘર સ્ટેશનથી એક મિનિટ દૂર આવેલું છે ભાઈ")
+    assert line.call._asks_to_wait("એક મિનિટ ઊભા રહો")
+    line.call._holds = phone_channel.MAX_HOLDS
+    assert not line.call._asks_to_wait("એક મિનિટ")  # a held line costs money: not without end
+
+
+def test_go_back_opens_the_box_answered_last(phone) -> None:
+    make, voice, account, engine = phone
+    line = make()
+    line.say("હા")
+    line.say("રમેશભાઈ પટેલ")
+    line.say("હા")  # the name is written; the date of birth is asked
+    assert engine.get(line.call.session_id).values.get("full_name")
+    line.say("પાછા")
+    state = engine.get(line.call.session_id)
+    assert "full_name" not in state.values and "dob" not in state.values
+    line.say("મહેશભાઈ પટેલ")
+    assert engine.get(line.call.session_id).pending.field_id == "full_name"
+
+
+def test_a_language_named_at_the_greeting_starts_the_call_again_in_it(phone) -> None:
+    make, voice, account, engine = phone
+    line = make()
+    assert t("phone_other_language", GU) in voice.said[0]
+    again = line.say("હિન્દી")
+    state = engine.get(line.call.session_id)
+    assert state.language is Language.HI and state.consent is False and state.turns == 0
+    assert t("phone_intro", Language.HI, minutes=20) in again and t("consent_ask", Language.HI) in again
+    assert t("phone_other_language", Language.HI) not in again
+    line.say("हाँ")
+    assert engine.get(line.call.session_id).consent is True
+
+
+def test_a_language_named_later_is_left_to_the_engine(phone) -> None:
+    make, voice, account, engine = phone
+    line = make()
+    line.say("હા")
+    assert line.call._language_asked("હિન્દી") is None
+
+
+def test_the_caller_is_told_once_when_few_questions_are_left(phone) -> None:
+    make, voice, account, engine = phone
+    line = make()
+
+    class Reply:
+        agent_text = "ભલે. જાતિ: પુરુષ. મોબાઇલ નંબર કહો."
+        needs_confirm = False
+        state = AgentState.FILLING
+
+        def __init__(self, filled: int, required: int) -> None:
+            self.progress = type("P", (), {"filled": filled, "required": required})()
+
+    assert line.call._with_what_is_left(Reply(1, 4)) == Reply.agent_text  # a short form: nothing to say
+    assert line.call._with_what_is_left(Reply(2, 9)) == Reply.agent_text  # seven left: not yet
+    said = line.call._with_what_is_left(Reply(6, 9))
+    assert said == f"ભલે. જાતિ: પુરુષ. {t('phone_left_3', GU)} મોબાઇલ નંબર કહો."  # before the question, not after
+    assert line.call._with_what_is_left(Reply(7, 9)) == Reply.agent_text  # once
+
+
+def test_numbers_are_said_in_groups_on_a_call_and_unchanged_on_a_screen() -> None:
+    from app.agent.confirm import confirmation_text
+    from app.forms.models import FieldDef, FieldType
+
+    mobile = FieldDef.model_construct(id="mobile", type=FieldType.MOBILE_IN)
+    account_no = FieldDef.model_construct(id="account_no", type=FieldType.TEXT)
+    house = FieldDef.model_construct(id="house_no", type=FieldType.TEXT)
+    assert "૯ ૮ ૭ ૬ ૫, ૪ ૩ ૨ ૧ ૦" in confirmation_text(mobile, "9876543210", GU, heard_only=True)
+    assert "૯ ૮ ૭ ૬ ૫ ૪ ૩ ૨ ૧ ૦" in confirmation_text(mobile, "9876543210", GU)
+    assert "૧ ૨ ૩ ૪, ૫ ૬ ૭ ૮, ૯ ૦ ૧ ૨" in confirmation_text(account_no, "123456789012", GU, heard_only=True)
+    assert "123456789012" in confirmation_text(account_no, "123456789012", GU)
+    assert "42" in confirmation_text(house, "42", GU, heard_only=True)  # a short number is said as a number
+
+
+def test_first_and_last_name_said_together_fill_both_boxes() -> None:
+    from app.agent.handlers.answer import _first_and_last
+    from app.forms.models import FieldDef, FieldType
+
+    def box(field_id: str) -> FieldDef:
+        return FieldDef.model_construct(id=field_id, type=FieldType.NAME)
+
+    first, last = box("applicant_first_name"), box("applicant_last_name")
+    assert _first_and_last(first, "મારું નામ રમેશ પટેલ છે", [last]) == ("રમેશ", [("applicant_last_name", "પટેલ")])
+    assert _first_and_last(first, "રમેશ", [last]) == ("રમેશ", [])
+    # Three words: the middle one may be a father's name. Left as it was.
+    assert _first_and_last(first, "રમેશ મહેશભાઈ પટેલ", [last])[1] == []
+    # Another person's surname, or no surname box coming: nothing is split.
+    assert _first_and_last(first, "રમેશ પટેલ", [box("father_last_name")])[1] == []
+    assert _first_and_last(box("full_name"), "રમેશ પટેલ", [last])[1] == []
+

@@ -45,12 +45,14 @@ import time
 from collections.abc import Callable
 from typing import Any, Protocol
 
+from app.agent.intents import _language_target  # the engine's own list of language names
 from app.agent.orchestrator import ConversationEngine, SessionNotFound
 from app.agent.strings import loc, t
 from app.agent.yesno import YesNo, read_yes_no
 from app.forms.models import AgentState, FieldType, Language
 from app.language.digits import localize_digits
 from app.language.mobile import parse_mobile, to_e164_digits
+from app.language.normalize import tokens
 from app.telephony import vad
 from app.telephony.audio import RATE, level, pcm_to_wav, wav_to_pcm16
 
@@ -68,6 +70,9 @@ MAX_QUIET_TURNS = 3  # nobody there three times in a row: the call ends, it cost
 MAX_FAULTS = 3
 MAX_SEND_TRIES = 2
 SPEECH_PIECE_CHARS = 400  # text-to-speech providers limit one request
+# How long each piece of a reply may be, in the order they are said: one
+# sentence, then what can be made while a sentence plays, then full pieces.
+STREAM_PIECE_CHARS = (1, 160, SPEECH_PIECE_CHARS)
 MENU_AFTER_MISSES = 2
 # A repeat of more than this many sentences is a readback, not a question, and
 # only its last two sentences are said again. Sentences, not characters: the
@@ -93,7 +98,39 @@ BARGE_KEEP_MS = 900.0  # sound kept while we decide, so the first syllable is no
 # Sound on a phone line is quieter and noisier than a headset at the desk.
 PHONE_VAD = vad.VadOptions(speech_level=0.02, speech_ms=150, silence_ms=1000, no_speech_ms=8000, max_ms=20000)
 
-_KEYED_TYPES = {FieldType.AADHAAR, FieldType.MOBILE_IN, FieldType.PINCODE, FieldType.INR_AMOUNT}
+# "Wait": the caller has gone to find a passbook. The line is held quietly, and
+# the silence is not counted against them. A few times a call, not without end:
+# a held line costs money every minute.
+HOLD_VAD = vad.VadOptions(speech_level=0.02, speech_ms=150, silence_ms=1000, no_speech_ms=60000, max_ms=80000)
+MAX_HOLDS = 3
+# The caller's own mobile number is already known: it is the number they are
+# calling from. In every form pack the applicant's own mobile is this box; a
+# nominee's or a guardian's number is another box and is always asked.
+OWN_MOBILE_FIELD = "mobile"
+WORDS_IN_GO_BACK = 3
+_BACK_WORDS = (
+    "પાછા", "પાછળ", "પાછું", "આગળનો સવાલ", "પહેલાનો સવાલ",
+    "पीछे", "वापस", "पिछला", "पिछले",
+    "मागे", "परत", "मागचा",
+    "go back", "back", "previous",
+)
+# "Three questions left": said once, near the end, on a form long enough to tire.
+LEFT_SAID_FROM = 3
+LEFT_SAID_ON_FORMS_OF = 6
+WORDS_IN_A_LANGUAGE_NAME = 2  # "હિન્દી", "हिंदी में"
+WORDS_IN_A_WAIT = 5  # "એક મિનિટ ઊભા રહો" is a request; a long sentence with "minute" in it is an answer
+_WAIT_WORDS = (
+    "એક મિનિટ", "એક મિનીટ", "બે મિનિટ", "થોભો", "ઊભા રહો", "ઉભા રહો", "રાહ જુઓ", "રાહ જોવો", "જરા રોકાવ", "રોકાઓ",
+    "एक मिनट", "दो मिनट", "रुको", "रुकिए", "रुकिये", "ठहरो", "ठहरिए", "एक सेकंड",
+    "एक मिनिट", "थांबा", "थांब",
+    "one minute", "a minute", "one second", "wait", "hold on", "just a moment",
+)
+_READY_WORDS = (
+    "મળી ગયું", "મળી ગઈ", "મળી ગયો", "તૈયાર", "બોલો", "આવી ગયો", "આવી ગઈ",
+    "मिल गया", "मिल गई", "तैयार", "बोलिए", "बोलो", "आ गया", "आ गई",
+    "मिळाले", "मिळाला", "मिळाली", "तयार", "बोला",
+    "found it", "got it", "ready", "i am back", "i'm back", "go ahead",
+)
 _YES_NO_STATES = {AgentState.CONSENT, AgentState.FINAL_CONFIRM, AgentState.SECTION_READ_BACK}
 
 Job = Callable[[], None]
@@ -216,6 +253,27 @@ def _sentences(text: str) -> list[str]:
             current = ""
     if current.strip():
         out.append(current.strip())
+    return out
+
+
+def _stream_pieces(text: str) -> list[str]:
+    """A reply cut for speaking as it is made: a short piece first, longer ones after.
+
+    The caller hears nothing until the first piece is made, so that is one
+    sentence. While it plays there is time to make the next, which may be
+    longer, and so on: each piece is made while the one before it is heard.
+    """
+    out: list[str] = []
+    current = ""
+    for sentence in (part for whole in _sentences(text) for part in _pieces(whole)):
+        limit = STREAM_PIECE_CHARS[min(len(out), len(STREAM_PIECE_CHARS) - 1)]
+        if current and len(current) + 1 + len(sentence) > limit:
+            out.append(current)
+            current = sentence
+        else:
+            current = f"{current} {sentence}".strip()
+    if current:
+        out.append(current)
     return out
 
 
@@ -346,6 +404,9 @@ class PhoneCall:
         self._said_at = 0.0  # when our words began, to measure barge-in against
         self._barge_in = barge_in
         self._barge_since = -1.0
+        self._lock = threading.RLock()  # the job's thread speaks; the socket's thread hears
+        self._speaking = False  # our words are going out while the rest of them is still being made
+        self._cut = False  # the caller spoke over our words: say no more of them
         self._vad = vad.Vad(PHONE_VAD)
         self._buffer = bytearray()
         self._keys = ""
@@ -361,6 +422,13 @@ class PhoneCall:
         self._closing = ""  # the engine's last words about the made form; said after the send
         self._number: str | None = None  # a number typed for the form to go to; read back before use
         self._hints: dict[str, int] = {}
+        self._own_offered = False  # "write this same number?" is asked once
+        self._own_question = ""  # the engine's question for the mobile box, if they say no
+        self._left_said = False
+        self._asked: list[str] = []  # the boxes asked, in order: "go back" means the one before
+        self._holds = 0  # times the caller has asked us to wait
+        self._holding = False  # waiting quietly for the caller to come back
+        self._held = False  # the answer now being heard is the first after a wait
         try:
             self.language = engine.get(session_id).language
         except SessionNotFound:
@@ -397,7 +465,7 @@ class PhoneCall:
         return run
 
     def _listen_afresh(self) -> None:
-        self._vad = vad.Vad(PHONE_VAD)
+        self._vad = vad.Vad(HOLD_VAD if self._holding else PHONE_VAD)
         self._buffer.clear()
 
     def _say(self, text: str, *, remember: bool = True) -> None:
@@ -407,19 +475,35 @@ class PhoneCall:
         if self._warn_due and not self._warned:
             self._warned = True
             text = f"{t('phone_time_warning', self.language)} {text}"
-        sound = bytearray()
-        for piece in _pieces(text):
+        # Each piece goes out as soon as it is made. Making all of a long reply
+        # first left the caller in silence for as long as that took: 17 seconds
+        # on a live call. The first piece is one sentence, so it is the quickest.
+        self._cut = False
+        self._barge_since = -1.0
+        end = -1.0
+        for piece in _stream_pieces(text):
             audio = self._speech.synthesize(piece, self.language.value)
             if audio is None:
                 log.info("Phone call ended: no voice available.")
                 self.over = True
+                self._speaking = False
                 return
-            sound += audio
-        self._send(bytes(sound))
-        self._said_at = self._ms
-        self._listen_at = self._ms + len(sound) * MS_PER_BYTE + TAIL_MS
-        self._barge_since = -1.0
-        self._listen_afresh()
+            with self._lock:
+                if self._cut:  # the caller spoke over what was already said: the rest is not wanted
+                    break
+                self._send(audio)
+                now = self._ms
+                if end < 0:
+                    self._said_at = now
+                    self._listen_afresh()
+                    self._speaking = True
+                # A piece that was made late starts when it arrives, not when the last one ended.
+                end = max(end, now) + len(audio) * MS_PER_BYTE
+                self._listen_at = end + TAIL_MS
+        with self._lock:
+            self._speaking = False
+            if not self._cut:
+                self._barge_since = -1.0
 
     def _re_ask(self) -> str:
         """The question again, without what the caller has already understood.
@@ -484,10 +568,18 @@ class PhoneCall:
         state = self.engine.get(self.session_id)
         lang = self.language = state.language
         parts = [t("phone_intro", lang, minutes=self._max_minutes)]
+        if lang is Language.GU:
+            # The call opens in Gujarati. Someone who does not follow it has to hear, at once
+            # and in a word they know, how to be spoken to in their own language.
+            parts.append(t("phone_other_language", lang))
         if not self._whatsapp_ready():
             # Said before the first question, not after ten minutes of answers.
             parts.append(t("phone_no_send_now", lang))
+        # The keys are named here and nowhere else: a caller who wants them knows, and one who
+        # would rather talk is not told about buttons again at every number.
         parts.append(t("phone_keys", lang))
+        if self._barge_in:
+            parts.append(t("phone_talk_over", lang))
         # The engine's own consent question, with where the voice goes when it leaves this server.
         parts.append(self.engine._consent_text(lang))  # noqa: SLF001 - the same words as every channel
         self.stage = "talk"
@@ -515,6 +607,36 @@ class PhoneCall:
         """Sound that arrived while we were busy: time passes, nothing is listened to."""
         self._ms += n_bytes * MS_PER_BYTE
 
+    def hush(self) -> None:
+        """A key pressed while a reply is still being made: say no more of it."""
+        with self._lock:
+            if self._speaking and not self._cut:
+                self._cut = True
+                self._listen_at = self._ms
+                if self._clear is not None:
+                    self._clear()
+
+    def overheard(self, pcm16_16k: bytes) -> None:
+        """The caller's sound while a job runs.
+
+        Before our words begin there is nothing to answer yet, so it only
+        counts as time. Once the first piece of a reply is out, the rest is
+        still being made in the job, and the caller may already be answering:
+        with barge-in on they are heard here, as they are in ``on_audio``.
+        """
+        with self._lock:
+            self._ms += len(pcm16_16k) * MS_PER_BYTE
+            if self.over or not self._barge_in or self._keys:
+                return
+            if self._cut:
+                # Already speaking over us: keep gathering the answer until the job ends.
+                self._buffer += pcm16_16k
+                if len(self._buffer) > MAX_ANSWER_BYTES:
+                    del self._buffer[: len(self._buffer) - MAX_ANSWER_BYTES]
+                self._vad.feed(level(pcm16_16k), self._ms)
+            elif self._speaking:
+                self._interrupting(pcm16_16k)
+
     def on_audio(self, pcm16_16k: bytes) -> Job | None:
         """The caller's sound. Returns a job when a step is due, else None."""
         self._ms += len(pcm16_16k) * MS_PER_BYTE
@@ -530,7 +652,8 @@ class PhoneCall:
             # only heard when barge-in is asked for, and only when they are
             # loud enough and long enough not to be an echo of those words.
             if self._barge_in and not self._keys:
-                self._interrupting(pcm16_16k)
+                with self._lock:
+                    self._interrupting(pcm16_16k)
             return None
         if self._keys:
             # While digits are being pressed, line noise is not an answer.
@@ -579,16 +702,19 @@ class PhoneCall:
         # The caller means it. Stop our words, drop what is still queued, and
         # listen from here with the sound already gathered.
         self._barge_since = -1.0
+        self._cut = True
         self._listen_at = self._ms
         if self._clear is not None:
             self._clear()
         self._vad = vad.Vad(PHONE_VAD)
+        self._vad.spoke = True  # held loud for BARGE_MS already: this is speech, not a wait for it
         self._vad.feed(level(pcm16_16k), self._ms)
 
     def _time_is_up(self) -> None:
         self._end(f"{t('phone_time_up', self.language)} {self._call_again()}".strip())
 
     def _nobody(self) -> None:
+        self._holding = False
         self._quiet_turns += 1
         if self._quiet_turns >= MAX_QUIET_TURNS:
             self._end(f"{t('phone_bye_silent', self.language)} {self._call_again()}".strip())
@@ -596,6 +722,7 @@ class PhoneCall:
             self._say(f"{t('phone_still_there', self.language)} {self._re_ask()}", remember=False)
 
     def _heard(self, sound: bytes) -> None:
+        self._held, self._holding = self._holding, False
         text = self._speech.transcribe(sound, self.language.value)
         if not text:
             self._quiet_turns += 1
@@ -609,7 +736,24 @@ class PhoneCall:
 
     def _spoken(self, text: str) -> None:
         """Words from the caller, wherever the call is."""
-        if self.stage == "talk":
+        if self._asks_to_wait(text):
+            self._holds += 1
+            self._holding = True
+            self._say(t("phone_holding", self.language), remember=False)
+        elif self._held and not self._expects_yes_no and self.stage == "talk" and self._is_back(text):
+            # "Found it" is not the account number. Ask again, now that they are listening.
+            self._say(self._re_ask(), remember=False)
+        elif self.stage == "talk":
+            wanted = self._language_asked(text)
+            if wanted is not None:
+                # Before anything is agreed to: say the greeting again, in the language they asked for.
+                self.engine.set_language(self.session_id, wanted)
+                self._greet()
+                return
+            self._turn(self._back_to(text) or text, "voice")
+        elif self.stage == "own_number" and parse_mobile(text):
+            # They answered with a number instead of yes or no: that is the number.
+            self.stage = "talk"
             self._turn(text, "voice")
         elif self.stage == "ask_mobile":
             if read_yes_no(text) is YesNo.NO:
@@ -618,6 +762,59 @@ class PhoneCall:
                 self._number_given(parse_mobile(text) or "")
         else:
             self._yes_no(read_yes_no(text))
+
+    def _language_asked(self, text: str) -> Language | None:
+        """A language named on its own, before consent: "હિન્દી", "हिंदी में", "English"."""
+        said = tokens(text)
+        if not said or len(said) > WORDS_IN_A_LANGUAGE_NAME:
+            return None
+        wanted = _language_target(said)
+        if wanted is None or wanted is self.language:
+            return None
+        try:
+            if self.engine.get(self.session_id).consent:
+                return None  # later, a language is changed the engine's way ("हिंदी में बोलो")
+        except SessionNotFound:
+            return None
+        return wanted
+
+    def _back_to(self, text: str) -> str | None:
+        """ "Go back": the engine's own words for changing the box that was answered last.
+
+        The engine changes a box that is named ("જન્મ તારીખ બદલો"). A caller
+        does not know the form's names for its boxes; they know they want the
+        last one again. So "back" is turned into that request here.
+        """
+        said = " ".join(tokens(text))
+        if len(self._asked) < 2 or not said or len(said.split()) > WORDS_IN_GO_BACK:
+            return None
+        if not any(words in said for words in _BACK_WORDS):
+            return None
+        try:
+            session = self.engine.get(self.session_id)
+            pack = self.engine.packs.get(session.form_id) if session.form_id else None
+            field = pack.fieldmap.get(self._asked[-2]) if pack is not None else None
+        except Exception:
+            return None
+        if field is None:
+            return None
+        return f"{loc(field.label, self.language)} {t('phone_change_word', self.language)}"
+
+    def _asks_to_wait(self, text: str) -> bool:
+        """"One minute": short, and nothing but the request."""
+        if self._holds >= MAX_HOLDS:
+            return False
+        said = " ".join(text.lower().replace(",", " ").replace(".", " ").replace("!", " ").split())
+        if not said or len(said.split()) > WORDS_IN_A_WAIT:
+            return False
+        return any(words in said for words in _WAIT_WORDS)
+
+    @staticmethod
+    def _is_back(text: str) -> bool:
+        said = " ".join(text.lower().replace(",", " ").replace(".", " ").replace("!", " ").split())
+        if len(said.split()) > WORDS_IN_A_WAIT:
+            return False
+        return read_yes_no(text) is YesNo.YES or any(words in said for words in _READY_WORDS)
 
     # ------------------------------------------------------------------ keys
 
@@ -633,7 +830,11 @@ class PhoneCall:
                 self._clear()
         self._listen_afresh()  # the key's own tone is not speech
         self._last_key_ms = self._ms
-        if self.stage in ("resume", "offer", "confirm_mobile"):
+        if self.stage == "own_number" and digit not in "12":
+            # Not yes or no: they are typing another number. That is the answer to the form's question.
+            self.stage = "talk"
+            self._expects_yes_no = False
+        if self.stage in ("resume", "offer", "confirm_mobile", "own_number"):
             if digit == "1":
                 return self._job(lambda: self._yes_no(YesNo.YES))
             if digit == "2":
@@ -669,8 +870,13 @@ class PhoneCall:
     # ------------------------------------------------------------------ the engine
 
     def _turn(self, text: str, source: str) -> None:
-        reply = self.engine.run_turn(self.session_id, text[:2000], None, source)
+        self._after(self.engine.run_turn(self.session_id, text[:2000], None, source))
+
+    def _after(self, reply: Any) -> None:
+        """Say the engine's reply, in the way a phone call needs it said."""
         self.language = reply.language
+        if reply.current_field and reply.current_field not in self._asked[-1:]:
+            self._asked.append(reply.current_field)
         self._expects_yes_no = reply.needs_confirm or reply.state in _YES_NO_STATES
         self._menu = None
         if reply.state is AgentState.RENDER_PDF:
@@ -687,7 +893,57 @@ class PhoneCall:
                 lines = [t("phone_menu_option", self.language, name=name, n=i + 1) for i, name in enumerate(options)]
                 self._say(f"{t('phone_menu', self.language)} {' '.join(lines)}")
                 return
-        self._say(f"{reply.agent_text} {self._hint(reply)}".strip())
+        if self._offer_own_number(reply):
+            return
+        self._say(f"{self._with_what_is_left(reply)} {self._hint(reply)}".strip())
+
+    def _offer_own_number(self, reply: Any) -> bool:
+        """The form asks for the caller's mobile, and we know the number they are calling from.
+
+        Ten digits said or typed, then read back one by one, is the longest
+        step of a call. One question does it: "this same number?".
+        """
+        if self._own_offered or not self.caller or reply.needs_confirm:
+            return False
+        if reply.state is not AgentState.FILLING or reply.current_field != OWN_MOBILE_FIELD:
+            return False
+        number = self.caller[-10:]
+        if to_e164_digits(number) is None:
+            return False
+        self._own_offered = True
+        said = _sentences(reply.agent_text)
+        self._own_question = said[-1] if said else reply.agent_text
+        self.stage = "own_number"
+        offer = t("phone_own_number", self.language, digits=self._spaced(number[-4:]))
+        self._say(f"{' '.join(said[:-1])} {offer}".strip())
+        return True
+
+    def _own_number_answer(self, answer: YesNo) -> None:
+        self.stage = "talk"
+        if answer is not YesNo.YES or not self.caller:
+            self._expects_yes_no = False
+            self._say(self._own_question)
+            return
+        reply = self.engine.run_turn(self.session_id, self.caller[-10:], None, "typed")
+        if reply.needs_confirm and reply.current_field == OWN_MOBILE_FIELD:
+            # The engine reads a mobile number back digit by digit and waits for a yes.
+            # The caller has just said yes to this very number: that is the yes.
+            reply = self.engine.run_turn(self.session_id, t("yes", self.language), None, "typed")
+        self._after(reply)
+
+    def _with_what_is_left(self, reply: Any) -> str:
+        """The reply, with "three questions left" before its question, once, near the end."""
+        text = reply.agent_text
+        progress = getattr(reply, "progress", None)
+        if self._left_said or progress is None or reply.needs_confirm or reply.state is not AgentState.FILLING:
+            return text
+        left = progress.required - progress.filled
+        if progress.required < LEFT_SAID_ON_FORMS_OF or not 2 <= left <= LEFT_SAID_FROM:
+            return text
+        self._left_said = True
+        said = _sentences(text)
+        note = t(f"phone_left_{left}", self.language)
+        return " ".join([*said[:-1], note, *said[-1:]])
 
     def _options(self, state: AgentState) -> list[str]:
         """The engine's own choices for "which bank" or "which service", as names it will recognise."""
@@ -705,7 +961,7 @@ class PhoneCall:
         return [name for name in names if name][:9]  # one key each
 
     def _hint(self, reply: Any) -> str:
-        """"You can type this on the keypad", for a box of digits. Said twice a call, not every time."""
+        """How a date is typed on the keypad. Said once a call."""
         if reply.needs_confirm or not reply.current_field or reply.state is not AgentState.FILLING:
             return ""
         try:
@@ -716,14 +972,14 @@ class PhoneCall:
             return ""
         if field is None:
             return ""
-        if field.type is FieldType.DATE:
-            key = "phone_type_date"
-        elif field.type in _KEYED_TYPES or "account" in field.id:
-            key = "phone_type_digits"
-        else:
+        # That digits can be typed was said in the greeting. A date is the one
+        # thing the greeting cannot cover: eight digits, in an order that has to
+        # be told. It is said once, the first time a date is asked for.
+        if field.type is not FieldType.DATE:
             return ""
+        key = "phone_type_date"
         self._hints[key] = self._hints.get(key, 0) + 1
-        return t(key, self.language) if self._hints[key] <= 2 else ""
+        return t(key, self.language) if self._hints[key] <= 1 else ""
 
     # ------------------------------------------------------------------ sending the form
 
@@ -750,6 +1006,8 @@ class PhoneCall:
         stage = self.stage
         if answer is YesNo.UNCLEAR:
             self._say(self._re_ask(), remember=False)
+        elif stage == "own_number":
+            self._own_number_answer(answer)
         elif stage == "resume":
             if answer is YesNo.YES:
                 self._continue()

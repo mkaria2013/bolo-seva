@@ -69,6 +69,21 @@ def redact_aadhaar(text: str, numbers: Iterable[str]) -> str:
     return text
 
 
+MOBILE_GROUP = 5  # 98765, 43210: two halves are checked more easily than ten digits in a row
+NUMBER_GROUP = 4
+LONG_NUMBER_FROM = 6  # shorter than this it is a house number or a count, said as a number
+
+
+def _long_number(value: str) -> bool:
+    return value.isascii() and value.isdigit() and len(value) >= LONG_NUMBER_FROM
+
+
+def in_groups(value: str, size: int, lang: Language) -> str:
+    """Digits one by one, with a pause after every ``size`` of them: "9 8 7 6 5, 4 3 2 1 0"."""
+    digits = [localize_digits(ch, lang) for ch in value]
+    return ", ".join(" ".join(digits[i : i + size]) for i in range(0, len(digits), max(1, size)))
+
+
 def spoken_value(field: FieldDef, value: FieldValue, lang: Language) -> str:
     """The value as the agent says it, in the session language."""
     if value is None:
@@ -98,14 +113,23 @@ def display_value(field: FieldDef, value: FieldValue, lang: Language) -> str:
 
 
 def confirmation_text(
-    field: FieldDef, value: FieldValue, lang: Language, original: str | None = None
+    field: FieldDef, value: FieldValue, lang: Language, original: str | None = None, *, heard_only: bool = False
 ) -> str:
+    """The question that reads one value back.
+
+    ``heard_only`` is a phone call: nothing is seen, so a long number is said
+    in groups with a pause between them, and an account number digit by digit.
+    On a screen the digits are read as they stand, as before.
+    """
     if field.type is FieldType.AADHAAR and isinstance(value, str):
         last4 = " ".join(localize_digits(ch, lang) for ch in value[-4:])
         return t("confirm_aadhaar_last4", lang, digits=last4)
     if field.type in DIGIT_BY_DIGIT and isinstance(value, str):
-        digits = " ".join(localize_digits(ch, lang) for ch in value)
-        return t("confirm_digits", lang, digits=digits)
+        group = MOBILE_GROUP if heard_only and field.type is FieldType.MOBILE_IN else len(value)
+        return t("confirm_digits", lang, digits=in_groups(value, group, lang))
+    if heard_only and field.type is FieldType.TEXT and isinstance(value, str) and not original and _long_number(value):
+        # An account number. Said as one number it is "twelve thousand crore...": no one can check that.
+        return t("confirm_digits", lang, digits=in_groups(value, NUMBER_GROUP, lang))
     # Names, and free text turned into Latin capitals: say what will print, with the words the customer used.
     if field.type is FieldType.NAME or (field.type is FieldType.TEXT and original):
         shown = f"{value} ({original})" if original and original != value else str(value)
