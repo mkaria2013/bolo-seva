@@ -149,8 +149,8 @@ def test_a_drawn_form_is_read_and_asked_about(
 ) -> None:
     """With a reader the same form goes through, and says how it was read."""
     monkeypatch.setattr(rasterize, "available", lambda: True)
-    monkeypatch.setattr(rasterize, "drawn_pages", lambda _: [1])
-    monkeypatch.setattr(rasterize, "enrich", lambda source, pages, deadline=None: _labelled_layer())
+    monkeypatch.setattr(rasterize, "unreadable_pages", lambda _: ([1], []))
+    monkeypatch.setattr(rasterize, "enrich", lambda source, pages, deadline=None, drop_text=(): _labelled_layer())
 
     r = _upload(api, _drawn_pdf())
     assert r.status_code == 200
@@ -159,13 +159,13 @@ def test_a_drawn_form_is_read_and_asked_about(
     assert upload_form.DRAWN_WARNING in body["warnings"]
 
 
-def test_a_reading_that_finds_no_more_is_thrown_away(
+def test_a_reading_that_finds_no_words_still_refuses(
     api: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A reading that asks about no more than the first scan must not be used."""
+    """A reading that puts no words on the page leaves the refusal as it was."""
     monkeypatch.setattr(rasterize, "available", lambda: True)
-    monkeypatch.setattr(rasterize, "drawn_pages", lambda _: [1])
-    monkeypatch.setattr(rasterize, "enrich", lambda source, pages, deadline=None: _drawn_pdf())
+    monkeypatch.setattr(rasterize, "unreadable_pages", lambda _: ([1], []))
+    monkeypatch.setattr(rasterize, "enrich", lambda source, pages, deadline=None, drop_text=(): _drawn_pdf())
 
     r = _upload(api, _drawn_pdf())
     assert r.status_code == 422
@@ -175,11 +175,16 @@ def test_a_reading_that_finds_no_more_is_thrown_away(
 def test_a_reader_that_fails_leaves_the_first_scan_standing(
     api: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    def boom(source: bytes, pages: list[int], deadline: float | None = None) -> bytes:
+    def boom(
+        source: bytes,
+        pages: list[int],
+        deadline: float | None = None,
+        drop_text: tuple[int, ...] = (),
+    ) -> bytes:
         raise rasterize.RasterizeFailed("no")
 
     monkeypatch.setattr(rasterize, "available", lambda: True)
-    monkeypatch.setattr(rasterize, "drawn_pages", lambda _: [1])
+    monkeypatch.setattr(rasterize, "unreadable_pages", lambda _: ([1], []))
     monkeypatch.setattr(rasterize, "enrich", boom)
 
     r = _upload(api, _drawn_pdf())
@@ -192,7 +197,12 @@ def test_a_form_that_already_asks_is_never_read_again(
     """Reading costs seconds. A form whose own words are enough must not pay it."""
     called = False
 
-    def watch(source: bytes, pages: list[int], deadline: float | None = None) -> bytes:
+    def watch(
+        source: bytes,
+        pages: list[int],
+        deadline: float | None = None,
+        drop_text: tuple[int, ...] = (),
+    ) -> bytes:
         nonlocal called
         called = True
         return source

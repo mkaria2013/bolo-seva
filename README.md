@@ -534,16 +534,26 @@ signed Branch Verify QR · a scam guard · a shorter conversation.
   `"verified": false` and the summary sheet warns the user.
 - **Gujarati speech recognition** with local accents, code-mixing and background
   noise is untested on our own data. The typed path works regardless.
-- **Some bank forms carry no text layer**: an image-only scan, or a form whose
-  labels are drawn as outlines rather than written as words. Both are now read
-  by OCR (Docker only), and what comes back is weaker than a real text layer: a
-  word read wrongly gives a wrong question. The upload says so and the review
-  screen is where it is put right.
+- **Some forms carry no text layer we can trust**: an image-only scan, a form
+  whose labels are drawn as outlines rather than written as words, or a Gujarati
+  or Hindi form typed in a pre-Unicode font, which carries words that come out
+  as the wrong letters. The last is the common case in state and municipal
+  forms, and it breaks in two ways: an Ahmedabad housing affidavit reads back as
+  `Ɇું સહ કરનાર` where it says `હું સહી કરનાર`, and an Ahmedabad
+  right-to-information page reads back as `Bttrn<e(bu¤JJtlt) yr^fth`, with no
+  Gujarati character left in it at all, where it says `માહિતી(મેળવવાના) અધિકાર`.
+  Checked against five real forms: 21 such pages were found and re-read, and the
+  47 pages of the seven forms this app already carries were left alone. All of
+  these are now read by OCR (Docker only). What comes
+  back is weaker than a real text layer: a word read wrongly gives a wrong
+  question. The upload says so and the review screen is where it is put right.
+  The font-mangled case is the one where the file's own words are dropped rather
+  than added to, because keeping them would give two readings of every label.
 - **Branch acceptance** of a printed pre-fill is not yet validated at scale.
 - **An uploaded form is mapped by the scanner alone.** A dense bank form still
   gives some wrong questions (a caption read as a box). Tick boxes on an
   uploaded form are left empty, and its questions use the form's own English
-  labels. A form with no text layer is read by OCR (Docker only); it keeps the
+  labels. A form with no usable text layer is read by OCR (Docker only); it keeps the
   cells drawn on the page, so answers still land in them, but a word read
   wrongly gives a wrong question, and reading one adds up to a minute. A photo
   of a paper form is read (Docker only), but more weakly still: the cells
