@@ -1439,11 +1439,31 @@ def test_on_a_call_a_choice_is_never_said_with_its_examples() -> None:
     from app.agent.confirm import confirmation_text, options_text
     from app.forms.models import FieldDef, FieldType
 
-    box = FieldDef.model_construct(
-        id="occupation", type=FieldType.ENUM,
-        options={"salaried": {"gu": "નોકરી"}, "professional": {"gu": "વ્યાવસાયિક (ડૉક્ટર, વકીલ)"}},
-    )
-    assert options_text(box, GU, heard_only=True) == "નોકરી, વ્યાવસાયિક"
+    from app.forms.pack import load_all
+
+    del FieldDef, FieldType
+    box = load_all().get("bob_aof_individual").fieldmap.get("occupation")
+    assert "ડૉક્ટર" not in options_text(box, GU, heard_only=True) and "વ્યાવસાયિક" in options_text(box, GU, heard_only=True)
     assert "ડૉક્ટર" in options_text(box, GU)  # on a screen the examples help
     assert "ડૉક્ટર" not in confirmation_text(box, "professional", GU, heard_only=True)
+
+
+def test_what_the_second_recording_showed() -> None:
+    """ "હલો" was printed as an address and "હા હા, શું શું પૂછ્યું તમે?" as a country."""
+    from app.agent.intents import IntentKind, detect_intent, match_field_by_label
+    from app.forms.pack import load_all
+    from app.language.normalize import tokens
+
+    for said in ("હલો", "હેલો હેલો", "હા હલો", "હા હા, શું શું પૂછ્યું તમે?", "શું પૂછ્યું?"):
+        assert detect_intent(said, [], answering=True).kind is IntentKind.REPEAT, said
+    for said in ("શ્રી યમુને કૈલાસબાગ ભાટિયાવાડી શેરી", "હા", "ના", "રમેશ"):
+        assert detect_intent(said, [], answering=True).kind is IntentKind.NONE, said
+    pack = load_all().get("bob_aof_individual")
+    boxes = [pack.fieldmap.get(i) for i in pack.services["savings_regular"].require]
+    assert match_field_by_label(tokens("સરનામું"), boxes)[0] is None  # three boxes share the word
+    assert match_field_by_label(tokens("સરનામું"), boxes, loose=True)[0] == "address_line_1"
+    assert match_field_by_label(tokens("પત્રવ્યવહાર"), boxes, loose=True)[0] == "comm_line_1"
+    for service in pack.services.values():
+        forced = getattr(service, "force", {}) or {}
+        assert forced.get("perm_country") == "INDIA" and forced.get("comm_country") == "INDIA"  # never asked
 

@@ -56,6 +56,10 @@ class CorrectionMixin:
         if field_id is None:
             field_id, _ = match_field_by_label(tokens(text), self._correctable(s, pack, p))
         if field_id is None:
+            # Part of a name, or a name three boxes share ("સરનામું"): the first box it fits.
+            filled = [f for f in self._correctable(s, pack, p) if s.values.get(f.id) not in (None, "")]
+            field_id, _ = match_field_by_label(tokens(text), filled, loose=True)
+        if field_id is None:
             # Not understood. "Which box?" again tells nobody what the boxes are called:
             # on a live call it was asked over and over. Say the names to choose from.
             turn.say(self._which_box(s, pack, p, step))

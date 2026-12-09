@@ -215,7 +215,7 @@ def test_every_box_is_still_read_back_before_the_final_yes(tiered) -> None:
 def test_the_bank_form_is_read_back_in_parts_of_at_most_five(bob) -> None:
     required = plan(bob, "savings_regular", {}, TODAY).required
     all_parts = readback.parts(bob, required)
-    assert len(required) >= 20
+    assert len(required) >= 19
     assert len(all_parts) >= 4
     assert all(1 <= len(part) <= readback.MAX_PART for part in all_parts)
     assert [i for part in all_parts for i in part] == required  # Same boxes, same order.
@@ -226,7 +226,7 @@ def test_an_address_block_stays_in_one_part(bob) -> None:
     all_parts = readback.parts(bob, required)
     for block in (
         ["address_line_1", "city_state", "address_pincode"],
-        ["perm_line_1", "perm_city_state", "perm_country", "perm_pincode"],
+        ["perm_line_1", "perm_city_state", "perm_pincode"],
     ):
         assert any(all(i in part for i in block) for part in all_parts)
 

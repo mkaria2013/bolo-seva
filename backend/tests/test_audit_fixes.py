@@ -626,7 +626,8 @@ def test_correcting_the_current_address_clears_its_copies():
     r = e.run_turn(sid, "વર્તમાન સરનામું બદલો", None, "typed")
     v = e.get(sid).values
     assert r.current_field == "address_line_1"
-    assert not any(k.startswith(("perm_", "comm_")) for k in v)
+    # The country of each block is INDIA by the form itself: it is not a copy, and it stays.
+    assert not any(k.startswith(("perm_", "comm_")) and not k.endswith("_country") for k in v)
 
 
 def test_the_three_address_blocks_print_in_their_measured_cells():

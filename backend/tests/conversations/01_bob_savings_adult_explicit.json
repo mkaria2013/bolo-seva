@@ -25,7 +25,7 @@
   "rules": {"area": "મોટું શહેર", "product": "હા", "optional": "ના", "confirm": "હા"},
   "turns": [
     {"say": "હા", "state": "EXPLAIN_PRODUCT", "agent_contains": ["શાખા ક્યાં"]},
-    {"answer_until": "FILLING", "field": "applicant_first_name", "agent_contains": ["૨૧ ખાના"],
+    {"answer_until": "FILLING", "field": "applicant_first_name", "agent_contains": ["૧૯ ખાના"],
      "note": "the area, then yes to the account: 2 turns"},
     {"answer_until": "FILLING", "field": "dob"},
     {"say": "17/04/1991", "needs_confirm": true, "current_field": "dob", "agent_contains": ["૧૭ એપ્રિલ ૧૯૯૧"],

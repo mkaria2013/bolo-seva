@@ -154,7 +154,7 @@ def test_the_pin_code_is_asked_before_the_city_and_state() -> None:
     order = plan(bob, "savings_regular", {}, TODAY).required
     for pin, place in (("address_pincode", "city_state"), ("perm_pincode", "perm_city_state"), ("comm_pincode", "comm_city_state")):
         assert order.index(place) == order.index(pin) + 1
-    assert len(order) == len(set(order)) == 21  # The same boxes, each once.
+    assert len(order) == len(set(order)) == 19  # The same boxes, each once.
 
 
 # --- in the conversation --------------------------------------------------------------------

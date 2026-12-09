@@ -308,7 +308,7 @@ def test_continuation_lines_are_never_asked_or_counted_as_skipped(bob_pack):
     # 10 boxes, plus gender and marital status, PIN code, and the permanent and communication
     # address blocks (4 asked boxes each; "same" fills a block in one answer). Mapped 30 Nov.
     # The 4 boxes skipped before (email, middle and mother's names) are now optional, with 13 more.
-    assert len(p.required) == 21 and len(p.skipped) == 0 and len(p.optional) == 17
+    assert len(p.required) == 19 and len(p.skipped) == 0 and len(p.optional) == 17
 
 
 def test_an_address_in_english_does_not_switch_the_language():

@@ -21,6 +21,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 
+from app.agent.yesno import NO_PHRASES, YES_PHRASES
 from app.forms.models import FieldDef, Language
 from app.language.normalize import phrase_in, tokens
 
@@ -127,6 +128,26 @@ _REPEAT = _phrases([
     "पुन्हा सांगा", "पुन्हा बोला", "पुन्हा", "परत सांगा", "परत एकदा", "काय म्हणालात", "काय म्हणाला",  # Marathi
 ])
 _WHAT = {w for p in _phrases(["શું", "હેં", "હે", "क्या", "काय", "what", "huh", "sorry"]) for w in p}
+# Said to the agent, not as an answer. On a live call "હલો" was printed as the address and
+# "હા હા, શું શું પૂછ્યું તમે?" as the country.
+_GREETINGS = {w for p in _phrases(["હેલો", "હલો", "હેલ્લો", "hello", "hallo", "हेलो", "हैलो", "हॅलो"]) for w in p}
+_ASKED_WHAT = _phrases([
+    "શું પૂછ્યું", "શું પૂછો", "શું પૂછ્યું તમે", "શું કહ્યું", "શું બોલ્યા", "શું કહો છો",
+    "क्या पूछा", "क्या कहा", "क्या बोला", "काय विचारले", "काय म्हणालात", "what did you ask", "what did you say",
+])
+_ASK_LONG = 10
+
+
+def _asks_the_agent(text: str, toks: list[str]) -> bool:
+    """A greeting alone, or "what did you ask?": the question is wanted again."""
+    if not toks or len(toks) > _ASK_LONG:
+        return False
+    fillers = _GREETINGS | {w for p in YES_PHRASES + NO_PHRASES for w in p if len(p) == 1}
+    if any(tok in _GREETINGS for tok in toks) and all(tok in fillers for tok in toks):
+        return True
+    return _any_phrase(_ASKED_WHAT, toks)
+
+
 _HELP = _phrases([
     "મદદ", "સમજાયું નહીં", "સમજ ન પડી", "ખબર નથી", "मदद", "समझ नहीं", "समझा नहीं", "पता नहीं",
     "help", "dont understand", "don't understand", "samajh nahi",
@@ -286,7 +307,7 @@ def _any_phrase(phrases: list[list[str]], toks: list[str]) -> bool:
 
 
 def match_field_by_label(
-    toks: list[str], fields: Sequence[FieldDef], *, whole: bool = False
+    toks: list[str], fields: Sequence[FieldDef], *, whole: bool = False, loose: bool = False
 ) -> tuple[str | None, int]:
     """The field whose label the text names, and the score. Ties give None.
 
@@ -304,7 +325,11 @@ def match_field_by_label(
                 best = max(best, 10 + len(lt))
                 continue
             meaningful = [t for t in lt if t not in _GENERIC_LABEL_WORDS and len(t) > 1]
-            hits = sum(1 for t in meaningful if any(x.startswith(t) for x in toks))
+            # ``loose``: the answer to "which box?". "પત્રવ્યવહાર" names "પત્રવ્યવહારનું સરનામું".
+            hits = sum(
+                1 for t in meaningful
+                if any(x.startswith(t) or (loose and len(x) >= 4 and t.startswith(x)) for x in toks)
+            )
             if whole and hits < len(meaningful):
                 continue
             best = max(best, hits)
@@ -314,6 +339,8 @@ def match_field_by_label(
         return None, 0
     top = max(scores.values())
     winners = [fid for fid, s in scores.items() if s == top]
+    if loose and winners:
+        return winners[0], top  # "સરનામું" names three boxes: the first of them, not "which box?" again
     return (winners[0] if len(winners) == 1 else None), top
 
 
@@ -361,6 +388,8 @@ def detect_intent(text: str, fields: Sequence[FieldDef] = (), *, answering: bool
 
     if is_go_back(toks):
         return Intent(IntentKind.GO_BACK)
+    if _asks_the_agent(text, toks):
+        return Intent(IntentKind.REPEAT)
     if len(toks) == 1 and toks[0] in _WHAT:
         return Intent(IntentKind.REPEAT)  # "શું?": not heard. On a live call it was written as the country.
     if _any_phrase(_REPEAT, toks) and len(toks) <= 4:
