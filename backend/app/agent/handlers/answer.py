@@ -160,7 +160,7 @@ class AnswerMixin:
         if f.type is FieldType.ENUM and 2 <= len(f.options or {}) <= MAX_SPOKEN_CHOICES:
             # The choices are part of the question. Before, they were said only after a
             # wrong answer, so the customer had to guess what the form allows.
-            return t("ask_choice", lang, label=loc(f.label, lang), options=options_text(f, lang))
+            return t("ask_choice", lang, label=loc(f.label, lang), options=options_text(f, lang, heard_only=s.channel == "phone"))
         return t("ask_field", lang, label=loc(f.label, lang))
 
     def _fill(
@@ -317,7 +317,7 @@ class AnswerMixin:
             return
         s.pending_queue = []
         s.retries[field_id] = s.retries.get(field_id, 0) + 1
-        turn.say(self._error_text(f, ex.error or "invalid", lang))
+        turn.say(self._error_text(f, ex.error or "invalid", lang, heard_only=s.channel == "phone"))
         if s.retries[field_id] >= OFFER_TYPING_AFTER:
             turn.say(t("offer_typing", lang))
         self._say_way_out(s, f, turn)
@@ -551,7 +551,7 @@ class AnswerMixin:
             return
         ex = extract(f, latin, values=s.values, today=self.today())
         if not ex.ok:
-            turn.say(self._error_text(f, ex.error or "invalid", lang))
+            turn.say(self._error_text(f, ex.error or "invalid", lang, heard_only=s.channel == "phone"))
             return
         if self._too_long_for_form(pack, f, ex.value, lang):
             turn.say(self._too_long_text(pack, f, lang))
@@ -640,10 +640,10 @@ class AnswerMixin:
                 return t("err_too_long_parts", lang, first=sizes[0], middle=sizes[1], last=sizes[2])
         return t("err_too_long_box", lang, max=filler.chain_capacity(pack, f))
 
-    def _error_text(self, f: FieldDef, error: str, lang: Language) -> str:
+    def _error_text(self, f: FieldDef, error: str, lang: Language, *, heard_only: bool = False) -> str:
         if error == "yes_no":
             return t("yes_no_unclear", lang)
         key = f"err_{error}"
         if not has(key):
             return t("not_understood", lang)
-        return t(key, lang, max=f.max_chars or 0, options=options_text(f, lang))
+        return t(key, lang, max=f.max_chars or 0, options=options_text(f, lang, heard_only=heard_only))

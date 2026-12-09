@@ -165,7 +165,7 @@ class ReplyMixin:
             return t("help_general", lang)
         key = f"hint_{f.type}" if f.type else "hint_other"
         if f.type is FieldType.ENUM:
-            hint = t("hint_enum", lang, options=options_text(f, lang))
+            hint = t("hint_enum", lang, options=options_text(f, lang, heard_only=s.channel == "phone"))
         else:
             hint = t(key if has(key) else "hint_other", lang)
         return t("help_field", lang, label=loc(f.label, lang), hint=hint)

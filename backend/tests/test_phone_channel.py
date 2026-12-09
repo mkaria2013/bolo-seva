@@ -1434,3 +1434,16 @@ def test_which_box_says_the_names_and_a_choice_is_said_without_its_examples(phon
     assert names in asked  # not "which box?" over and over: the names to choose from
     assert pack is not None and line.say("બરાબર") and engine.get(line.call.session_id).awaiting is Awaiting.NOTHING
 
+
+def test_on_a_call_a_choice_is_never_said_with_its_examples() -> None:
+    from app.agent.confirm import confirmation_text, options_text
+    from app.forms.models import FieldDef, FieldType
+
+    box = FieldDef.model_construct(
+        id="occupation", type=FieldType.ENUM,
+        options={"salaried": {"gu": "નોકરી"}, "professional": {"gu": "વ્યાવસાયિક (ડૉક્ટર, વકીલ)"}},
+    )
+    assert options_text(box, GU, heard_only=True) == "નોકરી, વ્યાવસાયિક"
+    assert "ડૉક્ટર" in options_text(box, GU)  # on a screen the examples help
+    assert "ડૉક્ટર" not in confirmation_text(box, "professional", GU, heard_only=True)
+

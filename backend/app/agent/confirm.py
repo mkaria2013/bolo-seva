@@ -159,8 +159,11 @@ def confirmation_text(
         if heard_only and original:
             shown = original  # the same sounds twice tell a listener nothing: their own words, once
         return t("confirm_name", lang, value=shown)
-    return t("confirm_value", lang, value=spoken_value(field, value, lang))
+    shown = spoken_value(field, value, lang)
+    return t("confirm_value", lang, value=heard_choice(field, shown) if heard_only else shown)
 
 
-def options_text(field: FieldDef, lang: Language) -> str:
-    return ", ".join(loc(label, lang) for label in (field.options or {}).values())
+def options_text(field: FieldDef, lang: Language, *, heard_only: bool = False) -> str:
+    """The choices of a box, in one line. On a call (``heard_only``) each by its name alone."""
+    names = [loc(label, lang) for label in (field.options or {}).values()]
+    return ", ".join(heard_choice(field, name) if heard_only else name for name in names)
