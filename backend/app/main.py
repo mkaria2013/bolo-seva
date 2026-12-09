@@ -175,6 +175,12 @@ def create_app(
             len(registry.packs),
             len(registry.errors),
         )
+        # The phone greeting is the same words for every caller. Their sound is made now,
+        # in the background, so the first caller does not wait for it. Off without a phone line.
+        if os.environ.get("TELEPHONY_PROVIDER", "").strip():
+            from app.api.telephony import warm_greeting
+
+            warm_greeting(app)
         yield
         store.close()
         log.info("%s stopped.", APP_NAME)

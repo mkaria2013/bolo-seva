@@ -48,6 +48,8 @@ from app.channels.phone import (
     RouterSpeech,
     caller_hash,
     caller_mobile,
+    greeting_text,
+    make_ready,
 )
 from app.forms.models import AgentState, Language
 from app.telephony.base import (
@@ -154,6 +156,39 @@ def speech(app: Any) -> PhoneSpeech:
     if found is None:
         found = app.state.phone_speech = RouterSpeech(getattr(app.state, "providers", None))
     return found
+
+
+def warm_greeting(app: Any) -> None:
+    """Make the greeting's sound before the first call, in the background.
+
+    Every call opens with the same words. Made when the call arrives, the
+    caller hears the first sentence, then waits while the next is made. Made
+    here, they play without a pause. Nothing about any caller is in them.
+    A failure costs nothing: the call makes them itself, as before.
+    """
+
+    def work() -> None:
+        try:
+            settings = app.state.settings
+            if telephony(app) is None:
+                return
+            voice = speech(app)
+            lang = Language(settings.primary_language)
+            if not voice.ready(lang.value):
+                return
+            can_send = bool(_notifier(app).channels().get("whatsapp"))
+            text = greeting_text(
+                app.state.engine,
+                lang,
+                can_send=can_send,
+                talk_over=settings.phone_barge_in,
+                minutes=max(1, settings.phone_max_call_minutes),
+            )
+            log.info("Phone greeting made ready: %d piece(s).", make_ready(voice, text, lang.value))
+        except Exception as exc:  # no provider, no network: the call still works, a little slower
+            log.info("Phone greeting not made ready: %s", type(exc).__name__)
+
+    threading.Thread(target=work, name="phone-greeting", daemon=True).start()
 
 
 def _secret(app: Any) -> str:

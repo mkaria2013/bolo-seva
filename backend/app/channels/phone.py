@@ -72,7 +72,11 @@ MAX_SEND_TRIES = 2
 SPEECH_PIECE_CHARS = 400  # text-to-speech providers limit one request
 # How long each piece of a reply may be, in the order they are said: one
 # sentence, then what can be made while a sentence plays, then full pieces.
-STREAM_PIECE_CHARS = (1, 160, SPEECH_PIECE_CHARS)
+#
+# A live call showed the second piece must be short too: 160 characters took
+# the provider 4.7 seconds to make while a two-second sentence played, and the
+# caller heard "hello, I am Bolo Seva", a pause, and then the rest.
+STREAM_PIECE_CHARS = (1, 1, 120, SPEECH_PIECE_CHARS)
 MENU_AFTER_MISSES = 2
 # A repeat of more than this many sentences is a readback, not a question, and
 # only its last two sentences are said again. Sentences, not characters: the
@@ -90,8 +94,15 @@ RE_ASK_SENTENCES = 2
 # barge-in at all. PHONE_BARGE_IN=on turns it on once a real line shows the
 # echo is not there. The numbers below are what tells a talking caller from an
 # echo: three times the loudness a first answer needs, held much longer.
-BARGE_LEVEL = 0.06
-BARGE_MS = 400.0
+#
+# The first live call with it on showed the measure was too strict: the sound
+# had to stay above the level for 400 ms without one quieter moment, and speech
+# drops between syllables, so a caller who answered over the options was never
+# heard. Now the loud moments are added up, and only a real gap starts the
+# count again.
+BARGE_LEVEL = 0.045
+BARGE_MS = 240.0  # of loud sound in all
+BARGE_GAP_MS = 300.0  # quiet for this long: whatever it was, it has stopped
 BARGE_AFTER_MS = 1200.0  # our opening words are heard out, so the question is understood
 BARGE_KEEP_MS = 900.0  # sound kept while we decide, so the first syllable is not lost
 
@@ -296,6 +307,40 @@ def _pieces(text: str, limit: int = SPEECH_PIECE_CHARS) -> list[str]:
     return out
 
 
+def greeting_text(engine: Any, lang: Language, *, can_send: bool, talk_over: bool, minutes: int) -> str:
+    """The first words of a call. The same for every caller, so their sound can be made before one rings."""
+    parts = [t("phone_intro", lang, minutes=minutes)]
+    if lang is Language.GU:
+        # The call opens in Gujarati. Someone who does not follow it has to hear, at once
+        # and in a word they know, how to be spoken to in their own language.
+        parts.append(t("phone_other_language", lang))
+    if not can_send:
+        # Said before the first question, not after ten minutes of answers.
+        parts.append(t("phone_no_send_now", lang))
+    # The keys are named here and nowhere else: a caller who wants them knows, and one who
+    # would rather talk is not told about buttons again at every number.
+    parts.append(t("phone_keys", lang))
+    if talk_over:
+        parts.append(t("phone_talk_over", lang))
+    # The engine's own consent question, with where the voice goes when it leaves this server.
+    parts.append(engine._consent_text(lang))  # noqa: SLF001 - the same words as every channel
+    return " ".join(parts)
+
+
+def make_ready(speech: PhoneSpeech, text: str, language: str) -> int:
+    """Make the sound of ``text`` now, piece by piece as a call would say it. Returns the pieces made.
+
+    The speech provider keeps what it has made (``RouterSpeech``), so a call
+    that says these words plays them at once, with no pause between pieces.
+    """
+    made = 0
+    for piece in _stream_pieces(text):
+        if speech.synthesize(piece, language) is None:
+            break
+        made += 1
+    return made
+
+
 # --- the missed-call callback ------------------------------------------------------------
 
 
@@ -403,7 +448,9 @@ class PhoneCall:
         self._listen_at = 0.0
         self._said_at = 0.0  # when our words began, to measure barge-in against
         self._barge_in = barge_in
-        self._barge_since = -1.0
+        self._barge_loud = 0.0  # loud sound heard over our words, in ms
+        self._barge_quiet = 0.0  # the quiet since the last of it
+        self._peak = 0.0  # the loudest sound over our words: logged, to set the level from real calls
         self._lock = threading.RLock()  # the job's thread speaks; the socket's thread hears
         self._speaking = False  # our words are going out while the rest of them is still being made
         self._cut = False  # the caller spoke over our words: say no more of them
@@ -478,8 +525,10 @@ class PhoneCall:
         # Each piece goes out as soon as it is made. Making all of a long reply
         # first left the caller in silence for as long as that took: 17 seconds
         # on a live call. The first piece is one sentence, so it is the quickest.
+        if self._barge_in and self._peak > 0 and not self._cut:
+            log.info("Phone: loudest sound over our last words %.3f, not taken as the caller.", self._peak)
         self._cut = False
-        self._barge_since = -1.0
+        self._barge_loud = self._barge_quiet = self._peak = 0.0
         end = -1.0
         for piece in _stream_pieces(text):
             audio = self._speech.synthesize(piece, self.language.value)
@@ -503,7 +552,7 @@ class PhoneCall:
         with self._lock:
             self._speaking = False
             if not self._cut:
-                self._barge_since = -1.0
+                self._barge_loud = self._barge_quiet = 0.0
 
     def _re_ask(self) -> str:
         """The question again, without what the caller has already understood.
@@ -567,24 +616,13 @@ class PhoneCall:
     def _greet(self) -> None:
         state = self.engine.get(self.session_id)
         lang = self.language = state.language
-        parts = [t("phone_intro", lang, minutes=self._max_minutes)]
-        if lang is Language.GU:
-            # The call opens in Gujarati. Someone who does not follow it has to hear, at once
-            # and in a word they know, how to be spoken to in their own language.
-            parts.append(t("phone_other_language", lang))
-        if not self._whatsapp_ready():
-            # Said before the first question, not after ten minutes of answers.
-            parts.append(t("phone_no_send_now", lang))
-        # The keys are named here and nowhere else: a caller who wants them knows, and one who
-        # would rather talk is not told about buttons again at every number.
-        parts.append(t("phone_keys", lang))
-        if self._barge_in:
-            parts.append(t("phone_talk_over", lang))
-        # The engine's own consent question, with where the voice goes when it leaves this server.
-        parts.append(self.engine._consent_text(lang))  # noqa: SLF001 - the same words as every channel
         self.stage = "talk"
         self._expects_yes_no = True
-        self._say(" ".join(parts))
+        self._say(
+            greeting_text(
+                self.engine, lang, can_send=self._whatsapp_ready(), talk_over=self._barge_in, minutes=self._max_minutes
+            )
+        )
 
     def _restart(self) -> None:
         """The caller wants a new form: the old answers are erased, not kept beside the new ones."""
@@ -684,24 +722,29 @@ class PhoneCall:
         lost when we do stop.
         """
         if self._ms - self._said_at < BARGE_AFTER_MS:
-            self._barge_since = -1.0
+            self._barge_loud = self._barge_quiet = 0.0
             self._buffer.clear()
             return
         self._buffer += pcm16_16k
         keep = int(BARGE_KEEP_MS / MS_PER_BYTE)
         if len(self._buffer) > keep:
             del self._buffer[: len(self._buffer) - keep]
-        if level(pcm16_16k) < BARGE_LEVEL:
-            self._barge_since = -1.0
+        loud, lasted = level(pcm16_16k), len(pcm16_16k) * MS_PER_BYTE
+        self._peak = max(self._peak, loud)
+        if loud < BARGE_LEVEL:
+            self._barge_quiet += lasted
+            if self._barge_quiet >= BARGE_GAP_MS:
+                self._barge_loud = 0.0
             return
-        if self._barge_since < 0:
-            self._barge_since = self._ms
+        self._barge_quiet = 0.0
+        self._barge_loud += lasted
+        if self._barge_loud < BARGE_MS:
             return
-        if self._ms - self._barge_since < BARGE_MS:
-            return
+        # A level and nothing else: no word of what was said is ever logged.
+        log.info("Phone: the caller spoke over our words (level %.3f).", self._peak)
         # The caller means it. Stop our words, drop what is still queued, and
         # listen from here with the sound already gathered.
-        self._barge_since = -1.0
+        self._barge_loud = self._barge_quiet = 0.0
         self._cut = True
         self._listen_at = self._ms
         if self._clear is not None:

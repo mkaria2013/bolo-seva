@@ -882,13 +882,13 @@ S: dict[str, dict[str, str]] = {
         "mr": "ठीक आहे, मी थांबते. तयार झालात की बोला.",
         "en": "All right, I will wait. Speak when you are ready.",
     },
-    # Said in the Gujarati greeting only. "Hindi" is the same word in both languages, so
-    # a caller who follows no Gujarati still hears the one word that matters.
+    # Said in the Gujarati greeting only. "Hindi" and "English" are the same words in every
+    # language here, so a caller who follows no Gujarati still hears the one word that matters.
     "phone_other_language": {
-        "gu": "હિન્દી માટે 'હિન્દી' બોલો.",
-        "hi": "गुजराती के लिए 'गुजराती' बोलिए।",
-        "mr": "हिंदीसाठी 'हिंदी' म्हणा.",
-        "en": "For Hindi, say 'Hindi'.",
+        "gu": "હિન્દી માટે 'હિન્દી' બોલો, અંગ્રેજી માટે 'ઇંગ્લિશ'.",
+        "hi": "गुजराती के लिए 'गुजराती' बोलिए, अंग्रेज़ी के लिए 'इंग्लिश'।",
+        "mr": "हिंदीसाठी 'हिंदी' म्हणा, इंग्रजीसाठी 'इंग्लिश'.",
+        "en": "For Hindi, say 'Hindi'. For Gujarati, say 'Gujarati'.",
     },
     "phone_own_number": {
         "gu": "જે નંબર પરથી તમે કોલ કર્યો છે, છેલ્લા આંકડા {digits}, તે જ મોબાઇલ નંબર ફોર્મમાં લખું?",

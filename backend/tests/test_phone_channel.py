@@ -1105,3 +1105,54 @@ def test_first_and_last_name_said_together_fill_both_boxes() -> None:
     assert _first_and_last(first, "રમેશ પટેલ", [box("father_last_name")])[1] == []
     assert _first_and_last(box("full_name"), "રમેશ પટેલ", [last])[1] == []
 
+
+def test_speech_with_its_natural_dips_still_interrupts(phone) -> None:
+    """The first live call: a caller answered over the options and was not heard, because
+    one quiet moment between two syllables started the count again."""
+    make, voice, account, engine = phone
+    cleared: list[int] = []
+    line = make(barge_in=True, clear=lambda: cleared.append(1))
+    _long_voiced(voice)
+    line.say("હા")
+    _talk_over(line, QUIET_16K, 1300)  # the opening words are heard out
+    for _ in range(6):  # "પ-રિ-ણી-ત": 80 ms of voice, 60 ms of nearly nothing, again and again
+        _talk_over(line, LOUD_16K, 80)
+        _talk_over(line, QUIET_16K, 60)
+    assert cleared and line.call.linger_s == 0.0
+
+
+def test_a_cough_does_not_interrupt(phone) -> None:
+    make, voice, account, engine = phone
+    cleared: list[int] = []
+    line = make(barge_in=True, clear=lambda: cleared.append(1))
+    _long_voiced(voice)
+    line.say("હા")
+    _talk_over(line, QUIET_16K, 1300)
+    _talk_over(line, LOUD_16K, 160)  # one short loud sound
+    _talk_over(line, QUIET_16K, 400)
+    _talk_over(line, LOUD_16K, 160)  # and, later, another
+    assert not cleared and line.call.linger_s > 0.0
+
+
+def test_english_can_be_asked_for_at_the_greeting(phone) -> None:
+    make, voice, account, engine = phone
+    line = make()
+    assert "ઇંગ્લિશ" in voice.said[0]
+    again = line.say("ઇંગ્લિશ")
+    assert engine.get(line.call.session_id).language is Language.EN
+    assert t("phone_intro", Language.EN, minutes=20) in again
+
+
+def test_the_greeting_is_made_ready_before_a_call(phone) -> None:
+    """The first live call with spoken pieces: "hello, I am Bolo Seva", a pause while the next
+    piece was made, then the rest. Made beforehand, the pieces are there when the call comes."""
+    make, voice, account, engine = phone
+    text = phone_channel.greeting_text(engine, GU, can_send=True, talk_over=True, minutes=20)
+    assert t("phone_talk_over", GU) in text and t("phone_no_send_now", GU) not in text
+    pieces = phone_channel._stream_pieces(text)
+    assert phone_channel.make_ready(voice, text, GU.value) == len(pieces) and voice.said == pieces
+    # The first two pieces are one sentence each: there is never a long wait behind a short sentence.
+    assert pieces[0] == "નમસ્તે, હું બોલો સેવા." and len(_sentences(pieces[1])) == 1
+    voice.mute = True
+    assert phone_channel.make_ready(voice, text, GU.value) == 0  # no voice: nothing made, nothing raised
+
