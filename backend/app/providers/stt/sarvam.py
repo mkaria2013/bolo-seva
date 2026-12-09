@@ -48,11 +48,8 @@ class SarvamStt(SttProvider):
             mime,
         )
         started = time.perf_counter()
-        raw, _ = http_post(
-            url,
-            body,
-            {"api-subscription-key": self.api_key(), "Content-Type": content_type},
-            timeout,
+        raw, _ = self.with_key(
+            lambda key: http_post(url, body, {"api-subscription-key": key, "Content-Type": content_type}, timeout)
         )
         latency_ms = int((time.perf_counter() - started) * 1000)
         data = json.loads(raw)

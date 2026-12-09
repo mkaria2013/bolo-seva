@@ -15,6 +15,8 @@ from __future__ import annotations
 import logging
 import os
 import threading
+import json
+import re
 import time
 import urllib.error
 import urllib.request
@@ -92,11 +94,21 @@ class ProviderError(Exception):
 
 
 class ProviderHttpError(ProviderError):
-    """A provider answered with an HTTP error. The message holds the status only."""
+    """A provider answered with an HTTP error. The message holds the status only.
 
-    def __init__(self, message: str, status: int | None = None) -> None:
+    ``code`` is the provider's own short error code ("insufficient_quota_error"),
+    when its answer carried one, and ``retry_after`` the seconds it asked us to
+    wait. Both are read by ``app.providers.keys`` to tell a key that ran out
+    from a provider that is merely busy. Neither holds anything a user said.
+    """
+
+    def __init__(
+        self, message: str, status: int | None = None, code: str | None = None, retry_after: float | None = None
+    ) -> None:
         super().__init__(message)
         self.status = status
+        self.code = code
+        self.retry_after = retry_after
 
 
 # The request itself was bad (an empty recording, a text too long): the provider is
@@ -186,10 +198,27 @@ class ProviderBase(ABC):
         self.env: Mapping[str, str] = os.environ if environ is None else environ
 
     def has_key(self) -> bool:
-        """Return True when the provider can run: no key needed, or a key is set."""
+        """Return True when the provider can run: no key needed, or a key is set.
+
+        One key in ``<NAME>_API_KEY`` or several in ``<NAME>_API_KEYS`` both count
+        (see ``app.providers.keys``).
+        """
         if self.key_env is None:
             return True
-        return bool(self.env.get(self.key_env, "").strip())
+        from app.providers.keys import read_keys
+
+        return bool(read_keys(self.env, self.key_env))
+
+    def with_key(self, send: Callable[[str], T]) -> T:
+        """Run ``send(key)``. When the provider refuses the key itself, try the next one.
+
+        Every keyed call goes through here, so a second key takes over inside the
+        same request when the first runs out of credits.
+        """
+        from app.providers.keys import pool_for, with_key
+
+        assert self.key_env is not None
+        return with_key(pool_for(self.env, self.key_env), send)
 
     @property
     def needs_key(self) -> bool:
@@ -204,10 +233,18 @@ class ProviderBase(ABC):
         return language in self.languages
 
     def api_key(self) -> str:
-        """Return the key value. Callers must never log it."""
+        """Return the key in use now. Callers must never log it.
+
+        With several keys this is the first that is not put aside. A caller that
+        wants the next key tried on a refusal uses ``with_key`` instead.
+        """
         if self.key_env is None:
             return ""
-        return self.env.get(self.key_env, "").strip()
+        from app.providers.keys import pool_for
+
+        pool = pool_for(self.env, self.key_env)
+        usable = pool.usable()
+        return usable[0] if usable else (pool.keys[0] if pool.keys else "")
 
 
 class PlaceholderProvider(ProviderBase):
@@ -536,6 +573,34 @@ class ProviderRouter:
 # ---------------------------------------------------------------------------
 
 
+_ERROR_CODE = re.compile(r"[a-z0-9_.\-]{1,64}")
+
+
+def _error_code(exc: urllib.error.HTTPError) -> str | None:
+    """The provider's short error code from an error answer, and nothing else of it.
+
+    The body of an error may echo what a user said, so it is never kept or
+    logged. Only ``error.code`` is taken (or ``code``), and only when it looks
+    like a code: a few lower-case words joined by underscores.
+    """
+    try:
+        data = json.loads(exc.read(4096))
+    except Exception:  # noqa: BLE001 - no body, not JSON, cut off: there is simply no code
+        return None
+    if not isinstance(data, dict):
+        return None
+    inner = data.get("error")
+    code = inner.get("code") if isinstance(inner, dict) else data.get("code")
+    return code if isinstance(code, str) and _ERROR_CODE.fullmatch(code) else None
+
+
+def _retry_after(exc: urllib.error.HTTPError) -> float | None:
+    try:
+        return float(exc.headers.get("Retry-After", ""))
+    except (TypeError, ValueError, AttributeError):
+        return None
+
+
 def http_post(
     url: str,
     body: bytes,
@@ -557,7 +622,7 @@ def http_post(
         with urllib.request.urlopen(request, timeout=timeout_s) as response:  # noqa: S310
             return response.read(), response.headers.get("Content-Type", "")
     except urllib.error.HTTPError as exc:
-        raise ProviderHttpError(f"HTTP {exc.code}", exc.code) from None
+        raise ProviderHttpError(f"HTTP {exc.code}", exc.code, _error_code(exc), _retry_after(exc)) from None
     except urllib.error.URLError as exc:
         raise ProviderHttpError(f"network: {type(exc.reason).__name__}") from None
 

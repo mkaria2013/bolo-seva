@@ -133,6 +133,13 @@ class Settings(BaseModel):
             value = env.get(name, "").strip()
             return SecretStr(value) if value else None
 
+        def first_key(key_env: str) -> SecretStr | None:
+            """The key in use first: the single variable, or the head of its list (X_API_KEYS)."""
+            from app.providers.keys import read_keys
+
+            keys = read_keys(env, key_env)
+            return SecretStr(keys[0]) if keys else None
+
         def integer(name: str, default: int, minimum: int = 0) -> int:
             raw = env.get(name, "").strip()
             if not raw:
@@ -218,8 +225,10 @@ class Settings(BaseModel):
             ),
             whatsapp_provider=(text("WHATSAPP_PROVIDER", "mock") or "mock").lower(),
             email_provider=(text("EMAIL_PROVIDER", "mock") or "mock").lower(),
-            sarvam_api_key=secret("SARVAM_API_KEY"),
-            openai_api_key=secret("OPENAI_API_KEY"),
+            # Several keys (SARVAM_API_KEYS=a,b,c) count as "a key is set" too; the
+            # providers take them one after the other (app/providers/keys.py).
+            sarvam_api_key=first_key("SARVAM_API_KEY"),
+            openai_api_key=first_key("OPENAI_API_KEY"),
             verify_signing_key=secret("VERIFY_SIGNING_KEY"),
             meta_wa_token=secret("META_WA_TOKEN"),
             meta_wa_phone_number_id=text("META_WA_PHONE_NUMBER_ID", None),

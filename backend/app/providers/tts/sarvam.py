@@ -60,14 +60,9 @@ class SarvamTts(TtsProvider):
             "model": model,
         }
         started = time.perf_counter()
-        raw, _ = http_post(
-            url,
-            json.dumps(payload).encode("utf-8"),
-            {
-                "api-subscription-key": self.api_key(),
-                "Content-Type": "application/json",
-            },
-            timeout,
+        body = json.dumps(payload).encode("utf-8")
+        raw, _ = self.with_key(
+            lambda key: http_post(url, body, {"api-subscription-key": key, "Content-Type": "application/json"}, timeout)
         )
         latency_ms = int((time.perf_counter() - started) * 1000)
         audios = json.loads(raw).get("audios")

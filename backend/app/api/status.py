@@ -199,6 +199,25 @@ def health() -> HealthResponse:
     return HealthResponse()
 
 
+@router.get("/keys", summary="How many keys each provider has, and how many work now")
+def keys(request: Request) -> dict[str, dict[str, object]]:
+    """Counts only, never a key: {"sarvam": {"total": 3, "working": 2, "put_aside": ["#1: out of credits"]}}.
+
+    With several keys (SARVAM_API_KEYS) they are used one after the other; this is
+    where an operator sees that one has run out before the last one does.
+    """
+    from app.providers.keys import pool_for
+    from app.providers.router import KEY_ENV
+
+    providers = getattr(request.app.state, "providers", None)
+    env = getattr(providers, "env", os.environ)
+    found: dict[str, dict[str, object]] = {}
+    for name, key_env in KEY_ENV.items():
+        pool = pool_for(env, key_env)
+        found[name] = {**pool.counts(), "put_aside": pool.reasons()}
+    return found
+
+
 @router.get("/status", response_model=StatusResponse)
 def status(request: Request) -> StatusResponse:
     return build_status(request.app.state.settings, request.app.state.packs, getattr(request.app.state, "providers", None))

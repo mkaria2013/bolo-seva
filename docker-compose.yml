@@ -18,6 +18,8 @@ services:
       PRIMARY_LANGUAGE: ${PRIMARY_LANGUAGE:-}
       ALLOWED_LANGUAGES: ${ALLOWED_LANGUAGES:-}
       SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+      # Several keys, used one after the other when one runs out (app/providers/keys.py).
+      SARVAM_API_KEYS: ${SARVAM_API_KEYS:-}
       # With no key, speech goes through the public Bolo Seva server (its own Sarvam key).
       # HOSTED_SPEECH_URL=on borrows Sarvam speech from the team's server. Off by
       # default: without it the voice never leaves this machine.
