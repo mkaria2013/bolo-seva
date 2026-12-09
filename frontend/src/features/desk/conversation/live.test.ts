@@ -69,6 +69,37 @@ describe("live conversation (the conversation engine's engine)", () => {
     expect(s.optionalFields).toEqual(["email", "pan_no"]);
   });
 
+  it("a box with fixed choices offers the form's own choices to tap", () => {
+    const choice = (id: string, options: Record<string, ReturnType<typeof L>>) => ({ id, page: 1, type: "enum", options, render: { leave_blank: false } }) as unknown as FieldDef;
+    const form = {
+      fields: [
+        choice("marital_status", { single: L("અપરિણીત", "Unmarried"), married: L("પરિણીત", "Married") }),
+        choice("occupation", { salaried: L("નોકરી", "Salaried"), self_employed: L("પોતાનો ધંધો કે ખેતી", "Own business or farming"), other: L("અન્ય", "Other") }),
+        { id: "is_minor", page: 1, type: "bool", render: { leave_blank: false } } as unknown as FieldDef,
+        choice("district", Object.fromEntries(Array.from({ length: 9 }, (_, i) => [`d${i}`, L(`જિલ્લો ${i}`, `District ${i}`)]))),
+        field("mobile"),
+      ],
+    } as unknown as FormDetail;
+    const at = (id: string) => liveReducer(open(), { type: "liveReply", res: reply({ state: "FILLING", current_field: id }) });
+    expect(liveSuggestions(at("marital_status"), form)).toEqual(["અપરિણીત", "પરિણીત"]);
+    expect(liveSuggestions(at("occupation"), form)).toEqual(["નોકરી", "પોતાનો ધંધો કે ખેતી", "અન્ય"]);
+    // A yes-or-no box offers yes and no.
+    expect(liveSuggestions(at("is_minor"), form)).toEqual(["હા", "ના"]);
+    // Nine choices are a list to read, not buttons: nothing is offered.
+    expect(liveSuggestions(at("district"), form)).toEqual([]);
+    // A box with no choices keeps its sample answer.
+    expect(liveSuggestions(at("mobile"), form)).toEqual(["9876543210"]);
+    // Without the form on hand nothing changes: the old sample answers, in their old order.
+    expect(liveSuggestions(at("marital_status"))).toEqual(["પરિણીત", "અપરિણીત"]);
+    expect(liveSuggestions(at("occupation"))).toEqual(liveSuggestions(at("occupation"), null));
+  });
+
+  it("while a value waits for its yes, the choices give way to yes and no", () => {
+    const form = { fields: [{ id: "marital_status", page: 1, type: "enum", options: { single: L("અપરિણીત", "Unmarried"), married: L("પરિણીત", "Married") }, render: { leave_blank: false } }] } as unknown as FormDetail;
+    const s = liveReducer(open(), { type: "liveReply", res: reply({ state: "FILLING", current_field: "marital_status", needs_confirm: true, form_updates: [{ field_id: "marital_status", value: "married", source: "typed" }] }) });
+    expect(liveSuggestions(s, form)).toEqual(["હા", "ના"]);
+  });
+
   it("spelling mode: no sample answers, and the view's spelling reaches the state", () => {
     let s = liveReducer(open(), { type: "liveForms", forms: FORMS });
     s = liveReducer(s, { type: "liveReply", res: reply({ state: "FILLING", current_field: "applicant_first_name" }) });

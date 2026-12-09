@@ -92,6 +92,13 @@ S: dict[str, dict[str, str]] = {
         "mr": "{label} सांगा.",
         "en": "Please tell me the {label}.",
     },
+    # A box with a few fixed choices: say them with the question, not only after a wrong answer.
+    "ask_choice": {
+        "gu": "{label} કહો: {options}.",
+        "hi": "{label} बताइए: {options}।",
+        "mr": "{label} सांगा: {options}.",
+        "en": "Please tell me the {label}: {options}.",
+    },
     "confirm_value": {
         "gu": "{value}. બરાબર?",
         "hi": "{value}। सही है?",
@@ -540,6 +547,13 @@ S: dict[str, dict[str, str]] = {
         "hi": "साल दो अंकों में बताया गया था, पूरा साल जाँच लें।",
         "mr": "वर्ष दोन अंकांत सांगितले होते, पूर्ण वर्ष तपासून घ्या.",
         "en": "The year was given as two digits. Please check the full year.",
+    },
+    # An amount for a month, said where the form asks for a year: twelve times it is held.
+    "warn_monthly_amount": {
+        "gu": "તમે મહિનાની રકમ કહી. ફોર્મમાં વર્ષની રકમ લખાય છે, એટલે મેં તેને બાર વડે ગુણી છે.",
+        "hi": "आपने महीने की रकम बताई। फ़ॉर्म में साल की रकम लिखी जाती है, इसलिए मैंने उसे बारह से गुणा किया है।",
+        "mr": "तुम्ही महिन्याची रक्कम सांगितली. फॉर्ममध्ये वर्षाची रक्कम लिहितात, म्हणून मी ती बाराने गुणली आहे.",
+        "en": "You gave the amount for a month. The form asks for a year, so I multiplied it by twelve.",
     },
     # The customer has no answer for a box now ("I don't have it", "later").
     "skip_later": {

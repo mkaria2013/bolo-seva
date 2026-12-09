@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import re
 
-from app.agent.assist import invents
+from app.agent.assist import invents, only_words_of
 from app.agent.confirm import confirmation_text, mask_value, options_text, spoken_value
 from app.agent.extract import Extraction, extract
 from app.agent.handlers.common import (
@@ -71,6 +71,22 @@ _WHOLE = {
 }
 
 
+MAX_SPOKEN_CHOICES = 5  # more choices than this are too many to say in one question
+# A box for one part of a name: more than this many words in it is a sentence, not a name.
+_ONE_PART_NAME = ("first_name", "last_name", "middle_name", "surname")
+WORDS_IN_ONE_PART = 2
+WORDS_IN_A_NAME = 4
+
+
+def _wordy_name(f: FieldDef, ex: Extraction) -> bool:
+    """A name the rules accepted that has more words than its box is for."""
+    if f.type is not FieldType.NAME or any(k in f.id for k in ("bank", "branch")):
+        return False
+    words = len(str(ex.original or ex.value).split())
+    limit = WORDS_IN_ONE_PART if any(part in f.id for part in _ONE_PART_NAME) else WORDS_IN_A_NAME
+    return words > limit
+
+
 def _whole_answer_kind(text: str) -> FieldType | None:
     """The kind of value this answer is, when it is nothing but one mobile number, PIN code, IFSC code or PAN."""
     words = [w for w in tokens(to_ascii_digits(text)) if w not in INTRO_WORDS]
@@ -113,6 +129,10 @@ class AnswerMixin:
             return " ".join(parts)
         if _same_leader(pack, f):
             return t("ask_same_as", lang, label=loc(f.label, lang))
+        if f.type is FieldType.ENUM and 2 <= len(f.options or {}) <= MAX_SPOKEN_CHOICES:
+            # The choices are part of the question. Before, they were said only after a
+            # wrong answer, so the customer had to guess what the form allows.
+            return t("ask_choice", lang, label=loc(f.label, lang), options=options_text(f, lang))
         return t("ask_field", lang, label=loc(f.label, lang))
 
     def _fill(
@@ -229,6 +249,16 @@ class AnswerMixin:
                 if again.ok:
                     ex = again
                     guessed = True  # a rewrite is a guess: it always waits for a yes
+        if ex.ok and self.assist is not None and _wordy_name(f, ex):
+            # A sentence in a box for one name ("my father, his name, people call him Mahesh").
+            # The rules took all of it. The model may pick the name out, and only out: every
+            # word it gives must be one the customer said, so it cannot supply a name.
+            picked = self.assist(f, text, lang)
+            if picked and only_words_of(picked, text):
+                again = extract(f, picked, values=s.values, today=self.today())
+                if again.ok and again.value != ex.value:
+                    ex = again
+                    guessed = True
         self._field_stat(
             s, pack, field_id, attempts=1, typed=int(src is InputSource.TYPED), assisted=int(guessed), errors=int(not ex.ok)
         )

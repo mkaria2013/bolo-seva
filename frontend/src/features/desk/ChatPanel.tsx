@@ -477,7 +477,7 @@ export function ChatPanel({
   }, []);
 
   const answers: Answer[] = live || conv.pending ? [] : (SCRIPT[conv.step]?.answers ?? []);
-  const suggestions = live ? liveSuggestions(conv) : [];
+  const suggestions = live ? liveSuggestions(conv, form) : [];
   const showExplainChip = Boolean(conv.current && !conv.explainOn && !conv.pending);
   // Centre the content in a 48rem column when the chat has the whole screen.
   const gutter = centered ? "px-[max(1rem,calc((100%-48rem)/2))]" : "px-4";
