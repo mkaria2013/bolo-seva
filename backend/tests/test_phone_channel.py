@@ -1467,3 +1467,97 @@ def test_what_the_second_recording_showed() -> None:
         forced = getattr(service, "force", {}) or {}
         assert forced.get("perm_country") == "INDIA" and forced.get("comm_country") == "INDIA"  # never asked
 
+
+# --- the fixed sentences, kept as sound ---------------------------------------------------------
+#
+# Measured on live calls: the voice service took 2 to 8 seconds a sentence, after every answer.
+
+
+class _Served:
+    def __init__(self, provider: str) -> None:
+        from app.telephony.audio import pcm_to_wav
+
+        self.value = (pcm_to_wav(bytes([1, 0]) * 800), "audio/wav")
+        self.provider = provider
+
+
+class _Providers:
+    """A provider chain that counts its calls and says which provider served."""
+
+    def __init__(self, served_by: str = "main") -> None:
+        self.asked: list[str] = []
+        self.served_by = served_by
+
+    def call(self, capability, language, fn):
+        self.asked.append(capability)
+        return _Served(self.served_by)
+
+    def chain(self, capability):
+        return [("main", None), ("backup", None)]
+
+
+@pytest.fixture
+def kept_voice(tmp_path):
+    phone_channel.FIXED.configure(tmp_path / "voice", "voice-a")
+    phone_channel.FIXED.register(GU.value, ["અટક કહો.", "સરસ."])
+    yield phone_channel.FIXED
+    phone_channel.FIXED.configure(None, "")
+    phone_channel._SPOKEN.clear()
+
+
+def test_with_no_folder_a_reply_is_cut_exactly_as_before() -> None:
+    assert not phone_channel.FIXED.on
+    text = "સરસ. જાતિ: પુરુષ. અટક કહો. RAJKOT બરાબર?"
+    speech = phone_channel.RouterSpeech(_Providers())
+    assert phone_channel.voice_pieces(speech, text, GU.value) == [
+        phone_channel._for_voice(piece) for piece in phone_channel._stream_pieces(text)
+    ]
+
+
+def test_a_fixed_sentence_stands_alone_and_its_sound_is_made_once(kept_voice) -> None:
+    providers = _Providers()
+    speech = phone_channel.RouterSpeech(providers)
+    pieces = phone_channel.voice_pieces(speech, "સરસ. જાતિ: પુરુષ લખી લીધું. અટક કહો.", GU.value)
+    assert pieces == ["સરસ.", "જાતિ: પુરુષ લખી લીધું.", "અટક કહો."]
+    first = speech.synthesize("અટક કહો.", GU.value)
+    again = phone_channel.RouterSpeech(_Providers()).synthesize("અટક કહો.", GU.value)  # as after a restart
+    assert first and again == first and len(providers.asked) == 1
+    assert kept_voice.pending(GU.value) == ["સરસ."]
+
+
+def test_a_sentence_with_the_callers_words_is_never_kept_on_disk(kept_voice, tmp_path) -> None:
+    speech = phone_channel.RouterSpeech(_Providers())
+    assert speech.synthesize("રમેશ. સ્પેલિંગ: આર એ એમ ઈ એસ એચ.", GU.value)
+    assert not list((tmp_path / "voice").glob("*.pcm"))
+
+
+def test_the_backup_voice_is_not_kept_and_a_new_voice_does_not_play_the_old(kept_voice, tmp_path) -> None:
+    assert phone_channel.RouterSpeech(_Providers("backup")).synthesize("અટક કહો.", GU.value)
+    assert not list((tmp_path / "voice").glob("*.pcm"))  # spoken, not kept
+    assert phone_channel.RouterSpeech(_Providers()).synthesize("અટક કહો.", GU.value)
+    assert len(list((tmp_path / "voice").glob("*.pcm"))) == 1
+    phone_channel.FIXED.configure(tmp_path / "voice", "voice-b")  # the voice setting changed
+    phone_channel.FIXED.register(GU.value, ["અટક કહો."])
+    assert phone_channel.FIXED.load(GU.value, "અટક કહો.") is None
+
+
+def test_the_fixed_sentences_hold_no_slot_and_include_the_questions() -> None:
+    from app.forms.pack import load_all
+
+    sentences = phone_channel.fixed_sentences(load_all(), GU)
+    assert len(sentences) > 100 and not any("{" in s or "}" in s for s in sentences)
+    assert "અટક કહો." in sentences and t("phone_making", GU) in sentences
+
+
+def test_the_trace_is_off_unless_asked_for_and_hides_every_digit(phone, caplog) -> None:
+    make, voice, account, engine = phone
+    with caplog.at_level(logging.INFO, logger="app.channels.phone"):
+        line = make()
+        line.say("હા")
+        assert not [r for r in caplog.records if "Phone trace" in r.getMessage()]
+        line.call._trace = True
+        line.say("મારો નંબર 9876543210 અને ૯૮૭૬")
+    lines = [r.getMessage() for r in caplog.records if "Phone trace" in r.getMessage()]
+    assert any(" heard " in m for m in lines) and any(" said " in m for m in lines)
+    assert not any(ch.isdigit() for m in lines for ch in m.split("]: ", 1)[1])
+

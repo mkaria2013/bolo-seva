@@ -43,7 +43,8 @@ import logging
 import re
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
+from pathlib import Path
 from typing import Any, Protocol
 
 from app.agent.intents import _language_target  # the engine's own list of language names
@@ -213,6 +214,99 @@ SPOKEN_KEPT = 24  # texts whose sound is kept; a long greeting is about 1 MB
 _SPOKEN: dict[tuple[str, str], bytes] = {}
 
 
+class FixedVoice:
+    """The sound of the sentences that are the same on every call, made once and kept.
+
+    "અટક કહો.", "સરસ.", "કૃપા કરીને હા કે ના કહો.": the copy deck's lines with no
+    slot and the question of every box. None of them holds a caller's words, so
+    their sound may stay on disk. A sentence with a name or a number in it is
+    never registered here and is made anew each time, as before.
+
+    Measured on live calls: the voice service took 2 to 8 seconds for a
+    sentence, and the caller waited that long after every answer.
+
+    Off until ``configure`` gives it a directory: with none, a call speaks
+    exactly as it did before this class existed.
+    """
+
+    def __init__(self) -> None:
+        self._dir: Path | None = None
+        self._identity = ""
+        self._texts: set[tuple[str, str]] = set()
+        self._lock = threading.Lock()
+
+    def configure(self, directory: Path | None, identity: str) -> None:
+        """``identity``: what the sound depends on besides the words (the voice chosen)."""
+        with self._lock:
+            self._texts.clear()
+            self._identity = identity
+            self._dir = None
+            if directory is None:
+                return
+            try:
+                directory.mkdir(parents=True, exist_ok=True)
+                probe = directory / ".write"
+                probe.write_bytes(b"")
+                probe.unlink()
+                self._dir = directory
+            except OSError as exc:
+                log.info("Phone voice is not kept on disk: %s", type(exc).__name__)
+
+    @property
+    def on(self) -> bool:
+        return self._dir is not None
+
+    def register(self, language: str, sentences: Iterable[str]) -> None:
+        if self._dir is None:
+            return
+        with self._lock:
+            self._texts.update((language, text) for text in sentences if text)
+
+    def has(self, language: str, text: str) -> bool:
+        return (language, text) in self._texts
+
+    def pending(self, language: str) -> list[str]:
+        """Registered sentences whose sound is not made yet."""
+        with self._lock:
+            texts = sorted(text for lang, text in self._texts if lang == language)
+        return [text for text in texts if not self._path(language, text).exists()]
+
+    def _path(self, language: str, text: str) -> Path:
+        assert self._dir is not None
+        digest = hashlib.sha256(f"{self._identity}\n{language}\n{text}".encode()).hexdigest()
+        return self._dir / f"{digest[:32]}.pcm"
+
+    def load(self, language: str, text: str) -> bytes | None:
+        if self._dir is None or not self.has(language, text):
+            return None
+        try:
+            sound = self._path(language, text).read_bytes()
+        except OSError:
+            return None
+        return sound or None
+
+    def store(self, language: str, text: str, sound: bytes) -> None:
+        if self._dir is None or not sound or not self.has(language, text):
+            return
+        path = self._path(language, text)
+        try:
+            part = path.with_suffix(".part")
+            part.write_bytes(sound)
+            part.replace(path)  # whole or not at all: a call never plays half a sentence
+        except OSError as exc:
+            log.info("Phone voice not kept: %s", type(exc).__name__)
+
+
+FIXED = FixedVoice()
+# When a call last spoke. Sound made ahead of time waits for the line to be quiet: the voice
+# service takes one request a second, and a caller must not wait behind a warm-up.
+_live_at = 0.0
+
+
+def live_recently(seconds: float) -> bool:
+    return time.monotonic() - _live_at < seconds
+
+
 class RouterSpeech:
     """Speech through the application's provider chain.
 
@@ -254,7 +348,7 @@ class RouterSpeech:
         on the greeting hung up on the caller.
         """
         key = (language, text)
-        kept = _SPOKEN.get(key)
+        kept = _SPOKEN.get(key) or FIXED.load(language, text)
         if kept is not None:
             return kept
         result = None
@@ -268,9 +362,24 @@ class RouterSpeech:
                     return None
                 self._forgive("tts")
         pcm = wav_to_pcm16(result.value[0]) if result is not None else None
-        if pcm and len(_SPOKEN) < SPOKEN_KEPT:
+        if pcm and FIXED.has(language, text):
+            # Kept only in the voice asked for: a line the backup voice spoke once
+            # must not be the one every later call hears.
+            if result is not None and result.provider == self._first("tts"):
+                FIXED.store(language, text, pcm)
+        elif pcm and len(_SPOKEN) < SPOKEN_KEPT:
             _SPOKEN[key] = pcm
         return pcm
+
+    def fixed(self, language: str, text: str) -> bool:
+        """True for a sentence that is the same on every call (see ``FixedVoice``)."""
+        return FIXED.has(language, text)
+
+    def _first(self, capability: str) -> str | None:
+        try:
+            return self._providers.chain(capability)[0][0]
+        except Exception:
+            return None
 
     def _forgive(self, capability: str) -> None:
         """Lift the router's cooldown, so the second try reaches the provider again."""
@@ -296,6 +405,7 @@ def _sentences(text: str) -> list[str]:
     return out
 
 
+_DIGITS = re.compile(r"[0-9૦-૯०-९]")
 _CAPITALS = re.compile(r"(?<![A-Za-z0-9])[A-Z]{5,}(?![A-Za-z0-9])")
 
 
@@ -306,6 +416,79 @@ def _for_voice(text: str) -> str:
     letter ("આર એ જે કોટ" on a live call). A code with digits is left as it is.
     """
     return _CAPITALS.sub(lambda m: m.group(0).capitalize(), text)
+
+
+def _cut(text: str) -> list[str]:
+    """A text as its sentences, each short enough for one speech request."""
+    return [part for whole in _sentences(text) for part in _pieces(whole)]
+
+
+def voice_pieces(speech: Any, text: str, language: str) -> list[str]:
+    """A reply as the pieces whose sound is made, in order, as a voice says them.
+
+    A sentence that is the same on every call stands alone, so its kept sound
+    can be played. The sentences between them are cut as before
+    (``_stream_pieces``). A voice with no kept sentences gets exactly the old cut.
+    """
+    fixed = getattr(speech, "fixed", None)
+    if fixed is None or not FIXED.on:
+        return [_for_voice(piece) for piece in _stream_pieces(text)]
+    out: list[str] = []
+    run: list[str] = []
+
+    def flush() -> None:
+        if run:
+            out.extend(_for_voice(piece) for piece in _stream_pieces(" ".join(run)))
+            run.clear()
+
+    for sentence in _cut(text):
+        said = _for_voice(sentence)
+        if fixed(language, said):
+            flush()
+            out.append(said)
+        else:
+            run.append(sentence)
+    flush()
+    return out
+
+
+def fixed_sentences(packs: Any, lang: Language) -> list[str]:
+    """Every sentence a call may say that holds nobody's words.
+
+    The copy deck's lines with no slot, and the question of every box of every
+    form, worded as the engine words it on a call. A line with a slot
+    ("{value}. બરાબર?") is filled with the caller's own answer: never here.
+    """
+    from app.agent.confirm import options_text
+    from app.agent.handlers.answer import MAX_SPOKEN_CHOICES
+    from app.agent.handlers.common import _same_leader
+    from app.agent.strings import S, lang_key
+
+    texts: list[str] = []
+    for key in sorted(S):
+        entry = S[key]
+        own = entry.get(lang_key(lang))
+        template = own if own is not None else entry.get("en", "")  # t() falls back to English too
+        # "સરસ. {label}: {value}." A sentence of a template that has no slot is as fixed as a
+        # line with none: "સરસ." is the first thing heard after most answers.
+        texts.extend(sentence for sentence in _cut(template) if "{" not in sentence and "}" not in sentence)
+    for pack in list(getattr(packs, "packs", {}).values()):
+        for f in pack.fieldmap.fields:
+            label = loc(f.label, lang)
+            if not label:
+                continue
+            texts.append(t("ask_field", lang, label=label))
+            if _same_leader(pack, f):
+                texts.append(t("ask_same_as", lang, label=label))
+            if f.type is FieldType.ENUM and 2 <= len(f.options or {}) <= MAX_SPOKEN_CHOICES:
+                texts.append(t("ask_choice", lang, label=label, options=options_text(f, lang, heard_only=True)))
+    seen: dict[str, None] = {}
+    for text in texts:
+        for sentence in _cut(text):
+            said = _for_voice(sentence)
+            if any(ch.isalnum() for ch in said):
+                seen.setdefault(said, None)
+    return list(seen)
 
 
 def _stream_pieces(text: str) -> list[str]:
@@ -376,7 +559,7 @@ def make_ready(speech: PhoneSpeech, text: str, language: str) -> int:
     that says these words plays them at once, with no pause between pieces.
     """
     made = 0
-    for piece in _stream_pieces(text):
+    for piece in voice_pieces(speech, text, language):
         if speech.synthesize(piece, language) is None:
             break
         made += 1
@@ -467,7 +650,9 @@ class PhoneCall:
         clock: Callable[[], float] = time.monotonic,
         clear: Callable[[], None] | None = None,
         barge_in: bool = False,
+        trace: bool = False,
     ) -> None:
+        self._trace = trace
         self.engine = engine
         self.notifier = notifier
         self.session_id = session_id
@@ -566,6 +751,7 @@ class PhoneCall:
         """Speak ``text`` to the caller. With no voice available the call cannot go on."""
         if remember:
             self._prompt = text
+        self._note("said", text)
         if self._warn_due and not self._warned:
             self._warned = True
             text = f"{t('phone_time_warning', self.language)} {text}"
@@ -577,12 +763,14 @@ class PhoneCall:
         self._cut = False
         self._barge_loud = self._barge_quiet = self._peak = 0.0
         end = -1.0
-        for piece in _stream_pieces(text):
+        global _live_at
+        for piece in voice_pieces(self._speech, text, self.language.value):
             if not any(ch.isalnum() for ch in piece):
                 # Only a "?" or a dash: there is nothing to say. Both voice services refuse
                 # such a piece, and on a live call that ended the call.
                 continue
-            audio = self._speech.synthesize(_for_voice(piece), self.language.value)
+            _live_at = time.monotonic()
+            audio = self._speech.synthesize(piece, self.language.value)
             if audio is None:
                 log.info("Phone call ended: no voice available.")
                 self.over = True
@@ -815,9 +1003,20 @@ class PhoneCall:
         else:
             self._say(f"{t('phone_still_there', self.language)} {self._re_ask()}", remember=False)
 
+    def _note(self, what: str, text: str) -> None:
+        """One line of the call for whoever is finding a fault. Only with PHONE_TRACE on.
+
+        Off by default: these are a caller's words. Every digit is hidden, so no
+        mobile, account or Aadhaar number is written; a name or an address is.
+        """
+        if self._trace:
+            shown = _DIGITS.sub("#", " ".join(text.split()))[:300]
+            log.info("Phone trace %s %s [stage=%s over_our_words=%s]: %s", self.session_id[:6], what, self.stage, self._cut, shown)
+
     def _heard(self, sound: bytes) -> None:
         self._held, self._holding = self._holding, False
         text = self._speech.transcribe(sound, self.language.value)
+        self._note("heard", text or "(nothing)")
         if not text:
             self._quiet_turns += 1
             if self._quiet_turns >= MAX_QUIET_TURNS:

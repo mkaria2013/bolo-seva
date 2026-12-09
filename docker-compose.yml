@@ -93,7 +93,15 @@ services:
       PHONE_MAX_CALL_MINUTES: ${PHONE_MAX_CALL_MINUTES:-}
       PHONE_CALLBACK_DAILY_LIMIT: ${PHONE_CALLBACK_DAILY_LIMIT:-}
       PHONE_BARGE_IN: ${PHONE_BARGE_IN:-}
+      # Where the sound of the phone agent's fixed sentences is kept ("અટક કહો."), so a call
+      # does not wait for the voice service to make them again. Empty: nothing is kept.
+      # Only sentences that hold no caller's words go there. /srv/data/voice is the volume below.
+      PHONE_VOICE_DIR: ${PHONE_VOICE_DIR:-}
+      # on: write what a call heard and said to the log, digits hidden. For finding a fault only.
+      PHONE_TRACE: ${PHONE_TRACE:-}
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-}
+    volumes:
+      - phone-voice:/srv/data/voice
     expose:
       - "8000"
     healthcheck:
@@ -122,3 +130,7 @@ services:
       retries: 5
       start_period: 5s
     restart: unless-stopped
+
+volumes:
+  # The phone agent's fixed sentences as sound. No customer data. Safe to delete: it is made again.
+  phone-voice:
