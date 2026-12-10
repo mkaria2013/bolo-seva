@@ -514,6 +514,10 @@ class ConversationEngine(
             return False  # the agent asks "which box?": a box name is the answer, not yes or no
         if s.awaiting is Awaiting.BOX_GUESS:
             return True  # "do you want to change <box>?"
+        if step.state is AgentState.EXPLAIN_PRODUCT:
+            # "Open this account?" / "join this scheme?" is a yes or a no; where the branch
+            # is (city, town or village) is not. A caller could not press 1 or 2 here.
+            return s.product_stage == "decide"
         if step.state is AgentState.DELIVER:
             return s.delivery_stage in ("offer", "confirm_to")  # "ask_to" wants a number, not a yes
         return s.pending is not None or step.state in YES_NO_STATES or step.state is AgentState.GREETING

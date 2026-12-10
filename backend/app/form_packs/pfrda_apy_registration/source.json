@@ -6,13 +6,15 @@
     "name": {
       "en": "Atal Pension APY (PFRDA's scheme form, for any bank)",
       "gu": "અટલ પેન્શન APY (PFRDA નું યોજના ફોર્મ, કોઈ પણ બેંક માટે)",
-      "hi": "अटल पेंशन APY (PFRDA का योजना फॉर्म, किसी भी बैंक के लिए)"
+      "hi": "अटल पेंशन APY (PFRDA का योजना फॉर्म, किसी भी बैंक के लिए)",
+      "mr": "अटल पेन्शन APY (PFRDA चा योजना फॉर्म, कोणत्याही बँकेसाठी)"
     }
   },
   "title": {
     "en": "Atal Pension Yojana (APY) subscriber registration form",
     "gu": "અટલ પેન્શન યોજના (APY) નોંધણી ફોર્મ",
-    "hi": "अटल पेंशन योजना (APY) पंजीकरण फॉर्म"
+    "hi": "अटल पेंशन योजना (APY) पंजीकरण फॉर्म",
+    "mr": "अटल पेन्शन योजना (APY) नोंदणी फॉर्म"
   },
   "official_page": "https://www.npscra.proteantech.in/nsdl-forms.php",
   "pdf_url": "https://www.npscra.proteantech.in/nsdl/forms/APY_Subscriber_Registration_Form.pdf",

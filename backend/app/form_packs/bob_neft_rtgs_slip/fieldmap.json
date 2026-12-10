@@ -8,7 +8,8 @@
       "label": {
         "en": "Your name as it is on the account",
         "gu": "ખાતામાં તમારું નામ",
-        "hi": "खाते में आपका नाम"
+        "hi": "खाते में आपका नाम",
+        "mr": "खात्यावर आहे तसे तुमचे नाव"
       },
       "placement": {
         "type": "line",
@@ -37,7 +38,8 @@
       "label": {
         "en": "Your account number",
         "gu": "તમારો ખાતા નંબર",
-        "hi": "आपका खाता नंबर"
+        "hi": "आपका खाता नंबर",
+        "mr": "तुमचा खाते क्रमांक"
       },
       "placement": {
         "type": "line",
@@ -66,7 +68,8 @@
       "label": {
         "en": "Who you are paying",
         "gu": "કોને પૈસા મોકલવા છે",
-        "hi": "किसे पैसे भेजने हैं"
+        "hi": "किसे पैसे भेजने हैं",
+        "mr": "कोणाला पैसे पाठवायचे आहेत"
       },
       "placement": {
         "type": "line",
@@ -95,7 +98,8 @@
       "label": {
         "en": "Their bank",
         "gu": "તેમની બેંક",
-        "hi": "उनका बैंक"
+        "hi": "उनका बैंक",
+        "mr": "त्यांची बँक"
       },
       "placement": {
         "type": "line",
@@ -124,7 +128,8 @@
       "label": {
         "en": "Their branch",
         "gu": "તેમની શાખા",
-        "hi": "उनकी शाखा"
+        "hi": "उनकी शाखा",
+        "mr": "त्यांची शाखा"
       },
       "placement": {
         "type": "line",
@@ -153,7 +158,8 @@
       "label": {
         "en": "Their IFSC code",
         "gu": "તેમનો IFSC કોડ",
-        "hi": "उनका IFSC कोड"
+        "hi": "उनका IFSC कोड",
+        "mr": "त्यांचा IFSC कोड"
       },
       "placement": {
         "type": "line",
@@ -182,7 +188,8 @@
       "label": {
         "en": "Their account number",
         "gu": "તેમનો ખાતા નંબર",
-        "hi": "उनका खाता नंबर"
+        "hi": "उनका खाता नंबर",
+        "mr": "त्यांचा खाते क्रमांक"
       },
       "placement": {
         "type": "comb",
@@ -212,7 +219,8 @@
       "label": {
         "en": "Amount to send (₹)",
         "gu": "મોકલવાની રકમ (₹)",
-        "hi": "भेजने की राशि (₹)"
+        "hi": "भेजने की राशि (₹)",
+        "mr": "पाठवायची रक्कम (₹)"
       },
       "placement": {
         "type": "line",
@@ -236,7 +244,8 @@
       "label": {
         "en": "Amount (bank copy)",
         "gu": "રકમ (બેંક નકલ)",
-        "hi": "राशि (बैंक प्रति)"
+        "hi": "राशि (बैंक प्रति)",
+        "mr": "रक्कम (बँक प्रत)"
       },
       "placement": {
         "type": "line",
@@ -261,7 +270,8 @@
       "label": {
         "en": "Amount in words",
         "gu": "રકમ શબ્દોમાં",
-        "hi": "राशि शब्दों में"
+        "hi": "राशि शब्दों में",
+        "mr": "रक्कम अक्षरी"
       },
       "placement": {
         "type": "line",
@@ -291,7 +301,8 @@
       "label": {
         "en": "Amount in words (line 2)",
         "gu": "રકમ શબ્દોમાં (લીટી ૨)",
-        "hi": "राशि शब्दों में (पंक्ति २)"
+        "hi": "राशि शब्दों में (पंक्ति २)",
+        "mr": "रक्कम अक्षरी (ओळ २)"
       },
       "placement": {
         "type": "line",
@@ -316,7 +327,8 @@
       "label": {
         "en": "Amount in words (line 3)",
         "gu": "રકમ શબ્દોમાં (લીટી ૩)",
-        "hi": "राशि शब्दों में (पंक्ति ३)"
+        "hi": "राशि शब्दों में (पंक्ति ३)",
+        "mr": "रक्कम अक्षरी (ओळ ३)"
       },
       "placement": {
         "type": "line",
@@ -341,7 +353,8 @@
       "label": {
         "en": "Amount in words (bank copy)",
         "gu": "રકમ શબ્દોમાં (બેંક નકલ)",
-        "hi": "राशि शब्दों में (बैंक प्रति)"
+        "hi": "राशि शब्दों में (बैंक प्रति)",
+        "mr": "रक्कम अक्षरी (बँक प्रत)"
       },
       "placement": {
         "type": "line",
@@ -371,7 +384,8 @@
       "label": {
         "en": "Your mobile number",
         "gu": "તમારો મોબાઇલ નંબર",
-        "hi": "आपका मोबाइल नंबर"
+        "hi": "आपका मोबाइल नंबर",
+        "mr": "तुमचा मोबाइल नंबर"
       },
       "placement": {
         "type": "line",
@@ -399,7 +413,8 @@
       "label": {
         "en": "Your PAN",
         "gu": "તમારો પાન નંબર",
-        "hi": "आपका पैन नंबर"
+        "hi": "आपका पैन नंबर",
+        "mr": "तुमचा पॅन क्रमांक"
       },
       "placement": {
         "type": "line",
@@ -428,7 +443,8 @@
       "label": {
         "en": "Date",
         "gu": "તારીખ",
-        "hi": "दिनांक"
+        "hi": "दिनांक",
+        "mr": "दिनांक"
       },
       "placement": {
         "type": "line",
@@ -456,7 +472,8 @@
       "label": {
         "en": "Signature of Customer",
         "gu": "Signature of Customer",
-        "hi": "Signature of Customer"
+        "hi": "Signature of Customer",
+        "mr": "ग्राहकाची सही"
       },
       "placement": {
         "type": "region",
@@ -481,7 +498,8 @@
       "label": {
         "en": "Signature of Customer",
         "gu": "Signature of Customer",
-        "hi": "Signature of Customer"
+        "hi": "Signature of Customer",
+        "mr": "ग्राहकाची सही"
       },
       "placement": {
         "type": "region",

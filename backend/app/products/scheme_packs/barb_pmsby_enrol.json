@@ -4,6 +4,7 @@
   "name": {
     "gu": "પ્રધાનમંત્રી સુરક્ષા વીમા યોજના (PMSBY)",
     "hi": "प्रधानमंत्री सुरक्षा बीमा योजना (PMSBY)",
+    "mr": "प्रधानमंत्री सुरक्षा विमा योजना (PMSBY)",
     "en": "Pradhan Mantri Suraksha Bima Yojana (PMSBY)"
   },
   "as_of": "2026-12-02",
@@ -27,6 +28,7 @@
       "say": {
         "gu": "૧૮ થી ૭૦ વર્ષના બેંક ખાતાધારક આ યોજનામાં જોડાઈ શકે, એક જ ખાતાથી.",
         "hi": "१८ से ७० साल के बैंक खाताधारक इस योजना में जुड़ सकते हैं, एक ही खाते से।",
+        "mr": "१८ ते ७० वर्षांचे बँक खातेदार या योजनेत सामील होऊ शकतात, एकाच खात्यातून.",
         "en": "A bank account holder aged 18 to 70 can join, through one account only."
       },
       "source_url": "https://jansuraksha.gov.in/Files/PMSBY/ENGLISH/Rules.pdf",
@@ -45,6 +47,7 @@
       "say": {
         "gu": "વર્ષનું પ્રીમિયમ ₹૨૦ છે, ખાતામાંથી આપમેળે કપાય.",
         "hi": "साल का प्रीमियम ₹२० है, खाते से अपने आप कटता है।",
+        "mr": "वर्षाचा प्रीमियम ₹२० आहे, खात्यातून आपोआप कापला जातो.",
         "en": "The premium is ₹20 a year, taken from the account by itself."
       },
       "source_url": "https://jansuraksha.gov.in/Files/PMSBY/ENGLISH/Rules.pdf",
@@ -65,6 +68,7 @@
       "say": {
         "gu": "અકસ્માતમાં મૃત્યુ કે પૂરી કાયમી વિકલાંગતા પર ₹૨ લાખ, અને આંશિક કાયમી વિકલાંગતા પર ₹૧ લાખ મળે.",
         "hi": "दुर्घटना में मृत्यु या पूरी स्थायी विकलांगता पर ₹२ लाख, और आंशिक स्थायी विकलांगता पर ₹१ लाख मिलते हैं।",
+        "mr": "अपघातात मृत्यू किंवा पूर्ण कायमचे अपंगत्व आल्यास ₹२ लाख, आणि अंशतः कायमच्या अपंगत्वासाठी ₹१ लाख मिळतात.",
         "en": "₹2 lakh for death or total permanent disability by accident, and ₹1 lakh for partial permanent disability."
       },
       "source_url": "https://jansuraksha.gov.in/Files/PMSBY/ENGLISH/Rules.pdf",
@@ -83,6 +87,7 @@
       "say": {
         "gu": "દર વર્ષે ૨૫ મે પછી અને ૧ જૂન સુધીમાં પ્રીમિયમ ખાતામાંથી આપમેળે કપાય.",
         "hi": "हर साल २५ मई के बाद और १ जून तक प्रीमियम खाते से अपने आप कटता है।",
+        "mr": "दर वर्षी २५ मे नंतर आणि १ जूनपर्यंत प्रीमियम खात्यातून आपोआप कापला जातो.",
         "en": "Each year the premium is taken from the account by itself, after 25 May and by 1 June."
       },
       "source_url": "https://bankofbaroda.bank.in/-/media/project/bob/countrywebsites/india/content/download-forms/personal/you-can-see-below-links-also/pmsby-consent-merged-form-22-28.pdf",
@@ -99,6 +104,7 @@
   "disclaimer": {
     "gu": "આ માહિતી નાણાકીય સેવા વિભાગના જન સુરક્ષા પોર્ટલ પરના યોજનાના નિયમો પરથી {as_of} ના રોજ લીધેલી છે. સરકાર તે બદલી શકે છે. શાખામાં ખાતરી કરી લેવી.",
     "hi": "यह जानकारी वित्तीय सेवा विभाग के जन सुरक्षा पोर्टल पर योजना के नियमों से {as_of} को ली गई है। सरकार इसे बदल सकती है। शाखा में पुष्टि कर लें।",
+    "mr": "ही माहिती वित्तीय सेवा विभागाच्या जन सुरक्षा पोर्टलवरील योजनेच्या नियमांतून {as_of} रोजी घेतली आहे. सरकार ती बदलू शकते. शाखेत खात्री करून घ्या.",
     "en": "This is from the scheme rules on the Department of Financial Services' Jan Suraksha portal as read on {as_of}. The Government may change it. Confirm at the branch."
   }
 }

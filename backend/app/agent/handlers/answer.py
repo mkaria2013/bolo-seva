@@ -34,7 +34,7 @@ from app.agent.multi import split_extra
 from app.agent.planner import Plan
 from app.agent.readback import IMPLICIT, confirm_tier
 from app.agent.state_machine import Step
-from app.agent.strings import has, loc, t
+from app.agent.strings import ask_question, has, loc, t
 from app.agent.yesno import YesNo, is_yes_or_no_word, read_yes_no
 from app.db.models import Awaiting, PendingValue, QueuedAnswer, SessionState
 from app.forms import filler, lookups
@@ -164,8 +164,8 @@ class AnswerMixin:
         if f.type is FieldType.ENUM and 2 <= len(f.options or {}) <= MAX_SPOKEN_CHOICES:
             # The choices are part of the question. Before, they were said only after a
             # wrong answer, so the customer had to guess what the form allows.
-            return t("ask_choice", lang, label=loc(f.label, lang), options=options_text(f, lang, heard_only=s.channel == "phone"))
-        return t("ask_field", lang, label=loc(f.label, lang))
+            return ask_question(loc(f.label, lang), lang, options_text(f, lang, heard_only=s.channel == "phone"))
+        return ask_question(loc(f.label, lang), lang)
 
     def _fill(
         self, s: SessionState, pack: FormPack, field_id: str, text: str, src: InputSource, turn: _Turn

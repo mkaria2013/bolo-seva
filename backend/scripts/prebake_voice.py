@@ -43,7 +43,7 @@ from pathlib import Path
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BACKEND_DIR))  # ``python -I`` leaves the backend off the path.
 
-from app.agent.strings import S, lang_key, loc, t  # noqa: E402
+from app.agent.strings import S, ask_question, lang_key, loc, t  # noqa: E402
 from app.forms.models import LocalizedText  # noqa: E402
 from app.forms.pack import PACKS_DIR  # noqa: E402
 from app.providers.tts.prebaked import MANIFEST_NAME, line_key  # noqa: E402
@@ -116,7 +116,7 @@ def field_questions(languages: Sequence[str], packs_dir: Path = PACKS_DIR) -> li
             label = LocalizedText(**raw)
             for language in languages:
                 own = getattr(label, lang_key(language), None)
-                text = t("ask_field", language, label=loc(label, language))
+                text = ask_question(loc(label, language), language)
                 if (language, text) in seen:
                     continue
                 seen.add((language, text))

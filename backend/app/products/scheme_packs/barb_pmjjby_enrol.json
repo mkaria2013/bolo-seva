@@ -4,6 +4,7 @@
   "name": {
     "gu": "પ્રધાનમંત્રી જીવન જ્યોતિ વીમા યોજના (PMJJBY)",
     "hi": "प्रधानमंत्री जीवन ज्योति बीमा योजना (PMJJBY)",
+    "mr": "प्रधानमंत्री जीवन ज्योती विमा योजना (PMJJBY)",
     "en": "Pradhan Mantri Jeevan Jyoti Bima Yojana (PMJJBY)"
   },
   "as_of": "2026-12-02",
@@ -27,6 +28,7 @@
       "say": {
         "gu": "૧૮ થી ૫૦ વર્ષના બેંક ખાતાધારક આ યોજનામાં જોડાઈ શકે, એક જ ખાતાથી.",
         "hi": "१८ से ५० साल के बैंक खाताधारक इस योजना में जुड़ सकते हैं, एक ही खाते से।",
+        "mr": "१८ ते ५० वर्षांचे बँक खातेदार या योजनेत सामील होऊ शकतात, एकाच खात्यातून.",
         "en": "A bank account holder aged 18 to 50 can join, through one account only."
       },
       "source_url": "https://jansuraksha.gov.in/Files/PMJJBY/ENGLISH/Rules.pdf",
@@ -51,6 +53,7 @@
       "say": {
         "gu": "વર્ષનું પ્રીમિયમ ₹૪૩૬ છે. વર્ષની વચ્ચે જોડાવ તો ઓછું લાગે; રકમ બેંક કહેશે.",
         "hi": "साल का प्रीमियम ₹४३६ है। साल के बीच में जुड़ें तो कम लगता है; राशि बैंक बताएगा।",
+        "mr": "वर्षाचा प्रीमियम ₹४३६ आहे. वर्षाच्या मध्ये सामील झाल्यास कमी लागतो; रक्कम बँक सांगेल.",
         "en": "The premium is ₹436 a year. It is less if you join part-way through the year; the bank tells you the amount."
       },
       "source_url": "https://jansuraksha.gov.in/Files/PMJJBY/ENGLISH/Rules.pdf",
@@ -69,6 +72,7 @@
       "say": {
         "gu": "કોઈ પણ કારણે મૃત્યુ થાય તો નોમિનીને ₹૨ લાખ મળે. વીમો ૧ જૂનથી ૩૧ મે સુધીનો, દર વર્ષે ફરી.",
         "hi": "किसी भी कारण से मृत्यु होने पर नामिती को ₹२ लाख मिलते हैं। बीमा १ जून से ३१ मई तक, हर साल फिर से।",
+        "mr": "कोणत्याही कारणाने मृत्यू झाल्यास नामनिर्देशित व्यक्तीला ₹२ लाख मिळतात. विमा १ जून ते ३१ मे पर्यंत, दर वर्षी पुन्हा.",
         "en": "On death from any cause the nominee gets ₹2 lakh. The cover runs 1 June to 31 May and renews each year."
       },
       "source_url": "https://jansuraksha.gov.in/Files/PMJJBY/ENGLISH/Rules.pdf",
@@ -87,6 +91,7 @@
       "say": {
         "gu": "દર વર્ષે ૨૫ મે પછી અને ૧ જૂન સુધીમાં પ્રીમિયમ ખાતામાંથી આપમેળે કપાય.",
         "hi": "हर साल २५ मई के बाद और १ जून तक प्रीमियम खाते से अपने आप कटता है।",
+        "mr": "दर वर्षी २५ मे नंतर आणि १ जूनपर्यंत प्रीमियम खात्यातून आपोआप कापला जातो.",
         "en": "Each year the premium is taken from the account by itself, after 25 May and by 1 June."
       },
       "source_url": "https://bankofbaroda.bank.in/-/media/project/bob/countrywebsites/india/content/download-forms/personal/you-can-see-below-links-also/pmjjby-consent-merged-form-22-28.pdf",
@@ -104,6 +109,7 @@
       "say": {
         "gu": "જોડાયા પછીના પહેલા ૩૦ દિવસમાં અકસ્માત સિવાયના મૃત્યુ પર દાવો મળતો નથી.",
         "hi": "जुड़ने के बाद पहले ३० दिनों में दुर्घटना के अलावा मृत्यु पर दावा नहीं मिलता।",
+        "mr": "सामील झाल्यानंतर पहिल्या ३० दिवसांत अपघाताशिवाय इतर मृत्यूवर दावा मिळत नाही.",
         "en": "In the first 30 days after joining, a death that is not an accident is not covered."
       },
       "source_url": "https://jansuraksha.gov.in/Files/PMJJBY/ENGLISH/Rules.pdf",
@@ -120,6 +126,7 @@
   "disclaimer": {
     "gu": "આ માહિતી નાણાકીય સેવા વિભાગના જન સુરક્ષા પોર્ટલ પરના યોજનાના નિયમો પરથી {as_of} ના રોજ લીધેલી છે. સરકાર તે બદલી શકે છે. શાખામાં ખાતરી કરી લેવી.",
     "hi": "यह जानकारी वित्तीय सेवा विभाग के जन सुरक्षा पोर्टल पर योजना के नियमों से {as_of} को ली गई है। सरकार इसे बदल सकती है। शाखा में पुष्टि कर लें।",
+    "mr": "ही माहिती वित्तीय सेवा विभागाच्या जन सुरक्षा पोर्टलवरील योजनेच्या नियमांतून {as_of} रोजी घेतली आहे. सरकार ती बदलू शकते. शाखेत खात्री करून घ्या.",
     "en": "This is from the scheme rules on the Department of Financial Services' Jan Suraksha portal as read on {as_of}. The Government may change it. Confirm at the branch."
   }
 }

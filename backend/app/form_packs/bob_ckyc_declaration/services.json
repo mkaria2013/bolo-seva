@@ -3,7 +3,8 @@
     "label": {
       "en": "CKYC declaration for a new account",
       "gu": "નવા ખાતા માટે CKYC ઘોષણા",
-      "hi": "नए खाते के लिए सी-केवाईसी घोषणा"
+      "hi": "नए खाते के लिए सी-केवाईसी घोषणा",
+      "mr": "नवीन खात्यासाठी सी-केवायसी घोषणापत्र"
     },
     "require": [
       "full_name_as_per_id",

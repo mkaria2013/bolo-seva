@@ -126,18 +126,22 @@ def _texts(pack) -> list[LocalizedText]:
     return found
 
 
-@pytest.mark.parametrize("form_id", ["mock_demo_form", "bob_aof_individual"])
-def test_the_two_marathi_demo_packs_have_every_label(form_id: str) -> None:
+@pytest.mark.parametrize("form_id", sorted(p.name for p in PACKS_DIR.iterdir() if (p / "fieldmap.json").exists()))
+def test_every_pack_has_every_label_in_marathi(form_id: str) -> None:
+    # A box without Marathi was asked half in English: "Their account number सांगा".
     pack = load_pack(PACKS_DIR / form_id)
     missing = [text.en for text in _texts(pack) if not text.mr]
     assert missing == []
 
 
-def test_the_other_packs_fall_back_to_english() -> None:
-    pack = load_pack(PACKS_DIR / "bob_neft_rtgs_slip")
-    labels = [field.label for field in pack.fieldmap.fields]
-    assert all(label.mr is None for label in labels)
-    assert all(loc(label, MR) == label.en for label in labels)
+def test_every_scheme_explanation_has_marathi() -> None:
+    import json
+
+    folder = PACKS_DIR.parent / "products" / "scheme_packs"
+    for path in sorted(folder.glob("*.json")):
+        data = json.loads(path.read_text(encoding="utf-8"))
+        texts = [data["name"], data["disclaimer"], *(fact["say"] for fact in data["facts"])]
+        assert all(text.get("mr") for text in texts), path.name
 
 
 # --- every sentence of the agent --------------------------------------------------------

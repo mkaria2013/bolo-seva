@@ -1137,7 +1137,28 @@ def t(key: str, lang: Language | str, **kwargs: object) -> str:
     entry = S[key]
     template = entry.get(lang_key(lang)) or entry["en"]
     args = {k: localize_digits(str(v), str(lang)) if isinstance(v, int) else v for k, v in kwargs.items()}
+    if "the {label}" in template and isinstance(args.get("label"), str):
+        # "Please tell me the Their bank" is not English: a box named "Their bank",
+        # "Your PAN" or "Who you are paying" goes in without "the", in small letters.
+        label = args["label"]
+        if label.split(" ", 1)[0] in _OWN_ARTICLE:
+            template = template.replace("the {label}", "{label_bare}")
+            args["label_bare"] = label[:1].lower() + label[1:]
     return template.format(**args)
+
+
+# English box names that bring their own article: "the" must not go before them.
+_OWN_ARTICLE = frozenset({"Your", "Their", "My", "Who", "Where", "Which", "How", "What", "When"})
+
+
+def ask_question(label: str, lang: Language | str, options: str | None = None) -> str:
+    """The question for a box. A box whose name is already a question ("Are you married?")
+    is asked as it is, with its choices after it; any other name gets "say …" around it."""
+    if label.rstrip().endswith("?"):
+        if not options:
+            return label.rstrip()
+        return f"{label.rstrip()} {options}{'।' if lang_key(lang) == 'hi' else '.'}"
+    return t("ask_choice", lang, label=label, options=options) if options else t("ask_field", lang, label=label)
 
 
 def loc(text: LocalizedText | None, lang: Language | str) -> str:

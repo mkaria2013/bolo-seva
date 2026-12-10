@@ -465,7 +465,7 @@ def fixed_sentences(packs: Any, lang: Language) -> list[str]:
     from app.agent.confirm import options_text
     from app.agent.handlers.answer import MAX_SPOKEN_CHOICES
     from app.agent.handlers.common import _same_leader
-    from app.agent.strings import S, lang_key
+    from app.agent.strings import S, ask_question, lang_key
 
     texts: list[str] = []
     for key in sorted(S):
@@ -480,11 +480,11 @@ def fixed_sentences(packs: Any, lang: Language) -> list[str]:
             label = loc(f.label, lang)
             if not label:
                 continue
-            texts.append(t("ask_field", lang, label=label))
+            texts.append(ask_question(label, lang))
             if _same_leader(pack, f):
                 texts.append(t("ask_same_as", lang, label=label))
             if f.type is FieldType.ENUM and 2 <= len(f.options or {}) <= MAX_SPOKEN_CHOICES:
-                texts.append(t("ask_choice", lang, label=label, options=options_text(f, lang, heard_only=True)))
+                texts.append(ask_question(label, lang, options_text(f, lang, heard_only=True)))
     seen: dict[str, None] = {}
     for text in texts:
         for sentence in _cut(text):

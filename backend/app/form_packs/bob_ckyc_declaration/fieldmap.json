@@ -8,7 +8,8 @@
       "label": {
         "en": "Full name, exactly as on your ID",
         "gu": "પૂરું નામ, ઓળખપત્ર પ્રમાણે",
-        "hi": "पूरा नाम, पहचान पत्र के अनुसार"
+        "hi": "पूरा नाम, पहचान पत्र के अनुसार",
+        "mr": "पूर्ण नाव, ओळखपत्रावर आहे तसेच"
       },
       "placement": {
         "type": "comb",
@@ -39,23 +40,27 @@
       "label": {
         "en": "Gender",
         "gu": "જાતિ",
-        "hi": "लिंग"
+        "hi": "लिंग",
+        "mr": "लिंग"
       },
       "options": {
         "M": {
           "en": "Male",
           "gu": "પુરુષ",
-          "hi": "पुरुष"
+          "hi": "पुरुष",
+          "mr": "पुरुष"
         },
         "F": {
           "en": "Female",
           "gu": "સ્ત્રી",
-          "hi": "महिला"
+          "hi": "महिला",
+          "mr": "स्त्री"
         },
         "T": {
           "en": "Third Gender",
           "gu": "તૃતીય લિંગ",
-          "hi": "तृतीय लिंग"
+          "hi": "तृतीय लिंग",
+          "mr": "तृतीयपंथी"
         }
       },
       "placement": {
@@ -92,23 +97,27 @@
       "label": {
         "en": "Marital status",
         "gu": "વૈવાહિક સ્થિતિ",
-        "hi": "वैवाहिक स्थिति"
+        "hi": "वैवाहिक स्थिति",
+        "mr": "वैवाहिक स्थिती"
       },
       "options": {
         "married": {
           "en": "Married",
           "gu": "પરિણીત",
-          "hi": "विवाहित"
+          "hi": "विवाहित",
+          "mr": "विवाहित"
         },
         "unmarried": {
           "en": "Unmarried",
           "gu": "અપરિણીત",
-          "hi": "अविवाहित"
+          "hi": "अविवाहित",
+          "mr": "अविवाहित"
         },
         "others": {
           "en": "Others (widowed, divorced)",
           "gu": "અન્ય (વિધવા, છૂટાછેડા)",
-          "hi": "अन्य (विधवा, तलाकशुदा)"
+          "hi": "अन्य (विधवा, तलाकशुदा)",
+          "mr": "इतर (विधवा, घटस्फोटित)"
         }
       },
       "placement": {
@@ -145,7 +154,8 @@
       "label": {
         "en": "Mother's name",
         "gu": "માતાનું નામ",
-        "hi": "माता का नाम"
+        "hi": "माता का नाम",
+        "mr": "आईचे नाव"
       },
       "placement": {
         "type": "comb",
@@ -176,7 +186,8 @@
       "label": {
         "en": "Maiden name, if any",
         "gu": "લગ્ન પહેલાંનું નામ, જો હોય તો",
-        "hi": "विवाह पूर्व का नाम, यदि हो"
+        "hi": "विवाह पूर्व का नाम, यदि हो",
+        "mr": "लग्नापूर्वीचे नाव, असल्यास"
       },
       "placement": {
         "type": "comb",
@@ -207,7 +218,8 @@
       "label": {
         "en": "Town or city where you were born",
         "gu": "જન્મ સ્થળ",
-        "hi": "जन्म स्थान"
+        "hi": "जन्म स्थान",
+        "mr": "तुमचा जन्म झालेले गाव किंवा शहर"
       },
       "placement": {
         "type": "comb",
@@ -236,7 +248,8 @@
       "label": {
         "en": "Signature/Thumb Impression",
         "gu": "Signature/Thumb Impression",
-        "hi": "Signature/Thumb Impression"
+        "hi": "Signature/Thumb Impression",
+        "mr": "सही / अंगठ्याचा ठसा"
       },
       "placement": {
         "type": "region",
