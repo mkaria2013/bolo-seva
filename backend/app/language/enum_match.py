@@ -15,6 +15,8 @@ asks again. The matcher never guesses between two options.
 
 from __future__ import annotations
 
+import re
+
 import difflib
 from collections.abc import Mapping, Sequence
 
@@ -168,6 +170,10 @@ def match_enum(
     synonyms: Mapping[str, Sequence[str]] | None = None,
 ) -> str | None:
     synonyms = synonyms or {}
+    # The "not" of a word split off by speech-to-text: "અપરિણીત" (unmarried) was heard as
+    # "અં પરિણીત" and matched "પરિણીત" (married), the opposite (website voice test, 10 December 2026).
+    text = re.sub(r"(?<!\S)અં?\s+(?=\S)", "અ", text)
+    text = re.sub(r"(?<!\S)अं?\s+(?=\S)", "अ", text)
     answer = tokens(text)
     if not answer:
         return None

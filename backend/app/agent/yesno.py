@@ -25,6 +25,10 @@ _YES = [
     "ઓકે", "ઓક", "સારું", "સારુ", "બિલકુલ", "ओके", "बिलकुल", "सही है", "ya", "yup", "sahi",
     # Marathi. "हो" is not here: it is also a Hindi verb form, see ``_leading_ho``.
     "होय", "बरोबर", "बरोबर आहे", "ठीक आहे", "चालेल", "नक्की",
+    # "Go ahead". The agent's own consent question is "આગળ વધીએ?", and a caller answers
+    # in its words: on a voice test "આગળ વધો" was asked again twenty times.
+    "આગળ વધો", "આગળ વધીએ", "આગળ ચાલો", "ચાલો", "आगे बढ़ो", "आगे बढ़िए", "आगे बढ़ें", "आगे चलो", "चलो",
+    "पुढे चला", "पुढे जा", "पुढे जाऊ", "चला", "go ahead", "proceed", "carry on",
 ]
 _NO = [
     "ના", "નહીં", "નહિ", "નથી", "ખોટું", "ખોટુ", "ખોટો", "ખોટી",

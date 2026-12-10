@@ -23,6 +23,7 @@ class Awaiting(StrEnum):
     NOTHING = "nothing"
     FIELD_CHOICE = "field_choice"  # "which box do you want to change?"
     SPELLING = "spelling"  # a name heard wrong twice: spell it, letter by letter
+    BOX_GUESS = "box_guess"  # "do you want to change <box>?": the box the words fit best, for a yes
 
 
 class PendingValue(BaseModel):
@@ -105,6 +106,8 @@ class SessionState(BaseModel):
     current_field: str | None = None
     pending: PendingValue | None = None
     awaiting: Awaiting = Awaiting.NOTHING
+    # Boxes the customer's words fit, best first, while "do you want to change <box>?" is open.
+    box_guesses: list[str] = Field(default_factory=list)
     retries: dict[str, int] = Field(default_factory=dict)
     # A name the customer said "no" to: how often, and the last spelling heard
     # (the screen offers it to correct one letter).

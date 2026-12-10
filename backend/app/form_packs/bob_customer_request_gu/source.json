@@ -1,0 +1,28 @@
+{
+  "form_id": "bob_customer_request_gu",
+  "version": "2026-01",
+  "bank": {
+    "code": "BARB",
+    "name": {
+      "en": "Bank of Baroda",
+      "gu": "બેંક ઓફ બરોડા",
+      "hi": "बैंक ऑफ़ बड़ौदा",
+      "mr": "बँक ऑफ बडोदा"
+    }
+  },
+  "title": {
+    "en": "Customer Request Form (Gujarati)",
+    "gu": "ગ્રાહક વિનંતી ફોર્મ (ગુજરાતી)",
+    "hi": "ग्राहक अनुरोध फॉर्म (गुजराती)",
+    "mr": "ग्राहक विनंती फॉर्म (गुजराती)"
+  },
+  "official_page": "https://bankofbaroda.bank.in/hi-in/download-forms/regional-language-form",
+  "pdf_url": "https://bankofbaroda.bank.in/-/media/project/bob/countrywebsites/india/pdfs2/2026/26-01/customer-request-form-gujarati-02-15.pdf",
+  "sha256": "997533c26833413c35592284dc7d33de5d4e52404fa136419dbe240183dc5117",
+  "downloaded_at": "2026-12-10",
+  "pages": 3,
+  "verified": false,
+  "verification_note": "The bank's own Gujarati file, unmodified. Positions measured from the file's dotted lines and tick boxes. Nobody has checked them against a branch copy. See README.md.",
+  "specimen": false,
+  "listed": false
+}

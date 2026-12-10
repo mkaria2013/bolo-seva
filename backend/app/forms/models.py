@@ -127,6 +127,10 @@ class FormSource(Contract):
     verification_note: str | None = None
     # True for a form that we generated ourselves. It is not a bank document.
     specimen: bool = False
+    # False: not offered in a conversation's bank and service menu, where it would
+    # repeat another form's service (the Gujarati print of the same account form).
+    # It is still filled when chosen by its id, or when the same file is uploaded.
+    listed: bool = True
 
 
 class Anchor(Contract):
@@ -223,6 +227,9 @@ class Render(Contract):
     mark: str | None = None
     # Overflow goes to these fields, in order.
     wrap_to: list[str] = Field(default_factory=list)
+    # Print one comma-separated piece of the value: "RAJKOT, GUJARAT" with part 1
+    # is GUJARAT, for a form with separate city, district and state boxes.
+    part: int | None = Field(default=None, ge=0)
     # True for signature, thumb and photo areas. The filler never marks them.
     leave_blank: bool = False
     reason: str | None = None

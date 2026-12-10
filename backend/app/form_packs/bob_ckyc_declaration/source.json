@@ -6,13 +6,15 @@
     "name": {
       "en": "Bank of Baroda",
       "gu": "બેંક ઓફ બરોડા",
-      "hi": "बैंक ऑफ़ बड़ौदा"
+      "hi": "बैंक ऑफ़ बड़ौदा",
+      "mr": "बँक ऑफ बडोदा"
     }
   },
   "title": {
     "en": "CKYC supplementary declaration for individuals",
     "gu": "વ્યક્તિગત ખાતા માટે CKYC પૂરક ઘોષણા",
-    "hi": "व्यक्तिगत खातों के लिए सी-केवाईसी अतिरिक्त घोषणा"
+    "hi": "व्यक्तिगत खातों के लिए सी-केवाईसी अतिरिक्त घोषणा",
+    "mr": "वैयक्तिक खात्यांसाठी सी-केवायसी पूरक घोषणापत्र"
   },
   "official_page": "https://bankofbaroda.bank.in/download-forms",
   "pdf_url": null,

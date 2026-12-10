@@ -224,11 +224,19 @@ def test_every_box_of_every_form_gets_a_question() -> None:
     assert all(line.language == GU for line in questions)
 
 
-def test_a_label_with_no_gujarati_is_counted_as_a_fallback() -> None:
-    marathi = bake.field_questions(["mr-IN"])
-    assert any(line.english_fallback for line in marathi), (
-        "some bundled packs have English-only labels; the report must say so"
+def test_a_label_with_no_gujarati_is_counted_as_a_fallback(tmp_path: Path) -> None:
+    # Every bundled pack has Marathi now, so a pack with an English-only box is made here.
+    (tmp_path / "x").mkdir()
+    (tmp_path / "x" / "fieldmap.json").write_text(
+        json.dumps({"fields": [{"id": "a", "label": {"en": "Name", "mr": "नाव"}}, {"id": "b", "label": {"en": "Village"}}]}),
+        encoding="utf-8",
     )
+    marathi = {line.text: line.english_fallback for line in bake.field_questions(["mr-IN"], tmp_path)}
+    assert marathi == {"नाव सांगा.": False, "Village सांगा.": True}
+
+
+def test_every_bundled_box_is_asked_in_marathi() -> None:
+    assert not [line.text for line in bake.field_questions(["mr-IN"]) if line.english_fallback]
 
 
 def test_the_same_line_in_two_forms_is_baked_once() -> None:

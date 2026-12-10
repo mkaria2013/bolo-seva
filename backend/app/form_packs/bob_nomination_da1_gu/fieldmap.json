@@ -1,0 +1,726 @@
+{
+  "strategy_notes": "Positions measured from the bank's page at 288 dpi: underlines and table lines as long dark runs.",
+  "fields": [
+    {
+      "id": "branch_top",
+      "page": 1,
+      "type": "text",
+      "label": {
+        "en": "Branch (top of the form)",
+        "gu": "શાખા (ફોર્મની ઉપર)",
+        "hi": "शाखा (फॉर्म के ऊपर)",
+        "mr": "शाखा (फॉर्मच्या वर)"
+      },
+      "placement": {
+        "type": "line",
+        "x": 218,
+        "y": 912.12,
+        "width": 138,
+        "height": 9.5
+      },
+      "render": {
+        "font": "mono",
+        "size": 8,
+        "align": "left",
+        "case": "upper",
+        "format": "copy_of:branch"
+      },
+      "verified": false
+    },
+    {
+      "id": "bank_name",
+      "page": 1,
+      "type": "text",
+      "label": {
+        "en": "Bank",
+        "gu": "બેંક",
+        "hi": "बैंक",
+        "mr": "बँक"
+      },
+      "placement": {
+        "type": "line",
+        "x": 93,
+        "y": 795.62,
+        "width": 200,
+        "height": 9.5
+      },
+      "render": {
+        "font": "mono",
+        "size": 8,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false
+    },
+    {
+      "id": "branch",
+      "page": 1,
+      "type": "text",
+      "label": {
+        "en": "Your branch",
+        "gu": "તમારી શાખાનું નામ",
+        "hi": "आपकी शाखा का नाम",
+        "mr": "तुमच्या शाखेचे नाव"
+      },
+      "placement": {
+        "type": "line",
+        "x": 321,
+        "y": 795.62,
+        "width": 240,
+        "height": 9.5
+      },
+      "render": {
+        "font": "mono",
+        "size": 8,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false,
+      "max_chars": 30
+    },
+    {
+      "id": "account_no",
+      "page": 1,
+      "type": "text",
+      "label": {
+        "en": "Your account number",
+        "gu": "તમારો ખાતા નંબર",
+        "hi": "आपका खाता नंबर",
+        "mr": "तुमचा खाते क्रमांक"
+      },
+      "placement": {
+        "type": "line",
+        "x": 53,
+        "y": 757.92,
+        "width": 300,
+        "height": 9.5
+      },
+      "render": {
+        "font": "mono",
+        "size": 8,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false,
+      "max_chars": 18
+    },
+    {
+      "id": "applicant_name",
+      "page": 1,
+      "type": "name",
+      "label": {
+        "en": "Your full name, as in the account",
+        "gu": "ખાતામાં છે તે તમારું પૂરું નામ",
+        "hi": "खाते में जैसा है, आपका पूरा नाम",
+        "mr": "खात्यात आहे तसे तुमचे पूर्ण नाव"
+      },
+      "placement": {
+        "type": "line",
+        "x": 66,
+        "y": 683.12,
+        "width": 243,
+        "height": 9.5
+      },
+      "render": {
+        "font": "mono",
+        "size": 8,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false,
+      "max_chars": 50
+    },
+    {
+      "id": "account_no_copy",
+      "page": 1,
+      "type": "text",
+      "label": {
+        "en": "Account number (again)",
+        "gu": "ખાતા નંબર (ફરી)",
+        "hi": "खाता नंबर (फिर से)",
+        "mr": "खाते क्रमांक (पुन्हा)"
+      },
+      "placement": {
+        "type": "line",
+        "x": 53,
+        "y": 643.92,
+        "width": 255,
+        "height": 9.5
+      },
+      "render": {
+        "font": "mono",
+        "size": 8,
+        "align": "left",
+        "case": "upper",
+        "format": "copy_of:account_no"
+      },
+      "verified": false
+    },
+    {
+      "id": "deposit_kind",
+      "page": 1,
+      "type": "text",
+      "label": {
+        "en": "Kind of deposit",
+        "gu": "ડિપોઝિટનો પ્રકાર",
+        "hi": "जमा का प्रकार",
+        "mr": "ठेवीचा प्रकार"
+      },
+      "placement": {
+        "type": "line",
+        "x": 246,
+        "y": 624.72,
+        "width": 300,
+        "height": 9.5
+      },
+      "render": {
+        "font": "mono",
+        "size": 8,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false
+    },
+    {
+      "id": "distinctive_no",
+      "page": 1,
+      "type": "text",
+      "label": {
+        "en": "Account number (distinctive number)",
+        "gu": "ખાતા નંબર (વિશિષ્ટ સંખ્યા)",
+        "hi": "खाता नंबर (विशिष्ट संख्या)",
+        "mr": "खाते क्रमांक (विशिष्ट क्रमांक)"
+      },
+      "placement": {
+        "type": "line",
+        "x": 108,
+        "y": 606.92,
+        "width": 250,
+        "height": 9.5
+      },
+      "render": {
+        "font": "mono",
+        "size": 8,
+        "align": "left",
+        "case": "upper",
+        "format": "copy_of:account_no"
+      },
+      "verified": false
+    },
+    {
+      "id": "nominee_name",
+      "page": 1,
+      "type": "name",
+      "label": {
+        "en": "Nominee's name",
+        "gu": "નોમિનીનું નામ",
+        "hi": "नामिती का नाम",
+        "mr": "नामनिर्देशित व्यक्तीचे नाव"
+      },
+      "placement": {
+        "type": "line",
+        "x": 95.0,
+        "y": 440.05,
+        "width": 32.5,
+        "height": 6.5
+      },
+      "render": {
+        "font": "mono",
+        "size": 5.0,
+        "align": "left",
+        "case": "upper",
+        "wrap_to": [
+          "nominee_name_2",
+          "nominee_name_3",
+          "nominee_name_4"
+        ]
+      },
+      "verified": false,
+      "max_chars": 10,
+      "section": "nominee_name"
+    },
+    {
+      "id": "nominee_name_2",
+      "page": 1,
+      "type": "name",
+      "label": {
+        "en": "Nominee's name (line 2)",
+        "gu": "નોમિનીનું નામ (લીટી 2)",
+        "hi": "नामिती का नाम (पंक्ति 2)",
+        "mr": "नामनिर्देशित व्यक्तीचे नाव (ओळ २)"
+      },
+      "placement": {
+        "type": "line",
+        "x": 95.0,
+        "y": 433.55,
+        "width": 32.5,
+        "height": 6.5
+      },
+      "render": {
+        "font": "mono",
+        "size": 5.0,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false,
+      "max_chars": 10,
+      "section": "nominee_name"
+    },
+    {
+      "id": "nominee_name_3",
+      "page": 1,
+      "type": "name",
+      "label": {
+        "en": "Nominee's name (line 3)",
+        "gu": "નોમિનીનું નામ (લીટી 3)",
+        "hi": "नामिती का नाम (पंक्ति 3)",
+        "mr": "नामनिर्देशित व्यक्तीचे नाव (ओळ ३)"
+      },
+      "placement": {
+        "type": "line",
+        "x": 95.0,
+        "y": 427.05,
+        "width": 32.5,
+        "height": 6.5
+      },
+      "render": {
+        "font": "mono",
+        "size": 5.0,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false,
+      "max_chars": 10,
+      "section": "nominee_name"
+    },
+    {
+      "id": "nominee_name_4",
+      "page": 1,
+      "type": "name",
+      "label": {
+        "en": "Nominee's name (line 4)",
+        "gu": "નોમિનીનું નામ (લીટી 4)",
+        "hi": "नामिती का नाम (पंक्ति 4)",
+        "mr": "नामनिर्देशित व्यक्तीचे नाव (ओळ ४)"
+      },
+      "placement": {
+        "type": "line",
+        "x": 95.0,
+        "y": 420.55,
+        "width": 32.5,
+        "height": 6.5
+      },
+      "render": {
+        "font": "mono",
+        "size": 5.0,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false,
+      "max_chars": 10,
+      "section": "nominee_name"
+    },
+    {
+      "id": "nominee_place",
+      "page": 1,
+      "type": "text",
+      "label": {
+        "en": "Where the nominee lives: area or village, and city",
+        "gu": "નોમિની ક્યાં રહે છે: વિસ્તાર કે ગામ, અને શહેર",
+        "hi": "नॉमिनी कहाँ रहते हैं: इलाका या गाँव, और शहर",
+        "mr": "नॉमिनी कुठे राहतात: भाग किंवा गाव, आणि शहर"
+      },
+      "placement": {
+        "type": "line",
+        "x": 130.5,
+        "y": 440.05,
+        "width": 39.0,
+        "height": 6.5
+      },
+      "render": {
+        "font": "mono",
+        "size": 5.0,
+        "align": "left",
+        "case": "upper",
+        "wrap_to": [
+          "nominee_place_2",
+          "nominee_place_3",
+          "nominee_place_4"
+        ]
+      },
+      "verified": false,
+      "max_chars": 12,
+      "section": "nominee_place"
+    },
+    {
+      "id": "nominee_place_2",
+      "page": 1,
+      "type": "text",
+      "label": {
+        "en": "Where the nominee lives: area or village, and city (line 2)",
+        "gu": "નોમિની ક્યાં રહે છે: વિસ્તાર કે ગામ, અને શહેર (લીટી 2)",
+        "hi": "नॉमिनी कहाँ रहते हैं: इलाका या गाँव, और शहर (पंक्ति 2)",
+        "mr": "नॉमिनी कुठे राहतात: भाग किंवा गाव, आणि शहर (ओळ 2)"
+      },
+      "placement": {
+        "type": "line",
+        "x": 130.5,
+        "y": 433.55,
+        "width": 39.0,
+        "height": 6.5
+      },
+      "render": {
+        "font": "mono",
+        "size": 5.0,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false,
+      "max_chars": 12,
+      "section": "nominee_place"
+    },
+    {
+      "id": "nominee_place_3",
+      "page": 1,
+      "type": "text",
+      "label": {
+        "en": "Where the nominee lives: area or village, and city (line 3)",
+        "gu": "નોમિની ક્યાં રહે છે: વિસ્તાર કે ગામ, અને શહેર (લીટી 3)",
+        "hi": "नॉमिनी कहाँ रहते हैं: इलाका या गाँव, और शहर (पंक्ति 3)",
+        "mr": "नॉमिनी कुठे राहतात: भाग किंवा गाव, आणि शहर (ओळ 3)"
+      },
+      "placement": {
+        "type": "line",
+        "x": 130.5,
+        "y": 427.05,
+        "width": 39.0,
+        "height": 6.5
+      },
+      "render": {
+        "font": "mono",
+        "size": 5.0,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false,
+      "max_chars": 12,
+      "section": "nominee_place"
+    },
+    {
+      "id": "nominee_place_4",
+      "page": 1,
+      "type": "text",
+      "label": {
+        "en": "Where the nominee lives: area or village, and city (line 4)",
+        "gu": "નોમિની ક્યાં રહે છે: વિસ્તાર કે ગામ, અને શહેર (લીટી 4)",
+        "hi": "नॉमिनी कहाँ रहते हैं: इलाका या गाँव, और शहर (पंक्ति 4)",
+        "mr": "नॉमिनी कुठे राहतात: भाग किंवा गाव, आणि शहर (ओळ 4)"
+      },
+      "placement": {
+        "type": "line",
+        "x": 130.5,
+        "y": 420.55,
+        "width": 39.0,
+        "height": 6.5
+      },
+      "render": {
+        "font": "mono",
+        "size": 5.0,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false,
+      "max_chars": 12,
+      "section": "nominee_place"
+    },
+    {
+      "id": "nominee_mobile",
+      "page": 1,
+      "type": "mobile_in",
+      "label": {
+        "en": "Nominee's mobile number",
+        "gu": "નોમિનીનો મોબાઇલ નંબર",
+        "hi": "नामिती का मोबाइल नंबर",
+        "mr": "नामनिर्देशित व्यक्तीचा मोबाइल नंबर"
+      },
+      "placement": {
+        "type": "line",
+        "x": 174,
+        "y": 430.26,
+        "width": 86,
+        "height": 8.5
+      },
+      "render": {
+        "font": "mono",
+        "size": 7,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false,
+      "max_chars": 10
+    },
+    {
+      "id": "nominee_relationship",
+      "page": 1,
+      "type": "text",
+      "label": {
+        "en": "Nominee's relationship with you",
+        "gu": "નોમિની તમારા શું થાય",
+        "hi": "नामिती का आपसे संबंध",
+        "mr": "नामनिर्देशित व्यक्तीचे तुमच्याशी नाते"
+      },
+      "placement": {
+        "type": "line",
+        "x": 266,
+        "y": 430.26,
+        "width": 87,
+        "height": 8.5
+      },
+      "render": {
+        "font": "mono",
+        "size": 7,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false,
+      "max_chars": 20
+    },
+    {
+      "id": "nominee_dob",
+      "page": 1,
+      "type": "date",
+      "label": {
+        "en": "Nominee's date of birth",
+        "gu": "નોમિનીની જન્મ તારીખ",
+        "hi": "नामिती की जन्म तिथि",
+        "mr": "नामनिर्देशित व्यक्तीची जन्मतारीख"
+      },
+      "placement": {
+        "type": "line",
+        "x": 357.2,
+        "y": 430.52,
+        "width": 32,
+        "height": 6.7
+      },
+      "render": {
+        "font": "mono",
+        "size": 5.2,
+        "align": "left",
+        "case": "upper",
+        "format": "DD/MM/YYYY"
+      },
+      "verified": false
+    },
+    {
+      "id": "share",
+      "page": 1,
+      "type": "text",
+      "label": {
+        "en": "Share",
+        "gu": "હિસ્સો",
+        "hi": "हिस्सा",
+        "mr": "हिस्सा"
+      },
+      "placement": {
+        "type": "line",
+        "x": 479,
+        "y": 430.26,
+        "width": 80,
+        "height": 8.5
+      },
+      "render": {
+        "font": "mono",
+        "size": 7,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false
+    },
+    {
+      "id": "guardian_name",
+      "page": 2,
+      "type": "name",
+      "label": {
+        "en": "Name of the nominee's guardian",
+        "gu": "નોમિનીના વાલીનું નામ",
+        "hi": "नामिती के अभिभावक का नाम",
+        "mr": "नामनिर्देशित व्यक्तीच्या पालकाचे नाव"
+      },
+      "placement": {
+        "type": "line",
+        "x": 209,
+        "y": 797.9,
+        "width": 95,
+        "height": 7.5
+      },
+      "render": {
+        "font": "mono",
+        "size": 6,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false,
+      "max_chars": 26
+    },
+    {
+      "id": "guardian_relationship",
+      "page": 2,
+      "type": "text",
+      "label": {
+        "en": "Guardian's relationship with the nominee",
+        "gu": "વાલી નોમિનીના શું થાય",
+        "hi": "अभिभावक का नामिती से संबंध",
+        "mr": "पालकाचे नामनिर्देशित व्यक्तीशी नाते"
+      },
+      "placement": {
+        "type": "line",
+        "x": 308,
+        "y": 797.9,
+        "width": 90,
+        "height": 7.5
+      },
+      "render": {
+        "font": "mono",
+        "size": 6,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false,
+      "max_chars": 24
+    },
+    {
+      "id": "guardian_place",
+      "page": 2,
+      "type": "text",
+      "label": {
+        "en": "Where the guardian lives: area or village, and city",
+        "gu": "વાલી ક્યાં રહે છે: વિસ્તાર કે ગામ, અને શહેર",
+        "hi": "अभिभावक कहाँ रहते हैं: इलाका या गाँव, और शहर",
+        "mr": "पालक कुठे राहतात: भाग किंवा गाव, आणि शहर"
+      },
+      "placement": {
+        "type": "line",
+        "x": 401.5,
+        "y": 800.54,
+        "width": 89,
+        "height": 6.5
+      },
+      "render": {
+        "font": "mono",
+        "size": 5.0,
+        "align": "left",
+        "case": "upper",
+        "wrap_to": [
+          "guardian_place_2",
+          "guardian_place_3"
+        ]
+      },
+      "verified": false,
+      "max_chars": 29,
+      "section": "guardian_place"
+    },
+    {
+      "id": "guardian_place_2",
+      "page": 2,
+      "type": "text",
+      "label": {
+        "en": "Where the guardian lives: area or village, and city (line 2)",
+        "gu": "વાલી ક્યાં રહે છે: વિસ્તાર કે ગામ, અને શહેર (લીટી 2)",
+        "hi": "अभिभावक कहाँ रहते हैं: इलाका या गाँव, और शहर (पंक्ति 2)",
+        "mr": "पालक कुठे राहतात: भाग किंवा गाव, आणि शहर (ओळ 2)"
+      },
+      "placement": {
+        "type": "line",
+        "x": 401.5,
+        "y": 794.04,
+        "width": 89,
+        "height": 6.5
+      },
+      "render": {
+        "font": "mono",
+        "size": 5.0,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false,
+      "max_chars": 29,
+      "section": "guardian_place"
+    },
+    {
+      "id": "guardian_place_3",
+      "page": 2,
+      "type": "text",
+      "label": {
+        "en": "Where the guardian lives: area or village, and city (line 3)",
+        "gu": "વાલી ક્યાં રહે છે: વિસ્તાર કે ગામ, અને શહેર (લીટી 3)",
+        "hi": "अभिभावक कहाँ रहते हैं: इलाका या गाँव, और शहर (पंक्ति 3)",
+        "mr": "पालक कुठे राहतात: भाग किंवा गाव, आणि शहर (ओळ 3)"
+      },
+      "placement": {
+        "type": "line",
+        "x": 401.5,
+        "y": 787.54,
+        "width": 89,
+        "height": 6.5
+      },
+      "render": {
+        "font": "mono",
+        "size": 5.0,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false,
+      "max_chars": 29,
+      "section": "guardian_place"
+    },
+    {
+      "id": "depositor_name",
+      "page": 2,
+      "type": "name",
+      "label": {
+        "en": "Depositor's name (again)",
+        "gu": "થાપણદારનું નામ (ફરી)",
+        "hi": "जमाकर्ता का नाम (फिर से)",
+        "mr": "ठेवीदाराचे नाव (पुन्हा)"
+      },
+      "placement": {
+        "type": "line",
+        "x": 150,
+        "y": 592.22,
+        "width": 260,
+        "height": 9.5
+      },
+      "render": {
+        "font": "mono",
+        "size": 8,
+        "align": "left",
+        "case": "upper",
+        "format": "copy_of:applicant_name"
+      },
+      "verified": false
+    },
+    {
+      "id": "signature",
+      "page": 2,
+      "type": null,
+      "label": {
+        "en": "Depositor's signature",
+        "gu": "થાપણદારની સહી",
+        "hi": "जमाकर्ता के हस्ताक्षर",
+        "mr": "ठेवीदाराची सही"
+      },
+      "placement": {
+        "type": "region",
+        "x": 420,
+        "y": 575,
+        "w": 140,
+        "h": 30
+      },
+      "render": {
+        "leave_blank": true,
+        "reason": "signature"
+      },
+      "verified": false
+    }
+  ]
+}

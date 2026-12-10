@@ -72,13 +72,15 @@ class ReviewMixin:
             for field_id in part[1] if part else []:
                 if field_id not in s.read_ok:
                     s.read_ok.append(field_id)
+        elif yn is YesNo.NO and self._change_said(s, pack, p, step, text, src, turn):
+            pass  # "ના, સરનામું ખોટું છે": the box was in the same sentence
         elif yn is YesNo.NO:
             s.awaiting = Awaiting.FIELD_CHOICE
             # A caller cannot see the boxes: the names are said with the question.
             named = s.channel == "phone" and pack is not None
             turn.say(self._which_box(s, pack, p, step) if named else t("correction_which", lang))
             turn.ask = False
-        else:
+        elif not self._change_said(s, pack, p, step, text, src, turn):
             turn.say(t("yes_no_unclear", lang))
 
     def _ask_read_back(self, s: SessionState, pack: FormPack | None, p: Plan | None, step: Step) -> str | None:
@@ -129,11 +131,13 @@ class ReviewMixin:
             if not s.counted:  # a correction and a second yes is still one form
                 s.counted = True
                 self._count(s, "form_completed")
+        elif yn is YesNo.NO and self._change_said(s, pack, p, step, text, src, turn):
+            pass  # "ના, નામ ખોટું છે": the box was in the same sentence
         elif yn is YesNo.NO:
             s.awaiting = Awaiting.FIELD_CHOICE
             turn.say(t("correction_which", lang))
             turn.ask = False
-        else:
+        elif not self._change_said(s, pack, p, step, text, src, turn):
             turn.say(t("yes_no_unclear", lang))
 
     def _ask_final_confirm(self, s: SessionState, pack: FormPack | None, p: Plan | None, step: Step) -> str | None:

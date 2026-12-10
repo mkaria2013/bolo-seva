@@ -6,13 +6,15 @@
     "name": {
       "en": "Bank of Baroda",
       "gu": "બેંક ઓફ બરોડા",
-      "hi": "बैंक ऑफ़ बड़ौदा"
+      "hi": "बैंक ऑफ़ बड़ौदा",
+      "mr": "बँक ऑफ बडोदा"
     }
   },
   "title": {
     "en": "PMSBY consent-cum-declaration form (accident insurance enrolment)",
     "gu": "PMSBY સંમતિ-સહ-ઘોષણા ફોર્મ (અકસ્માત વીમામાં નોંધણી)",
-    "hi": "PMSBY सहमति-सह-घोषणा प्रपत्र (दुर्घटना बीमा में नामांकन)"
+    "hi": "PMSBY सहमति-सह-घोषणा प्रपत्र (दुर्घटना बीमा में नामांकन)",
+    "mr": "PMSBY संमती-नि-घोषणापत्र (अपघात विम्यात नावनोंदणी)"
   },
   "official_page": "https://bankofbaroda.bank.in/download-forms",
   "pdf_url": "https://bankofbaroda.bank.in/-/media/project/bob/countrywebsites/india/content/download-forms/personal/you-can-see-below-links-also/pmsby-consent-merged-form-22-28.pdf",

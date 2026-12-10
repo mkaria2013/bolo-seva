@@ -1,0 +1,105 @@
+{
+  "rekyc_no_change": {
+    "label": {
+      "en": "Re-KYC: my details have not changed",
+      "gu": "રી-કેવાયસી: મારી વિગતો બદલાઈ નથી",
+      "hi": "री-केवाईसी: मेरा विवरण नहीं बदला",
+      "mr": "री-केवायसी: माझी माहिती बदललेली नाही"
+    },
+    "documents": [
+      {
+        "en": "An identity proof (Aadhaar, PAN, voter card or passport), original and a self-signed copy",
+        "gu": "ઓળખનો પુરાવો (આધાર, PAN, મતદાર કાર્ડ કે પાસપોર્ટ), અસલ અને સહી કરેલી નકલ",
+        "hi": "पहचान का प्रमाण (आधार, PAN, वोटर कार्ड या पासपोर्ट), असल और स्व-हस्ताक्षरित प्रति",
+        "mr": "ओळखीचा पुरावा (आधार, PAN, मतदार कार्ड किंवा पासपोर्ट), मूळ आणि सही केलेली प्रत"
+      },
+      {
+        "en": "One recent passport-size photograph",
+        "gu": "એક તાજેતરનો પાસપોર્ટ સાઇઝ ફોટો",
+        "hi": "एक हाल की पासपोर्ट साइज़ फोटो",
+        "mr": "एक अलीकडील पासपोर्ट आकाराचा फोटो"
+      }
+    ],
+    "require": [
+      "applicant_first_name",
+      "applicant_last_name",
+      "father_first_name",
+      "father_last_name",
+      "dob",
+      "gender",
+      "occupation",
+      "income_band",
+      "mobile"
+    ],
+    "skip": [
+      "address_line_1",
+      "address_pincode",
+      "city_state",
+      "address_country",
+      "proof_for"
+    ],
+    "force": {
+      "account_type": "normal",
+      "date": "@today",
+      "contact_change": "no_change"
+    },
+    "optional": [
+      "pan_no",
+      "email"
+    ]
+  },
+  "rekyc_address_change": {
+    "label": {
+      "en": "Re-KYC with a new address",
+      "gu": "નવા સરનામા સાથે રી-કેવાયસી",
+      "hi": "नए पते के साथ री-केवाईसी",
+      "mr": "नवीन पत्त्यासह री-केवायसी"
+    },
+    "documents": [
+      {
+        "en": "An identity proof (Aadhaar, PAN, voter card or passport), original and a self-signed copy",
+        "gu": "ઓળખનો પુરાવો (આધાર, PAN, મતદાર કાર્ડ કે પાસપોર્ટ), અસલ અને સહી કરેલી નકલ",
+        "hi": "पहचान का प्रमाण (आधार, PAN, वोटर कार्ड या पासपोर्ट), असल और स्व-हस्ताक्षरित प्रति",
+        "mr": "ओळखीचा पुरावा (आधार, PAN, मतदार कार्ड किंवा पासपोर्ट), मूळ आणि सही केलेली प्रत"
+      },
+      {
+        "en": "One recent passport-size photograph",
+        "gu": "એક તાજેતરનો પાસપોર્ટ સાઇઝ ફોટો",
+        "hi": "एक हाल की पासपोर्ट साइज़ फोटो",
+        "mr": "एक अलीकडील पासपोर्ट आकाराचा फोटो"
+      },
+      {
+        "en": "A proof of the new address, original and a self-signed copy",
+        "gu": "નવા સરનામાનો પુરાવો, અસલ અને સહી કરેલી નકલ",
+        "hi": "नए पते का प्रमाण, असल और स्व-हस्ताक्षरित प्रति",
+        "mr": "नवीन पत्त्याचा पुरावा, मूळ आणि सही केलेली प्रत"
+      }
+    ],
+    "require": [
+      "applicant_first_name",
+      "applicant_last_name",
+      "father_first_name",
+      "father_last_name",
+      "dob",
+      "gender",
+      "occupation",
+      "income_band",
+      "mobile",
+      "address_line_1",
+      "address_pincode",
+      "city_state"
+    ],
+    "skip": [],
+    "force": {
+      "account_type": "normal",
+      "date": "@today",
+      "contact_change": "changed",
+      "proof_for": "permanent",
+      "address_country": "INDIA"
+    },
+    "optional": [
+      "pan_no",
+      "email"
+    ]
+  }
+}

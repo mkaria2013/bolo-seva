@@ -17,7 +17,7 @@ import re
 
 from app.agent.assist import invents, only_words_of
 from app.agent.confirm import confirmation_text, heard_choice, mask_value, options_text, spoken_value
-from app.agent.extract import Extraction, clean_name_text, extract
+from app.agent.extract import Extraction, _is_address_line, clean_name_text, extract
 from app.agent.handlers.common import (
     OFFER_TYPING_AFTER,
     SPELL_AFTER_NOES,
@@ -34,7 +34,7 @@ from app.agent.multi import split_extra
 from app.agent.planner import Plan
 from app.agent.readback import IMPLICIT, confirm_tier
 from app.agent.state_machine import Step
-from app.agent.strings import has, loc, t
+from app.agent.strings import ask_question, has, loc, t
 from app.agent.yesno import YesNo, is_yes_or_no_word, read_yes_no
 from app.db.models import Awaiting, PendingValue, QueuedAnswer, SessionState
 from app.forms import filler, lookups
@@ -122,6 +122,10 @@ def _whole_answer_kind(text: str) -> FieldType | None:
     return None
 
 
+
+# Boxes for one part of a name, where a spelled name is one word.
+_ONE_WORD_NAMES = ("first_name", "middle_name", "last_name")
+
 class AnswerMixin:
     """The FILLING state. Needs ``self._plan``, ``self.assist``, ``self.confirm_mode`` and ``self.today``."""
 
@@ -160,8 +164,8 @@ class AnswerMixin:
         if f.type is FieldType.ENUM and 2 <= len(f.options or {}) <= MAX_SPOKEN_CHOICES:
             # The choices are part of the question. Before, they were said only after a
             # wrong answer, so the customer had to guess what the form allows.
-            return t("ask_choice", lang, label=loc(f.label, lang), options=options_text(f, lang, heard_only=s.channel == "phone"))
-        return t("ask_field", lang, label=loc(f.label, lang))
+            return ask_question(loc(f.label, lang), lang, options_text(f, lang, heard_only=s.channel == "phone"))
+        return ask_question(loc(f.label, lang), lang)
 
     def _fill(
         self, s: SessionState, pack: FormPack, field_id: str, text: str, src: InputSource, turn: _Turn
@@ -186,6 +190,9 @@ class AnswerMixin:
                 self._take_queued(s, pack, src, turn)
                 return
             if yn is YesNo.NO:
+                if s.pending.same:
+                    # "Same as the current address?" No: the copies shown with it go too.
+                    turn.updates.extend(FormUpdate(field_id=c, value=None, source=src) for c in s.pending.copies)
                 # "ના, 9876543211": the no carries the right value. Use it, after the same checks.
                 rest = " ".join(w for w in tokens(text) if not is_yes_or_no_word(w))
                 again = extract(f, rest, values=s.values, today=self.today()) if rest else None
@@ -452,7 +459,8 @@ class AnswerMixin:
         if ex.original and ex.original != ex.value:
             # What will print, with the customer's own words. On a call both are the same
             # sounds said twice, so the caller hears their own words once.
-            shown = ex.original if s.channel == "phone" else f"{shown} ({ex.original})"
+            # On a call the words heard keep speech-to-text's full stop: "...સરદારનગર. . પિન કોડ".
+            shown = ex.original.rstrip(" .।") if s.channel == "phone" else f"{shown} ({ex.original})"
         # The same words after every answer are tiring to hear twenty times on a call.
         ack = _PHONE_ACKS[len(s.values) % len(_PHONE_ACKS)] if s.channel == "phone" else "implicit_ack"
         turn.say(t(ack, lang, label=loc(f.label, lang), value=shown))
@@ -537,14 +545,27 @@ class AnswerMixin:
         assert s.pending is not None
         s.pending.copies = copies
         s.pending.same = True
+        # The screen shows the copied boxes too: the city and PIN of the permanent address
+        # showed "—" while the form had them (website test, 10 December 2026).
+        for member_id, value in copies.items():
+            member = pack.fieldmap.get(member_id)
+            shown = mask_value(member, value) if member is not None else value
+            turn.updates.append(FormUpdate(field_id=member_id, value=shown, source=src))
 
     def _spelled(self, s: SessionState, pack: FormPack, f: FieldDef, text: str, src: InputSource, turn: _Turn) -> None:
         """A name spelled letter by letter, or typed in Latin letters: the same name
         checks as any answer, then a letter-by-letter read-back and the customer's yes."""
         lang = s.language
         latin = spell(text)
-        if latin is None and text.strip().replace(" ", "").isascii() and text.strip().replace(" ", "").isalpha():
-            latin = " ".join(text.upper().split())  # typed, or heard as one Latin word
+        # Speech-to-text joins the letters it heard and ends with a full stop: "બી ઓ આર એ ડી"
+        # came back as "BORAD." on a voice test, and the stop made it "not a spelling".
+        plain = text.strip().strip(".।,?!").strip()
+        if latin is None and plain.replace(" ", "").isascii() and plain.replace(" ", "").isalpha():
+            latin = " ".join(plain.upper().split())  # typed, or heard as one Latin word
+            if s.channel == "phone" and plain.isupper() and f.id.endswith(_ONE_WORD_NAMES):
+                # Letters said one by one, which speech-to-text grouped in its own way:
+                # "એસ ડબલ્યુ એ પી એન આય એલ" came back as "SWAP NIL." on a voice test.
+                latin = latin.replace(" ", "")
         if latin is None:
             turn.say(t("spell_again", lang))
             turn.ask = False  # not "say the first name": that is what failed
@@ -638,6 +659,9 @@ class AnswerMixin:
             sizes = [size for _, size in filler.parse_segments(layout)]
             if len(sizes) == 3:
                 return t("err_too_long_parts", lang, first=sizes[0], middle=sizes[1], last=sizes[2])
+        if _is_address_line(f):
+            # "78 letters at most" means nothing to someone who does not read: say what to keep.
+            return t("err_too_long_address", lang, max=filler.chain_capacity(pack, f))
         return t("err_too_long_box", lang, max=filler.chain_capacity(pack, f))
 
     def _error_text(self, f: FieldDef, error: str, lang: Language, *, heard_only: bool = False) -> str:

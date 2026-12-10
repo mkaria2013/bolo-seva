@@ -6,13 +6,15 @@
     "name": {
       "en": "Bank of Baroda",
       "gu": "બેંક ઓફ બરોડા",
-      "hi": "बैंक ऑफ़ बड़ौदा"
+      "hi": "बैंक ऑफ़ बड़ौदा",
+      "mr": "बँक ऑफ बडोदा"
     }
   },
   "title": {
     "en": "NEFT / RTGS paying slip (Form 404)",
     "gu": "NEFT / RTGS ચુકવણી સ્લિપ (ફોર્મ ૪૦૪)",
-    "hi": "NEFT / RTGS भुगतान पर्ची (फॉर्म ४०४)"
+    "hi": "NEFT / RTGS भुगतान पर्ची (फॉर्म ४०४)",
+    "mr": "NEFT / RTGS भरणा पावती (फॉर्म ४०४)"
   },
   "official_page": "https://bankofbaroda.bank.in/download-forms",
   "pdf_url": null,

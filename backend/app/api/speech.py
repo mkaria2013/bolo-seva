@@ -18,6 +18,7 @@ from app.api.limits import limit
 from pydantic import BaseModel, Field
 
 from app.forms.models import ErrorResponse, Language
+from app.language.place_speech import for_speech
 from app.providers.router import AllProvidersFailed, ClientSideFallback
 
 router = APIRouter(prefix="/speech", tags=["speech"])
@@ -90,7 +91,9 @@ async def text_to_speech(request: Request, body: TtsRequest) -> Response:
     providers = _router(request)
     if providers is not None:
         try:
-            result = await providers.acall("tts", body.language.value, lambda p: p.synthesize(body.text, body.language.value))
+            # Places in capitals in the reader's script: "RAJKOT, GUJARAT" is said "રાજકોટ, ગુજરાત".
+            said = for_speech(body.text, body.language.value)
+            result = await providers.acall("tts", body.language.value, lambda p: p.synthesize(said, body.language.value))
             audio, mime, _ = result.value
             return Response(
                 content=audio,

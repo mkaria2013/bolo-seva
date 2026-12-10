@@ -1,0 +1,64 @@
+{
+  "savings_regular": {
+    "label": {
+      "en": "Savings account, single holder",
+      "gu": "બચત ખાતું, એક ધારક",
+      "hi": "बचत खाता, एक धारक",
+      "mr": "बचत खाते, एका व्यक्तीचे"
+    },
+    "documents": [
+      {
+        "en": "Aadhaar card, or another ID and address proof (the original and one copy)",
+        "gu": "આધાર કાર્ડ, અથવા બીજો ઓળખ અને સરનામાનો પુરાવો (અસલ અને એક નકલ)",
+        "hi": "आधार कार्ड, या कोई दूसरा पहचान और पते का प्रमाण (असल और एक प्रति)",
+        "mr": "आधार कार्ड, किंवा ओळखीचा आणि पत्त्याचा दुसरा पुरावा (मूळ आणि एक झेरॉक्स)"
+      },
+      {
+        "en": "PAN card. If you have none, ask the branch for Form 60",
+        "gu": "પાન કાર્ડ. ન હોય તો શાખામાં ફોર્મ 60 માગો",
+        "hi": "पैन कार्ड। न हो तो शाखा में फॉर्म 60 माँगें",
+        "mr": "पॅन कार्ड. नसेल तर शाखेत फॉर्म 60 मागा"
+      },
+      {
+        "en": "Two recent passport-size photos",
+        "gu": "પાસપોર્ટ સાઇઝના બે નવા ફોટા",
+        "hi": "पासपोर्ट साइज़ की दो नई फ़ोटो",
+        "mr": "पासपोर्ट साइझचे दोन नवीन फोटो"
+      }
+    ],
+    "require": [
+      "applicant_first_name",
+      "applicant_last_name",
+      "father_first_name",
+      "father_last_name",
+      "dob",
+      "gender",
+      "marital_status",
+      "mobile",
+      "address_line_1",
+      "city_state",
+      "address_pincode",
+      "comm_line_1",
+      "comm_city_state",
+      "comm_pincode",
+      "occupation",
+      "annual_income"
+    ],
+    "skip": [
+      "applicant_middle_name",
+      "email"
+    ],
+    "force": {
+      "mobile_country_code": "+91",
+      "address_country": "IN",
+      "relation_kind": "father",
+      "address_kind": "current",
+      "comm_kind": "letters"
+    },
+    "optional": [
+      "email",
+      "pan_no",
+      "applicant_middle_name"
+    ]
+  }
+}

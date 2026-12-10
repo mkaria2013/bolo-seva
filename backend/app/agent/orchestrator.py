@@ -396,7 +396,7 @@ class ConversationEngine(
         elif intent.kind is IntentKind.CORRECTION and pack is not None and s.consent:
             # "ના, મારો મોબાઇલ નંબર 9876543211 છે": the correction carries the new value. Use it.
             if not self._correction_with_value(s, pack, intent.field_id, text, src, turn):
-                self._correct(s, pack, intent.field_id, turn)
+                self._correct(s, pack, intent.field_id, turn, text, p, step)
         elif intent.kind is IntentKind.GO_BACK and pack is not None and s.consent:
             # The box answered last, by no name: the one asked before the open one that has a value.
             before = [i for i in s.asked if i != s.current_field and s.values.get(i) not in (None, "")]
@@ -436,6 +436,9 @@ class ConversationEngine(
         """
         if s.awaiting is Awaiting.FIELD_CHOICE and pack is not None:
             self._hear_field_choice(s, pack, p, step, text, turn)
+            return
+        if s.awaiting is Awaiting.BOX_GUESS and pack is not None:
+            self._hear_box_guess(s, pack, p, step, text, turn)
             return
         name = ANSWER_HANDLERS.get(step.state)
         if name is not None:
@@ -509,6 +512,12 @@ class ConversationEngine(
     def _needs_confirm(s: SessionState, step: Step) -> bool:
         if s.awaiting is Awaiting.FIELD_CHOICE:
             return False  # the agent asks "which box?": a box name is the answer, not yes or no
+        if s.awaiting is Awaiting.BOX_GUESS:
+            return True  # "do you want to change <box>?"
+        if step.state is AgentState.EXPLAIN_PRODUCT:
+            # "Open this account?" / "join this scheme?" is a yes or a no; where the branch
+            # is (city, town or village) is not. A caller could not press 1 or 2 here.
+            return s.product_stage == "decide"
         if step.state is AgentState.DELIVER:
             return s.delivery_stage in ("offer", "confirm_to")  # "ask_to" wants a number, not a yes
         return s.pending is not None or step.state in YES_NO_STATES or step.state is AgentState.GREETING

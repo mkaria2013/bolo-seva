@@ -3,7 +3,8 @@
     "label": {
       "en": "Send money by NEFT or RTGS",
       "gu": "NEFT કે RTGS થી પૈસા મોકલો",
-      "hi": "NEFT या RTGS से पैसे भेजें"
+      "hi": "NEFT या RTGS से पैसे भेजें",
+      "mr": "NEFT किंवा RTGS ने पैसे पाठवा"
     },
     "require": [
       "sender_name",

@@ -187,6 +187,12 @@ S: dict[str, dict[str, str]] = {
         "mr": "हे उत्तर फॉर्मच्या रकान्यात बसणार नाही, जास्तीत जास्त {max} अक्षरे. थोडक्यात सांगा.",
         "en": "This answer does not fit the box on the form, {max} letters at most. Please give a shorter form.",
     },
+    "err_too_long_address": {
+        "gu": "આખું સરનામું ફોર્મના ખાનામાં નહીં સમાય, વધુમાં વધુ {max} અક્ષર. ફક્ત ઘર નંબર, સોસાયટી કે શેરી, અને વિસ્તાર કહો. શહેર અને રાજ્ય પિન કોડથી લખાશે.",
+        "hi": "पूरा पता फ़ॉर्म के खाने में नहीं आएगा, ज़्यादा से ज़्यादा {max} अक्षर। सिर्फ़ मकान नंबर, सोसाइटी या गली, और इलाका बताइए। शहर और राज्य पिन कोड से लिखे जाएँगे।",
+        "mr": "पूर्ण पत्ता फॉर्मच्या रकान्यात बसणार नाही, जास्तीत जास्त {max} अक्षरे. फक्त घर क्रमांक, सोसायटी किंवा गल्ली, आणि भाग सांगा. शहर आणि राज्य पिन कोडवरून लिहिले जाईल.",
+        "en": "The whole address does not fit the box on the form, {max} letters at most. Say only the house number, the society or street, and the area. The city and state come from the PIN code.",
+    },
     "err_date_format": {
         "gu": "તારીખ આ રીતે કહો: દિવસ, મહિનો, વર્ષ. જેમ કે ૧૭ એપ્રિલ ૧૯૯૧.",
         "hi": "तारीख ऐसे बताइए: दिन, महीना, साल। जैसे १७ अप्रैल १९९१।",
@@ -464,6 +470,12 @@ S: dict[str, dict[str, str]] = {
         "hi": "कौन सा बदलना है? उसका नाम बोलिए। जैसे: {names}। कुछ नहीं बदलना हो तो 'सही है' कहिए।",
         "mr": "कोणते बदलायचे आहे? त्याचे नाव सांगा. जसे: {names}.",
         "en": "Which one shall I change? Say its name. For example: {names}. If nothing needs changing, say 'correct'.",
+    },
+    "box_guess": {
+        "gu": "શું તમે '{name}' બદલવા માંગો છો? હા કે ના કહો.",
+        "hi": "क्या आप '{name}' बदलना चाहते हैं? हाँ या ना कहिए।",
+        "mr": "तुम्हाला '{name}' बदलायचे आहे का? हो किंवा नाही सांगा.",
+        "en": "Do you want to change '{name}'? Say yes or no.",
     },
     "correction_which": {
         "gu": "કયું ખાનું બદલવું છે? ખાનાનું નામ કહો.",
@@ -872,6 +884,18 @@ S: dict[str, dict[str, str]] = {
         "mr": "तुमच्या जन्मतारखेप्रमाणे तुमचे वय या योजनेच्या वयाच्या मर्यादेबाहेर आहे, म्हणून बँक हा फॉर्म घेणार नाही. मी बाकीचे प्रश्न थांबवले आहेत. जन्मतारीख चुकली असेल तर 'जन्मतारीख बदला' म्हणा.",
         "en": "By your date of birth, your age is outside this scheme's age limits, so the bank will not accept this form. I have stopped the remaining questions. If the date of birth is wrong, say 'change the date of birth'.",
     },
+    "aof_gu_minor_not_here": {
+        "gu": "૧૮ વર્ષથી નાના બાળકના ખાતા માટે વાલીની વિગતો જોઈએ, અને આ ગુજરાતી ફોર્મમાં એ ખાના હજી તૈયાર નથી. 'વ્યક્તિગત ખાતું ખોલવાનું ફોર્મ' પસંદ કરો, તેમાં બાળકનું ખાતું ભરી શકાય છે.",
+        "hi": "18 साल से छोटे बच्चे के खाते के लिए अभिभावक का विवरण चाहिए, और इस गुजराती फॉर्म में वे खाने अभी तैयार नहीं हैं। 'व्यक्तिगत खाता खोलने का फॉर्म' चुनें, उसमें बच्चे का खाता भरा जा सकता है।",
+        "mr": "१८ वर्षांखालील मुलाच्या खात्यासाठी पालकाची माहिती लागते, आणि या गुजराती फॉर्ममध्ये ती जागा अजून तयार नाही. 'वैयक्तिक खाते उघडण्याचा फॉर्म' निवडा, त्यात मुलाचे खाते भरता येते.",
+        "en": "A child's account under 18 needs the guardian's details, and those boxes of this Gujarati form are not ready yet. Choose the 'Account Opening Form for Individuals'; it can fill a child's account.",
+    },
+    "rekyc_gu_minor_not_here": {
+        "gu": "૧૮ વર્ષથી નાના બાળકનું રી-કેવાયસી વાલી સાથે શાખામાં થાય છે, આ ફોર્મ ફક્ત મોટા માટે ભરાય છે. બાળક અને વાલી બંનેને લઈને શાખામાં જાઓ.",
+        "hi": "18 साल से छोटे बच्चे का री-केवाईसी अभिभावक के साथ शाखा में होता है, यह फॉर्म केवल बड़ों के लिए भरा जाता है। बच्चे और अभिभावक दोनों को लेकर शाखा जाएँ।",
+        "mr": "१८ वर्षांखालील मुलाचे री-केवायसी पालकासोबत शाखेत होते, हा फॉर्म फक्त मोठ्यांसाठी भरला जातो. मूल आणि पालक दोघांना घेऊन शाखेत जा.",
+        "en": "A child under 18 does Re-KYC at the branch with a guardian; this form is filled only for adults. Take the child and the guardian to the branch.",
+    },
     "apy_tax_payer_not_eligible": {
         "gu": "યોજનાના નિયમ પ્રમાણે ઇન્કમ ટેક્સ ભરનાર વ્યક્તિ અટલ પેન્શન યોજનામાં જોડાઈ શકતી નથી, એટલે બેંક આ ફોર્મ સ્વીકારશે નહીં. મેં બાકીના પ્રશ્નો બંધ કર્યા છે. જવાબ ખોટો હોય તો 'ના' કહો.",
         "hi": "योजना के नियम के अनुसार आयकर भरने वाला व्यक्ति अटल पेंशन योजना में शामिल नहीं हो सकता, इसलिए बैंक यह फ़ॉर्म स्वीकार नहीं करेगा। मैंने बाकी सवाल बंद कर दिए हैं। जवाब गलत हो तो 'नहीं' कहें।",
@@ -1113,7 +1137,28 @@ def t(key: str, lang: Language | str, **kwargs: object) -> str:
     entry = S[key]
     template = entry.get(lang_key(lang)) or entry["en"]
     args = {k: localize_digits(str(v), str(lang)) if isinstance(v, int) else v for k, v in kwargs.items()}
+    if "the {label}" in template and isinstance(args.get("label"), str):
+        # "Please tell me the Their bank" is not English: a box named "Their bank",
+        # "Your PAN" or "Who you are paying" goes in without "the", in small letters.
+        label = args["label"]
+        if label.split(" ", 1)[0] in _OWN_ARTICLE:
+            template = template.replace("the {label}", "{label_bare}")
+            args["label_bare"] = label[:1].lower() + label[1:]
     return template.format(**args)
+
+
+# English box names that bring their own article: "the" must not go before them.
+_OWN_ARTICLE = frozenset({"Your", "Their", "My", "Who", "Where", "Which", "How", "What", "When"})
+
+
+def ask_question(label: str, lang: Language | str, options: str | None = None) -> str:
+    """The question for a box. A box whose name is already a question ("Are you married?")
+    is asked as it is, with its choices after it; any other name gets "say …" around it."""
+    if label.rstrip().endswith("?"):
+        if not options:
+            return label.rstrip()
+        return f"{label.rstrip()} {options}{'।' if lang_key(lang) == 'hi' else '.'}"
+    return t("ask_choice", lang, label=label, options=options) if options else t("ask_field", lang, label=label)
 
 
 def loc(text: LocalizedText | None, lang: Language | str) -> str:

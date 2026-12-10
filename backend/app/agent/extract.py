@@ -11,7 +11,7 @@ import datetime as dt
 
 from app.clock import today as india_today
 import re
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
 from app.agent.yesno import YesNo, read_yes_no, is_yes_or_no_word
@@ -200,7 +200,8 @@ def _name(field: FieldDef, text: str) -> Extraction:
     latin = re.sub(r" +", " ", latin).strip()
     if not latin or any(ch.isdigit() for ch in to_ascii_digits(original)):
         return _bad("name_invalid")
-    if field.max_chars and len(latin) > field.max_chars:
+    if field.max_chars and len(latin) > field.max_chars and not field.render.wrap_to:
+        # A name that goes on to more lines is measured against all of them, by the caller.
         return _bad("name_too_long")
     # Keep the name as written in Gujarati or Hindi, for the read-back.
     return Extraction(ok=True, value=latin, original=None if original.isascii() else original)
@@ -283,6 +284,19 @@ def _surname(values: Mapping[str, FieldValue]) -> str | None:
     return None
 
 
+def band_for(options: Iterable[str], amount: int) -> str | None:
+    """The option whose range holds the amount. An option code is "band_<low>_<high>",
+    both in rupees and inclusive; an empty high has no top: "band_1500001_"."""
+    for code in options:
+        kind, _, rest = code.partition("_")
+        low, _, high = rest.partition("_")
+        if kind != "band" or not low.isdigit() or not (high.isdigit() or high == ""):
+            continue
+        if int(low) <= amount and (high == "" or amount <= int(high)):
+            return code
+    return None
+
+
 def extract(
     field: FieldDef,
     text: str,
@@ -326,6 +340,12 @@ def extract(
         return Extraction(ok=True, value=amount)
     elif t is FieldType.ENUM:
         options = field.options or {}
+        if options and all(code.startswith("band_") for code in options) and (said := parse_amount(text)) is not None:
+            # An income in ranges: "પાંચ લાખ" ticks the range that holds it.
+            if _asks_for_a_year(field) and _says_a_month(text):
+                said *= 12
+            if (band := band_for(options, said)) is not None:
+                return Extraction(ok=True, value=band)
         code = match_enum(text, options, synonyms_for(field.id, list(options)))
         return Extraction(ok=True, value=code) if code else _bad("enum_no_match")
     elif t is FieldType.BOOL:
@@ -378,8 +398,15 @@ def extract(
         clean = re.sub(r"\s+", " ", text).strip()
         if _only_yes_no(clean):
             return _bad("empty")  # "હા" is not an address: ask for the value again
+        # Speech-to-text ends what it heard with a full stop ("રાજકોટ મુખ્ય શાખા।"). It is never part
+        # of the value: "RAJKOT MUKHYA SHAKHA." did not fit a 20-letter branch box.
+        clean = clean.rstrip("।॥ ").strip() or clean
+        if not clean.isascii():
+            clean = clean.rstrip(". ").strip() or clean
         said = clean
         if _is_address_line(field):
+            # Speech-to-text ends what it heard with a full stop ("... સરદારનગર।"): not part of an address.
+            clean = clean.strip().rstrip("।॥.").strip() or clean
             # "બાર શાંતિનગર" prints as 12 SHANTINAGAR, "એ ચાર" as A 4, and the
             # sentence around the address ("મારું સરનામું ... છે") is not printed.
             clean = normalize_address(clean) or clean

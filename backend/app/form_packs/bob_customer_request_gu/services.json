@@ -1,0 +1,148 @@
+{
+  "address_change": {
+    "label": {
+      "en": "Change my address",
+      "gu": "મારું સરનામું બદલવું",
+      "hi": "मेरा पता बदलना",
+      "mr": "माझा पत्ता बदलणे"
+    },
+    "documents": [
+      {
+        "en": "Your account passbook or cheque book, to show the account number",
+        "gu": "ખાતા નંબર બતાવવા પાસબુક કે ચેકબુક",
+        "hi": "खाता नंबर दिखाने के लिए पासबुक या चेकबुक",
+        "mr": "खाते क्रमांक दाखवण्यासाठी पासबुक किंवा चेकबुक"
+      },
+      {
+        "en": "The address proof you chose, original and a self-signed copy",
+        "gu": "પસંદ કરેલો સરનામાનો પુરાવો, અસલ અને સહી કરેલી નકલ",
+        "hi": "चुना हुआ पते का प्रमाण, असल और स्व-हस्ताक्षरित प्रति",
+        "mr": "निवडलेला पत्त्याचा पुरावा, मूळ आणि सही केलेली प्रत"
+      }
+    ],
+    "require": [
+      "branch",
+      "applicant_name",
+      "account_no",
+      "mobile",
+      "addr_kind",
+      "new_address_line_1",
+      "new_address_pincode",
+      "new_address_city_state",
+      "address_proof"
+    ],
+    "skip": [],
+    "force": {
+      "bank_name": "BANK OF BARODA",
+      "date": "@today",
+      "request_count": "1",
+      "req_address": "yes"
+    },
+    "optional": []
+  },
+  "aadhaar_seeding": {
+    "label": {
+      "en": "Link my Aadhaar to my account (for government benefits)",
+      "gu": "મારા ખાતા સાથે આધાર જોડવો (સરકારી સહાય માટે)",
+      "hi": "मेरे खाते से आधार जोड़ना (सरकारी लाभ के लिए)",
+      "mr": "माझ्या खात्याला आधार जोडणे (सरकारी लाभासाठी)"
+    },
+    "documents": [
+      {
+        "en": "Your account passbook or cheque book, to show the account number",
+        "gu": "ખાતા નંબર બતાવવા પાસબુક કે ચેકબુક",
+        "hi": "खाता नंबर दिखाने के लिए पासबुक या चेकबुक",
+        "mr": "खाते क्रमांक दाखवण्यासाठी पासबुक किंवा चेकबुक"
+      },
+      {
+        "en": "Aadhaar card, original and a self-signed copy",
+        "gu": "આધાર કાર્ડ, અસલ અને સહી કરેલી નકલ",
+        "hi": "आधार कार्ड, असल और स्व-हस्ताक्षरित प्रति",
+        "mr": "आधार कार्ड, मूळ आणि सही केलेली प्रत"
+      }
+    ],
+    "require": [
+      "branch",
+      "applicant_name",
+      "account_no",
+      "mobile",
+      "aadhaar_no"
+    ],
+    "skip": [],
+    "force": {
+      "bank_name": "BANK OF BARODA",
+      "date": "@today",
+      "request_count": "1",
+      "req_aadhaar": "yes"
+    },
+    "optional": []
+  },
+  "pan_update": {
+    "label": {
+      "en": "Add or update my PAN",
+      "gu": "મારો PAN ઉમેરવો કે બદલવો",
+      "hi": "मेरा PAN जोड़ना या बदलना",
+      "mr": "माझा PAN जोडणे किंवा बदलणे"
+    },
+    "documents": [
+      {
+        "en": "Your account passbook or cheque book, to show the account number",
+        "gu": "ખાતા નંબર બતાવવા પાસબુક કે ચેકબુક",
+        "hi": "खाता नंबर दिखाने के लिए पासबुक या चेकबुक",
+        "mr": "खाते क्रमांक दाखवण्यासाठी पासबुक किंवा चेकबुक"
+      },
+      {
+        "en": "PAN card, original and a self-signed copy",
+        "gu": "PAN કાર્ડ, અસલ અને સહી કરેલી નકલ",
+        "hi": "PAN कार्ड, असल और स्व-हस्ताक्षरित प्रति",
+        "mr": "PAN कार्ड, मूळ आणि सही केलेली प्रत"
+      }
+    ],
+    "require": [
+      "branch",
+      "applicant_name",
+      "account_no",
+      "mobile",
+      "pan_no"
+    ],
+    "skip": [],
+    "force": {
+      "bank_name": "BANK OF BARODA",
+      "date": "@today",
+      "request_count": "1",
+      "req_pan": "yes"
+    },
+    "optional": []
+  },
+  "email_update": {
+    "label": {
+      "en": "Add or change my email",
+      "gu": "મારું ઈમેલ ઉમેરવું કે બદલવું",
+      "hi": "मेरा ईमेल जोड़ना या बदलना",
+      "mr": "माझा ईमेल जोडणे किंवा बदलणे"
+    },
+    "documents": [
+      {
+        "en": "Your account passbook or cheque book, to show the account number",
+        "gu": "ખાતા નંબર બતાવવા પાસબુક કે ચેકબુક",
+        "hi": "खाता नंबर दिखाने के लिए पासबुक या चेकबुक",
+        "mr": "खाते क्रमांक दाखवण्यासाठी पासबुक किंवा चेकबुक"
+      }
+    ],
+    "require": [
+      "branch",
+      "applicant_name",
+      "account_no",
+      "mobile",
+      "email"
+    ],
+    "skip": [],
+    "force": {
+      "bank_name": "BANK OF BARODA",
+      "date": "@today",
+      "request_count": "1",
+      "req_email": "yes"
+    },
+    "optional": []
+  }
+}

@@ -4,6 +4,7 @@
   "name": {
     "gu": "અટલ પેન્શન યોજના (APY)",
     "hi": "अटल पेंशन योजना (APY)",
+    "mr": "अटल पेन्शन योजना (APY)",
     "en": "Atal Pension Yojana (APY)"
   },
   "as_of": "2026-12-02",
@@ -24,6 +25,7 @@
       "say": {
         "gu": "૧૮ થી ૪૦ વર્ષના ભારતીય નાગરિક, જેમનું બચત ખાતું છે, તે જોડાઈ શકે.",
         "hi": "१८ से ४० साल के भारतीय नागरिक, जिनका बचत खाता है, जुड़ सकते हैं।",
+        "mr": "१८ ते ४० वर्षांचे भारतीय नागरिक, ज्यांचे बचत खाते आहे, सामील होऊ शकतात.",
         "en": "An Indian citizen aged 18 to 40 with a savings bank account can join."
       },
       "source_url": "https://jansuraksha.gov.in/Files/APY/English/Rules.pdf",
@@ -41,6 +43,7 @@
       "say": {
         "gu": "૧ ઑક્ટોબર ૨૦૨૨ થી, જે ઇન્કમ ટેક્સ ભરે છે કે ભર્યો છે, તે જોડાઈ શકતા નથી.",
         "hi": "१ अक्तूबर २०२२ से, जो आयकर भरते हैं या भर चुके हैं, वे नहीं जुड़ सकते।",
+        "mr": "१ ऑक्टोबर २०२२ पासून, जे आयकर भरतात किंवा भरला आहे, ते सामील होऊ शकत नाहीत.",
         "en": "Since 1 October 2022, a person who pays or has paid income tax cannot join."
       },
       "source_url": "https://www.npscra.proteantech.in/nsdl/scheme-details/APY_Subscriber_Information_Brochure-English.pdf",
@@ -59,6 +62,7 @@
       "say": {
         "gu": "૬૦ વર્ષ પછી દર મહિને ₹૧,૦૦૦ થી ₹૫,૦૦૦ પેન્શન મળે, તમે પસંદ કરો તે પ્રમાણે.",
         "hi": "६० साल के बाद हर महीने ₹१,००० से ₹५,००० पेंशन मिलती है, जो आप चुनें।",
+        "mr": "६० वर्षांनंतर दरमहा ₹१,००० ते ₹५,००० पेन्शन मिळते, तुम्ही निवडाल तेवढी.",
         "en": "After 60 you get a pension of ₹1,000 to ₹5,000 a month, as you choose."
       },
       "source_url": "https://jansuraksha.gov.in/Files/APY/English/Rules.pdf",
@@ -77,6 +81,7 @@
       "say": {
         "gu": "ફાળો ૬૦ વર્ષ સુધી ખાતામાંથી આપમેળે કપાય: દર મહિને, ત્રણ મહિને કે છ મહિને. રકમ બેંક કહેશે.",
         "hi": "अंशदान ६० साल तक खाते से अपने आप कटता है: हर महीने, तीन महीने या छह महीने पर। राशि बैंक बताएगा।",
+        "mr": "अंशदान ६० वर्षांपर्यंत खात्यातून आपोआप कापले जाते: दर महिन्याला, तीन महिन्यांनी किंवा सहा महिन्यांनी. रक्कम बँक सांगेल.",
         "en": "The contribution is taken from the account by itself until 60: monthly, quarterly or half-yearly. The bank tells you the amount."
       },
       "source_url": "https://jansuraksha.gov.in/Files/APY/English/Rules.pdf",
@@ -93,6 +98,7 @@
   "disclaimer": {
     "gu": "આ માહિતી અટલ પેન્શન યોજનાના સરકારી જાહેરનામા અને PFRDA ની રેકોર્ડ રાખતી એજન્સીની પુસ્તિકા પરથી {as_of} ના રોજ લીધેલી છે. સરકાર તે બદલી શકે છે. શાખામાં ખાતરી કરી લેવી.",
     "hi": "यह जानकारी अटल पेंशन योजना की सरकारी अधिसूचना और PFRDA की रिकॉर्ड रखने वाली एजेंसी की पुस्तिका से {as_of} को ली गई है। सरकार इसे बदल सकती है। शाखा में पुष्टि कर लें।",
+    "mr": "ही माहिती अटल पेन्शन योजनेच्या सरकारी अधिसूचनेतून आणि PFRDA च्या नोंदी ठेवणाऱ्या संस्थेच्या पुस्तिकेतून {as_of} रोजी घेतली आहे. सरकार ती बदलू शकते. शाखेत खात्री करून घ्या.",
     "en": "This is from the Government notification for Atal Pension Yojana and the brochure of PFRDA's recordkeeping agency, as read on {as_of}. The Government may change it. Confirm at the branch."
   }
 }

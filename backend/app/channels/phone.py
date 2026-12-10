@@ -48,6 +48,7 @@ from pathlib import Path
 from typing import Any, Protocol
 
 from app.agent.intents import _language_target  # the engine's own list of language names
+from app.language.place_speech import for_speech
 from app.agent.orchestrator import ConversationEngine, SessionNotFound
 from app.agent.strings import loc, t
 from app.agent.yesno import YesNo, read_yes_no
@@ -429,7 +430,9 @@ def voice_pieces(speech: Any, text: str, language: str) -> list[str]:
     A sentence that is the same on every call stands alone, so its kept sound
     can be played. The sentences between them are cut as before
     (``_stream_pieces``). A voice with no kept sentences gets exactly the old cut.
+    Places in capitals are said in the caller's script ("RAJKOT" -> "રાજકોટ").
     """
+    text = for_speech(text, language)
     fixed = getattr(speech, "fixed", None)
     if fixed is None or not FIXED.on:
         return [_for_voice(piece) for piece in _stream_pieces(text)]
@@ -462,7 +465,7 @@ def fixed_sentences(packs: Any, lang: Language) -> list[str]:
     from app.agent.confirm import options_text
     from app.agent.handlers.answer import MAX_SPOKEN_CHOICES
     from app.agent.handlers.common import _same_leader
-    from app.agent.strings import S, lang_key
+    from app.agent.strings import S, ask_question, lang_key
 
     texts: list[str] = []
     for key in sorted(S):
@@ -477,11 +480,11 @@ def fixed_sentences(packs: Any, lang: Language) -> list[str]:
             label = loc(f.label, lang)
             if not label:
                 continue
-            texts.append(t("ask_field", lang, label=label))
+            texts.append(ask_question(label, lang))
             if _same_leader(pack, f):
                 texts.append(t("ask_same_as", lang, label=label))
             if f.type is FieldType.ENUM and 2 <= len(f.options or {}) <= MAX_SPOKEN_CHOICES:
-                texts.append(t("ask_choice", lang, label=label, options=options_text(f, lang, heard_only=True)))
+                texts.append(ask_question(label, lang, options_text(f, lang, heard_only=True)))
     seen: dict[str, None] = {}
     for text in texts:
         for sentence in _cut(text):
@@ -1211,7 +1214,27 @@ class PhoneCall:
                 return
         if self._email_in_halves(reply) or self._offer_own_number(reply):
             return
-        self._say(f"{self._with_what_is_left(reply)} {self._hint(reply)}".strip())
+        said = f"{self._with_what_is_left(reply)} {self._hint(reply)}".strip()
+        shorter = self._shorter_repeat(said)
+        if shorter is None:
+            self._say(said)
+        else:
+            self._say(shorter, remember=False)  # the whole question stays the one to repeat
+
+    def _shorter_repeat(self, said: str) -> str | None:
+        """The engine's "please say yes or no", then its whole question again: only the end of it.
+
+        On a voice test the account's explanation (about ninety seconds of speech)
+        was said again in full after every unclear answer. The phone's own re-ask
+        already says only the question; the engine's repeat now does the same.
+        """
+        before = self._prompt.strip()
+        if not before or not said.endswith(before) or said == before:
+            return None
+        if len(_sentences(before)) <= RE_ASK_SENTENCES:
+            return None
+        head = said[: -len(before)].strip()
+        return f"{head} {self._re_ask()}".strip()
 
     def _email_in_halves(self, reply: Any) -> bool:
         """The engine asks for the email again: the whole address was not understood. Ask for half."""

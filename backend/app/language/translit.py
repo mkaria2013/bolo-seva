@@ -116,6 +116,23 @@ EXCEPTIONS: dict[str, str] = {
     "સ્ટેટ": "STATE", "स्टेट": "STATE", "નેશનલ": "NATIONAL", "नेशनल": "NATIONAL",
     "સેન્ટ્રલ": "CENTRAL", "सेंट्रल": "CENTRAL", "યુનિયન": "UNION", "यूनियन": "UNION",
     "કો-ઓપરેટિવ": "CO-OPERATIVE", "કોઓપરેટિવ": "CO-OPERATIVE", "को-ऑपरेटिव": "CO-OPERATIVE",
+    # More English words of Indian addresses, letter by letter "YUNIVRSITI", "SETELAIT".
+    "યુનિવર્સિટી": "UNIVERSITY", "युनिवर्सिटी": "UNIVERSITY", "यूनिवर्सिटी": "UNIVERSITY",
+    "સેટેલાઇટ": "SATELLITE", "સેટેલાઈટ": "SATELLITE", "सैटेलाइट": "SATELLITE", "सॅटेलाइट": "SATELLITE",
+    "એરિયા": "AREA", "एरिया": "AREA", "ગાર્ડન": "GARDEN", "गार्डन": "GARDEN",
+    "રેસિડેન્સી": "RESIDENCY", "रेसिडेंसी": "RESIDENCY", "હાઇટ્સ": "HEIGHTS", "हाइट्स": "HEIGHTS",
+    "ટેનામેન્ટ": "TENAMENT", "ટેનામેન્ટ્સ": "TENAMENTS", "એસ્ટેટ": "ESTATE", "इस्टेट": "ESTATE",
+    "ઇન્ડસ્ટ્રિયલ": "INDUSTRIAL", "इंडस्ट्रियल": "INDUSTRIAL", "પ્લાઝા": "PLAZA", "प्लाजा": "PLAZA",
+    "સ્ક્વેર": "SQUARE", "स्क्वेयर": "SQUARE", "લેન": "LANE", "लेन": "LANE",
+    "ન્યુ": "NEW", "ન્યૂ": "NEW", "न्यू": "NEW", "ઓલ્ડ": "OLD", "ओल्ड": "OLD",
+    "ઈસ્ટ": "EAST", "ઇસ્ટ": "EAST", "ईस्ट": "EAST", "વેસ્ટ": "WEST", "वेस्ट": "WEST",
+    "નોર્થ": "NORTH", "नॉर्थ": "NORTH", "સાઉથ": "SOUTH", "साउथ": "SOUTH",
+    "પેલેસ": "PALACE", "पैलेस": "PALACE", "શોપ": "SHOP", "शॉप": "SHOP", "મોલ": "MALL", "मॉल": "MALL",
+    # Heard on the website voice test, 10 December 2026: "સાંઈ દર્શન" printed SANI, "મેઇન બજાર"
+    # MEIN BAJAR, "એમજી રોડ" EMJI ROAD.
+    "સાંઈ": "SAI", "સાઈ": "SAI", "સાંઇ": "SAI", "साईं": "SAI", "साई": "SAI",
+    "મેઇન": "MAIN", "મેઈન": "MAIN", "मेन": "MAIN", "બજાર": "BAZAR", "બઝાર": "BAZAR", "बाजार": "BAZAR", "बाज़ार": "BAZAR",
+    "એમજી": "MG", "એમ.જી.": "MG", "एमजी": "MG", "एम.जी.": "MG",
     # --- Marathi -----------------------------------------------------------------
     # Surnames and first names as Marathi speakers write them on an Aadhaar card.
     # The rules above give KULAKRNI, PAVAR, CHAVHAN, JNANESHVAR: Marathi keeps the
@@ -283,5 +300,8 @@ def to_latin_caps(text: str) -> str:
     # Gujarati "જ્ઞ" is written GN in names: Pragnesh, Yagnesh, Gnan. Letter by letter it
     # comes out JN ("PRAJNESH"), which no one of that name writes. Heard on a live call.
     text = text.replace("જ્ઞ", "ગ્ન")
+    # The danda ends a sentence in what speech-to-text writes ("... સરદારનગર।"). Joined to
+    # the last word it changed its spelling: "SARDARANGAR", "RAMANGAR". It is a full stop.
+    text = text.replace("।", ". ").replace("॥", ". ")
     words = [w for w in re.split(r"\s+", text.strip()) if w]
     return plain_latin(" ".join(_word(w) for w in words)).upper()

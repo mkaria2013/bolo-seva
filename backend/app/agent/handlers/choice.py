@@ -122,9 +122,11 @@ class ChoiceMixin:
         return None
 
     def _banks(self) -> dict[str, list[FormPack]]:
-        """Each bank code with its form packs, in pack order."""
+        """Each bank code with its form packs, in pack order. An unlisted pack is not offered."""
         banks: dict[str, list[FormPack]] = {}
         for pk in self.packs.packs.values():
+            if not pk.source.listed:
+                continue
             banks.setdefault(pk.source.bank.code, []).append(pk)
         return banks
 

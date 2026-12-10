@@ -306,6 +306,16 @@ def _any_phrase(phrases: list[list[str]], toks: list[str]) -> bool:
     return any(phrase_in(p, toks) for p in phrases)
 
 
+# Short and long i and u, which speech-to-text swaps freely: "મોબાઈલ" for the label's
+# "મોબાઇલ" named no box at all (website voice test, 10 December 2026). Used only to
+# match a box's name.
+_VOWEL_LENGTH = str.maketrans({"ઈ": "ઇ", "ી": "િ", "ઊ": "ઉ", "ૂ": "ુ", "ई": "इ", "ी": "ि", "ऊ": "उ", "ू": "ु"})
+
+
+def _same_length(toks: list[str]) -> list[str]:
+    return [t.translate(_VOWEL_LENGTH) for t in toks]
+
+
 def match_field_by_label(
     toks: list[str], fields: Sequence[FieldDef], *, whole: bool = False, loose: bool = False
 ) -> tuple[str | None, int]:
@@ -315,12 +325,13 @@ def match_field_by_label(
     "ગાર્ડિયન નામ" does not name "પૂરું નામ" just because both have "નામ".
     """
     scores: dict[str, int] = {}
+    toks = _same_length(toks)
     for f in fields:
         best = 0
         for label in (f.label.en, f.label.gu, f.label.hi, f.label.mr, f.id.replace("_", " ")):
             if not label:
                 continue
-            lt = tokens(label)
+            lt = _same_length(tokens(label))
             if phrase_in(lt, toks):
                 best = max(best, 10 + len(lt))
                 continue

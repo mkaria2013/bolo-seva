@@ -1509,8 +1509,11 @@ def test_with_no_folder_a_reply_is_cut_exactly_as_before() -> None:
     assert not phone_channel.FIXED.on
     text = "સરસ. જાતિ: પુરુષ. અટક કહો. RAJKOT બરાબર?"
     speech = phone_channel.RouterSpeech(_Providers())
+    # The cut is the old one. Only a place in capitals is said in Gujarati ("RAJKOT" -> "રાજકોટ").
+    said = phone_channel.for_speech(text, GU.value)
+    assert "રાજકોટ" in said
     assert phone_channel.voice_pieces(speech, text, GU.value) == [
-        phone_channel._for_voice(piece) for piece in phone_channel._stream_pieces(text)
+        phone_channel._for_voice(piece) for piece in phone_channel._stream_pieces(said)
     ]
 
 
@@ -1561,3 +1564,34 @@ def test_the_trace_is_off_unless_asked_for_and_hides_every_digit(phone, caplog) 
     assert any(" heard " in m for m in lines) and any(" said " in m for m in lines)
     assert not any(ch.isdigit() for m in lines for ch in m.split("]: ", 1)[1])
 
+
+
+def test_the_engine_asking_its_long_question_again_says_only_the_end_of_it(phone) -> None:
+    """A voice test: the account's whole explanation was said again after every unclear answer."""
+    long_question = "પહેલું વાક્ય. બીજું વાક્ય. ત્રીજું વાક્ય. ચોથું વાક્ય. આ ખાતું ખોલવું છે?"
+    line, voice, turns, restore = _call_at_the_email_question(phone, long_question)
+    try:
+        first = line.say("કંઈક")
+        assert "પહેલું વાક્ય" in first  # the first time, all of it
+        line.call.engine.run_turn = lambda *a, **k: type(
+            "R", (), {"language": GU, "state": AgentState.FILLING, "current_field": None,
+                      "agent_text": "કૃપા કરીને 'હા' કે 'ના' કહો. " + long_question,
+                      "progress": None, "needs_confirm": False})()
+        again = line.say("કંઈક બીજું")
+        assert "'હા' કે 'ના'" in again and "આ ખાતું ખોલવું છે?" in again
+        assert "પહેલું વાક્ય" not in again
+        assert "પહેલું વાક્ય" in line.call._prompt  # "repeat" still says all of it
+    finally:
+        restore()
+
+
+def test_a_short_question_asked_again_is_said_whole(phone) -> None:
+    line, voice, turns, restore = _call_at_the_email_question(phone, "અટક કહો.")
+    try:
+        line.say("કંઈક")
+        line.call.engine.run_turn = lambda *a, **k: type(
+            "R", (), {"language": GU, "state": AgentState.FILLING, "current_field": None,
+                      "agent_text": "ફરીથી કહો. અટક કહો.", "progress": None, "needs_confirm": False})()
+        assert "ફરીથી કહો. અટક કહો." in line.say("કંઈક બીજું")
+    finally:
+        restore()

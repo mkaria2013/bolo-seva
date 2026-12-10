@@ -61,6 +61,7 @@ from app.agent import orchestrator
 from app.agent.strings import t
 from app.api.limits import refuse_foreign_origin
 from app.forms.models import Language, TurnRequest, TurnResponse, WsEvent, WsEventName
+from app.language.place_speech import for_speech
 from app.ws.hints import FREE, YES_NO, expect_kind
 from app.ws.transcriber import SpeechUnavailable
 
@@ -687,6 +688,7 @@ class _Connection:
 
     async def _speak(self, turn_id: str, text: str, language: str) -> None:
         """Synthesise one reply and stream it. No server voice: the browser speaks it."""
+        text = for_speech(text, language)  # "RAJKOT, GUJARAT" said as "રાજકોટ, ગુજરાત"
         synthesizer = get_synthesizer()
         started = time.perf_counter()
         audio, mime, provider = b"", "", ""
