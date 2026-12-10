@@ -39,6 +39,11 @@ _SAME_WORDS = [tokens(p) for p in [
 ]]
 
 
+# "એ જ" as speech-to-text writes it in English letters: "Age." on a voice test, which was
+# then printed as the permanent address. Only as the whole answer: "old age home" is an address.
+_SAME_HEARD_ALONE = [["age"], ["aj"], ["a", "j"], ["ej"], ["e", "j"], ["aye", "j"], ["ae", "j"]]
+
+
 def _same_source(f: FieldDef) -> str:
     layout = f.render.format or ""
     return layout.split(":", 1)[1] if layout.startswith("same_as:") else ""
@@ -61,6 +66,8 @@ def _says_same(text: str) -> bool:
     toks = tokens(text)
     if not toks or len(toks) > 6:
         return False
+    if toks in _SAME_HEARD_ALONE:
+        return True
     return any(phrase_in(p, toks) for p in _SAME_WORDS) or read_yes_no(text) is YesNo.YES
 
 

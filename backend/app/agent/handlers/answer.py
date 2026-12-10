@@ -122,6 +122,10 @@ def _whole_answer_kind(text: str) -> FieldType | None:
     return None
 
 
+
+# Boxes for one part of a name, where a spelled name is one word.
+_ONE_WORD_NAMES = ("first_name", "middle_name", "last_name")
+
 class AnswerMixin:
     """The FILLING state. Needs ``self._plan``, ``self.assist``, ``self.confirm_mode`` and ``self.today``."""
 
@@ -452,7 +456,8 @@ class AnswerMixin:
         if ex.original and ex.original != ex.value:
             # What will print, with the customer's own words. On a call both are the same
             # sounds said twice, so the caller hears their own words once.
-            shown = ex.original if s.channel == "phone" else f"{shown} ({ex.original})"
+            # On a call the words heard keep speech-to-text's full stop: "...સરદારનગર. . પિન કોડ".
+            shown = ex.original.rstrip(" .।") if s.channel == "phone" else f"{shown} ({ex.original})"
         # The same words after every answer are tiring to hear twenty times on a call.
         ack = _PHONE_ACKS[len(s.values) % len(_PHONE_ACKS)] if s.channel == "phone" else "implicit_ack"
         turn.say(t(ack, lang, label=loc(f.label, lang), value=shown))
@@ -543,8 +548,15 @@ class AnswerMixin:
         checks as any answer, then a letter-by-letter read-back and the customer's yes."""
         lang = s.language
         latin = spell(text)
-        if latin is None and text.strip().replace(" ", "").isascii() and text.strip().replace(" ", "").isalpha():
-            latin = " ".join(text.upper().split())  # typed, or heard as one Latin word
+        # Speech-to-text joins the letters it heard and ends with a full stop: "બી ઓ આર એ ડી"
+        # came back as "BORAD." on a voice test, and the stop made it "not a spelling".
+        plain = text.strip().strip(".।,?!").strip()
+        if latin is None and plain.replace(" ", "").isascii() and plain.replace(" ", "").isalpha():
+            latin = " ".join(plain.upper().split())  # typed, or heard as one Latin word
+            if s.channel == "phone" and plain.isupper() and f.id.endswith(_ONE_WORD_NAMES):
+                # Letters said one by one, which speech-to-text grouped in its own way:
+                # "એસ ડબલ્યુ એ પી એન આય એલ" came back as "SWAP NIL." on a voice test.
+                latin = latin.replace(" ", "")
         if latin is None:
             turn.say(t("spell_again", lang))
             turn.ask = False  # not "say the first name": that is what failed

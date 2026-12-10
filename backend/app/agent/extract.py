@@ -380,6 +380,8 @@ def extract(
             return _bad("empty")  # "હા" is not an address: ask for the value again
         said = clean
         if _is_address_line(field):
+            # Speech-to-text ends what it heard with a full stop ("... સરદારનગર।"): not part of an address.
+            clean = clean.strip().rstrip("।॥.").strip() or clean
             # "બાર શાંતિનગર" prints as 12 SHANTINAGAR, "એ ચાર" as A 4, and the
             # sentence around the address ("મારું સરનામું ... છે") is not printed.
             clean = normalize_address(clean) or clean

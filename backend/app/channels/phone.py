@@ -1211,7 +1211,27 @@ class PhoneCall:
                 return
         if self._email_in_halves(reply) or self._offer_own_number(reply):
             return
-        self._say(f"{self._with_what_is_left(reply)} {self._hint(reply)}".strip())
+        said = f"{self._with_what_is_left(reply)} {self._hint(reply)}".strip()
+        shorter = self._shorter_repeat(said)
+        if shorter is None:
+            self._say(said)
+        else:
+            self._say(shorter, remember=False)  # the whole question stays the one to repeat
+
+    def _shorter_repeat(self, said: str) -> str | None:
+        """The engine's "please say yes or no", then its whole question again: only the end of it.
+
+        On a voice test the account's explanation (about ninety seconds of speech)
+        was said again in full after every unclear answer. The phone's own re-ask
+        already says only the question; the engine's repeat now does the same.
+        """
+        before = self._prompt.strip()
+        if not before or not said.endswith(before) or said == before:
+            return None
+        if len(_sentences(before)) <= RE_ASK_SENTENCES:
+            return None
+        head = said[: -len(before)].strip()
+        return f"{head} {self._re_ask()}".strip()
 
     def _email_in_halves(self, reply: Any) -> bool:
         """The engine asks for the email again: the whole address was not understood. Ask for half."""
