@@ -128,6 +128,11 @@ EXCEPTIONS: dict[str, str] = {
     "ઈસ્ટ": "EAST", "ઇસ્ટ": "EAST", "ईस्ट": "EAST", "વેસ્ટ": "WEST", "वेस्ट": "WEST",
     "નોર્થ": "NORTH", "नॉर्थ": "NORTH", "સાઉથ": "SOUTH", "साउथ": "SOUTH",
     "પેલેસ": "PALACE", "पैलेस": "PALACE", "શોપ": "SHOP", "शॉप": "SHOP", "મોલ": "MALL", "मॉल": "MALL",
+    # Heard on the website voice test, 10 December 2026: "સાંઈ દર્શન" printed SANI, "મેઇન બજાર"
+    # MEIN BAJAR, "એમજી રોડ" EMJI ROAD.
+    "સાંઈ": "SAI", "સાઈ": "SAI", "સાંઇ": "SAI", "साईं": "SAI", "साई": "SAI",
+    "મેઇન": "MAIN", "મેઈન": "MAIN", "मेन": "MAIN", "બજાર": "BAZAR", "બઝાર": "BAZAR", "बाजार": "BAZAR", "बाज़ार": "BAZAR",
+    "એમજી": "MG", "એમ.જી.": "MG", "एमजी": "MG", "एम.जी.": "MG",
     # --- Marathi -----------------------------------------------------------------
     # Surnames and first names as Marathi speakers write them on an Aadhaar card.
     # The rules above give KULAKRNI, PAVAR, CHAVHAN, JNANESHVAR: Marathi keeps the

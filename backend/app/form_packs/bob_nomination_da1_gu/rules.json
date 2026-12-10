@@ -1,0 +1,11 @@
+{
+  "nominee_minor": {
+    "trigger": "age(nominee_dob) < 18",
+    "effects": [
+      "require:guardian_name",
+      "require:guardian_relationship",
+      "require:guardian_place"
+    ],
+    "note": "Section 4 of the form: the guardian's details when a nominee is a minor."
+  }
+}

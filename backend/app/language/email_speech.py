@@ -42,6 +42,7 @@ from app.validators.email import validate_email
 # Words for "@". Longest first, so "at the rate of" is not cut short.
 _AT = [
     "at the rate of", "at the rate", "at sign", "at symbol", "at",
+    "at the red", "એટ ધ રેડ", "एट द रेड",
     "એટ ધ રેટ ઓફ", "એટ ધ રેટ", "ઍટ ધ રેટ", "એટ ધી રેટ", "એટ દ રેટ", "એટ ધ રેઇટ", "એટધરેટ", "એટરેટ", "એટ", "ઍટ",
     "एट द रेट ऑफ़", "एट द रेट ऑफ", "एट द रेट", "ऐट द रेट", "एट दी रेट", "एट", "ऐट",
     # Marathi writes the English "at" as "ॲट" (one letter) or "अॅट" (two).
@@ -52,7 +53,7 @@ _UNDERSCORE = ["underscore", "under score", "અન્ડરસ્કોર", "�
 _DASH = ["dash", "hyphen", "minus", "ડેશ", "હાઇફન", "डैश", "हाइफ़न", "हाइफन", "डॅश", "हायफन"]
 
 # "@ the rate": the service wrote the sign and left the rest of "at the rate (of)" behind.
-_AFTER_AT = ["the rate of", "the rate", "ધ રેટ ઓફ", "ધ રેટ", "ધી રેટ", "દ રેટ", "રેટ", "द रेट ऑफ", "द रेट", "रेट", "the", "ધ", "द"]
+_AFTER_AT = ["the rate of", "the rate", "the red", "ધ રેડ", "द रेड", "ધ રેટ ઓફ", "ધ રેટ", "ધી રેટ", "દ રેટ", "રેટ", "द रेट ऑफ", "द रेट", "रेट", "the", "ધ", "द"]
 
 # Mail services and endings people name in their own script.
 _DOMAINS = {
@@ -76,6 +77,7 @@ _AROUND = {
 }
 
 _SIGNS = "@._-"
+_ENDINGS = {"com", "in", "net", "org", "co", "કોમ", "कॉम"}
 _PIECE = re.compile(r"[@._\-]|[^\s@._\-]+")
 
 
@@ -89,9 +91,13 @@ def _replace_words(text: str, words: list[str], sign: str) -> str:
     return text
 
 
+_ENGLISH_DIGITS = {"zero": "0", "one": "1", "two": "2", "three": "3", "four": "4", "five": "5",
+                   "six": "6", "seven": "7", "eight": "8", "nine": "9"}
+
+
 def _latin(word: str) -> str:
     """One word of an address in the letters an address is written in."""
-    known = _DOMAINS.get(word)
+    known = _DOMAINS.get(word) or _ENGLISH_DIGITS.get(word)  # "one two": 12, as in Gujarati
     if known:
         return known
     if not word.isascii():
@@ -146,7 +152,8 @@ def _eight_the_rate(said: str) -> str:
     """
     if "@" in said:
         return said
-    rate = "|".join(re.escape(_norm(w)) for w in ("the rate of", "the rate", "ધ રેટ ઓફ", "ધ રેટ", "ધી રેટ", "द रेट ऑफ", "द रेट"))
+    # "rate" is heard as "red" too ("128 ધ રેડ જીમેલ ડોટ કોમ", Gnani, 10 December 2026).
+    rate = "|".join(re.escape(_norm(w)) for w in ("the rate of", "the rate", "the red", "ધ રેટ ઓફ", "ધ રેટ", "ધી રેટ", "ધ રેડ", "द रेट ऑफ", "द रेट", "द रेड"))
     return re.sub(rf"8\s*(?:{rate})(?![^\s@._\-])", " @ ", said, count=1)
 
 
@@ -224,6 +231,8 @@ def parse_spoken_email(text: str) -> str | None:
             return str(checked.value)
 
     said = _norm(raw).replace("।", " ").replace(",", " ")
+    # "123@therategmail.com" (Gnani, 10 December 2026): the rest of "at the rate" glued to the host.
+    said = re.sub(r"@\s*the\s*ra(?:te|d)(?:\s*of)?(?=\s*[a-z])", "@", said)
     said = _eight_the_rate(said)
     said = _replace_words(said, _AT, "@")
     said = _replace_words(said, _DOT, ".")
@@ -240,6 +249,9 @@ def parse_spoken_email(text: str) -> str | None:
     while pieces and (pieces[-1] in _AROUND or pieces[-1] in _SIGNS):
         pieces.pop()
 
+    # The ending heard twice: "PRAGNESH.BORAD12@gmail.com com." gave ...GMAIL.COMCOM.
+    while len(pieces) >= 3 and pieces[-1] == pieces[-2] and pieces[-1] in _ENDINGS:
+        pieces.pop()
     candidate = "".join(_written(pieces))
     candidate = re.sub(r"\.{2,}", ".", candidate)
     if candidate.count("@") != 1:

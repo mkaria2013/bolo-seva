@@ -127,7 +127,11 @@ def format_value(
         return None, None
 
     if field.type is FieldType.DATE and isinstance(value, str):
-        text, err = _format_date(value, field.render.format)
+        layout = field.render.format
+        if layout and layout.startswith("copy_of:"):
+            # "copy_of:dob|DD": a copy of a date prints its own piece of it.
+            layout = layout.partition("|")[2] or None
+        text, err = _format_date(value, layout)
         if err:
             return None, FillIssue(field.id, "bad_date", err)
     elif field.type is FieldType.ENUM and isinstance(value, str):
@@ -730,13 +734,15 @@ def rupees_in_words(amount: int) -> str:
 
 
 def apply_derived(pack: FormPack, values: Mapping[str, FieldValue]) -> dict[str, FieldValue]:
-    """Boxes that repeat another answer: render.format "copy_of:<field>" prints it again,
-    "words_of:<field>" prints an amount in words. Asked once, printed everywhere, always
-    the same: the two copies of a slip can never disagree."""
+    """Boxes that repeat another answer: render.format "copy_of:<field>" prints it again
+    ("copy_of:dob|DD" prints only the day of a date), "words_of:<field>" prints an amount
+    in words. Asked once, printed everywhere, always the same: the two copies of a slip
+    can never disagree."""
     out = dict(values)
     for fld in pack.fieldmap.fields:
         layout = fld.render.format or ""
         kind, _, source = layout.partition(":")
+        source = source.partition("|")[0]
         if kind not in ("copy_of", "words_of") or out.get(source) in (None, ""):
             continue
         raw = out[source]

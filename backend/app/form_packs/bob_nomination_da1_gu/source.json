@@ -1,0 +1,28 @@
+{
+  "form_id": "bob_nomination_da1_gu",
+  "version": "DA-1 (Gujarati) VER.2.1",
+  "bank": {
+    "code": "BARB",
+    "name": {
+      "en": "Bank of Baroda",
+      "gu": "બેંક ઓફ બરોડા",
+      "hi": "बैंक ऑफ़ बड़ौदा",
+      "mr": "बँक ऑफ बडोदा"
+    }
+  },
+  "title": {
+    "en": "Nomination form DA-1 (Gujarati)",
+    "gu": "નોમિનેશન ફોર્મ ડીએ-૧ (ગુજરાતી)",
+    "hi": "नामांकन फॉर्म डीए-1 (गुजराती)",
+    "mr": "नामांकन फॉर्म डीए-1 (गुजराती)"
+  },
+  "official_page": "https://bankofbaroda.bank.in/hi-in/download-forms/regional-language-form",
+  "pdf_url": "https://bankofbaroda.bank.in/-/media/project/bob/countrywebsites/india/content/download-forms/regional-language-form/gujarathi-language-stationery/nomination-form-gujarati-16-07.pdf",
+  "sha256": "ae311884a634a4400462ded7cc2d384563eb7d396388251274e1dae6959dadce",
+  "downloaded_at": "2026-12-10",
+  "pages": 2,
+  "verified": false,
+  "verification_note": "The bank's own Gujarati file, unmodified. Positions measured from the page's lines and table. Nobody has checked them against a branch copy. See README.md.",
+  "specimen": false,
+  "listed": false
+}

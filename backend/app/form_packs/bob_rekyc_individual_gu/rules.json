@@ -1,0 +1,11 @@
+{
+  "minor": {
+    "trigger": "age(dob) < 18",
+    "effects": [
+      "block:[gender, occupation, income_band, mobile, address_line_1, address_pincode, city_state, pan_no, email]",
+      "say:rekyc_gu_minor_not_here",
+      "refuse:minor_not_on_this_form"
+    ],
+    "note": "A child's Re-KYC is done at the branch with the guardian."
+  }
+}

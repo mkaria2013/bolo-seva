@@ -138,3 +138,55 @@ def test_two_words_typed_on_the_web_stay_two_words(registry: Any) -> None:
     engine, sid = _spelling(registry, "applicant_first_name", "web")
     engine.run_turn(sid, "Mohammed Ali", None, "typed")
     assert _held(engine, sid) == "MOHAMMED ALI"
+
+
+# --- heard on the website voice test, 10 December 2026 ----------------------------------------
+
+
+def test_at_the_rate_heard_as_the_red_is_still_the_at_sign() -> None:
+    from app.language.email_speech import parse_spoken_email
+
+    assert parse_spoken_email("પ્રજ્ઞેશ ડોટ બોરડ 128 ધ રેડ જીમેલ ડોટ કોમ.") == "pragnesh.borad12@gmail.com"
+    assert parse_spoken_email("ramesh at the red gmail dot com") == "ramesh@gmail.com"
+
+
+def test_an_ending_heard_twice_is_written_once() -> None:
+    from app.language.email_speech import parse_spoken_email
+
+    assert parse_spoken_email("PRAGNESH.BORAD12@gmail.com com.") == "pragnesh.borad12@gmail.com"
+
+
+def test_english_digit_words_in_an_email_are_digits() -> None:
+    from app.language.email_speech import parse_spoken_email
+
+    assert parse_spoken_email("anita underscore desai one two at the rate yahoo dot com") == "anita_desai12@yahoo.com"
+    assert parse_spoken_email("someone at gmail dot com") == "someone@gmail.com"  # a word holding "one" stays
+
+
+def test_english_address_words_said_in_gujarati_and_hindi() -> None:
+    from app.language.translit import to_latin_caps
+
+    assert to_latin_caps("સાંઈ દર્શન એપાર્ટમેન્ટ") == "SAI DARSHAN APARTMENT"
+    assert to_latin_caps("મેઈન બજાર") == "MAIN BAZAR"
+    assert to_latin_caps("એમજી રોડ") == "MG ROAD"
+    assert to_latin_caps("साईं कृपा") == "SAI KRUPA"
+
+
+def test_a_not_split_off_a_choice_keeps_its_meaning() -> None:
+    """ "અપરિણીત" heard as "અં પરિણીત" was ticked married, the opposite."""
+    from app.agent.extract import extract
+    from app.forms.pack import PACKS_DIR, load_all
+
+    marital = load_all(PACKS_DIR).get("bob_aof_individual").fieldmap.get("marital_status")
+    assert extract(marital, "અં પરિણીત").value == "single"
+    assert extract(marital, "अ विवाहित").value == "single"
+    assert extract(marital, "પરિણીત").value == "married"
+    assert extract(marital, "હું પરિણીત છું").value == "married"
+
+
+def test_the_rate_glued_to_the_mail_host_is_dropped() -> None:
+    from app.language.email_speech import parse_spoken_email
+
+    assert parse_spoken_email("મારું ઈમેલ રમેશ પટેલ 123@therategmail.com છે.") == "rameshpatel123@gmail.com"
+    assert parse_spoken_email("ramesh@therate gmail.com") == "ramesh@gmail.com"
+    assert parse_spoken_email("theresa@gmail.com") == "theresa@gmail.com"  # a name that starts with "the" is kept

@@ -1,0 +1,70 @@
+{
+  "nominate_savings": {
+    "label": {
+      "en": "Add a nominee to my savings account",
+      "gu": "મારા બચત ખાતામાં નોમિની ઉમેરવો",
+      "hi": "मेरे बचत खाते में नॉमिनी जोड़ना",
+      "mr": "माझ्या बचत खात्यात नॉमिनी जोडणे"
+    },
+    "documents": [
+      {
+        "en": "Your passbook or deposit receipt, to show the account number",
+        "gu": "ખાતા નંબર બતાવવા પાસબુક કે ડિપોઝિટની રસીદ",
+        "hi": "खाता नंबर दिखाने के लिए पासबुक या जमा रसीद",
+        "mr": "खाते क्रमांक दाखवण्यासाठी पासबुक किंवा ठेव पावती"
+      }
+    ],
+    "require": [
+      "branch",
+      "applicant_name",
+      "account_no",
+      "nominee_name",
+      "nominee_place",
+      "nominee_relationship",
+      "nominee_dob"
+    ],
+    "skip": [],
+    "force": {
+      "bank_name": "BANK OF BARODA",
+      "share": "100%",
+      "deposit_kind": "SAVINGS ACCOUNT"
+    },
+    "optional": [
+      "nominee_mobile"
+    ]
+  },
+  "nominate_fixed_deposit": {
+    "label": {
+      "en": "Add a nominee to my fixed deposit",
+      "gu": "મારી ફિક્સ્ડ ડિપોઝિટમાં નોમિની ઉમેરવો",
+      "hi": "मेरी फिक्स्ड डिपॉज़िट में नॉमिनी जोड़ना",
+      "mr": "माझ्या मुदत ठेवीत नॉमिनी जोडणे"
+    },
+    "documents": [
+      {
+        "en": "Your passbook or deposit receipt, to show the account number",
+        "gu": "ખાતા નંબર બતાવવા પાસબુક કે ડિપોઝિટની રસીદ",
+        "hi": "खाता नंबर दिखाने के लिए पासबुक या जमा रसीद",
+        "mr": "खाते क्रमांक दाखवण्यासाठी पासबुक किंवा ठेव पावती"
+      }
+    ],
+    "require": [
+      "branch",
+      "applicant_name",
+      "account_no",
+      "nominee_name",
+      "nominee_place",
+      "nominee_relationship",
+      "nominee_dob"
+    ],
+    "skip": [],
+    "force": {
+      "bank_name": "BANK OF BARODA",
+      "share": "100%",
+      "deposit_kind": "FIXED DEPOSIT"
+    },
+    "optional": [
+      "nominee_mobile"
+    ]
+  }
+}
