@@ -1,7 +1,7 @@
 .venv
 .env*
 tests
-data
+/data
 scripts
 **/__pycache__
 .pytest_cache
