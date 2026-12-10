@@ -148,7 +148,9 @@ def test_the_summary_sheet_carries_the_documents_and_the_receipt(keyless_setting
     from app import demo_seed
     from app.main import create_app
 
-    _, pdf = demo_seed.seed(create_app(settings=keyless_settings))
+    # An English customer: a Gujarati one gets the list in Gujarati where the machine has
+    # the font, and in English where it has not, so the words below would depend on the machine.
+    _, pdf = demo_seed.seed(create_app(settings=keyless_settings), language="en-IN")
     pages = PdfReader(io.BytesIO(pdf)).pages
     assert len(pages) == 1 + 20 + 1  # One summary sheet: the form keeps its page numbers.
     sheet = pages[0].extract_text()

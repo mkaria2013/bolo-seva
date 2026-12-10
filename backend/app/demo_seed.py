@@ -80,8 +80,12 @@ def sample_value(field: FieldDef) -> FieldValue:
     return _BY_TYPE.get(field.type) if field.type is not None else None
 
 
-def seed(app: Any, form_id: str = DEFAULT_FORM, service_id: str = DEFAULT_SERVICE) -> tuple[str, bytes]:
+def seed(
+    app: Any, form_id: str = DEFAULT_FORM, service_id: str = DEFAULT_SERVICE, language: str | None = None
+) -> tuple[str, bytes]:
     """Create a confirmed session on ``app`` and render it. Return the session id and the PDF.
+
+    ``language``: the customer's language ("en-IN"); none means the app's default, Gujarati.
 
     The session goes through the application's own engine, preflight and
     render path, so the PDF is exactly what a spoken session would produce.
@@ -98,7 +102,11 @@ def seed(app: Any, form_id: str = DEFAULT_FORM, service_id: str = DEFAULT_SERVIC
         if service_id not in pack.services:
             raise SeedError(f"{form_id} has no service {service_id!r}; it has {sorted(pack.services)}.")
 
-        state = engine.create_session(form_id=form_id, service_id=service_id)
+        from app.forms.models import Language
+
+        state = engine.create_session(
+            form_id=form_id, service_id=service_id, language=Language(language) if language else None
+        )
         required = plan(pack, service_id, {}).required
         for field_id in required:
             field = pack.fieldmap.get(field_id)
