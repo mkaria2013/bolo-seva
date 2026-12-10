@@ -12,6 +12,7 @@ import { CombCells } from "@/components/ui/CombCells";
 import { Icon } from "@/components/ui/Icon";
 import { useI18n } from "@/i18n";
 import { REQUIRED, SCRIPT, type Answer, type CardKind } from "@/features/desk/conversation/script";
+import { speaksAloud } from "@/features/desk/conversation/speakAloud";
 import { fieldInfo } from "@/features/desk/conversation/fieldInfo";
 import { filledCount, isDone, nextStep, type Action, type ConversationState, type Message, type Source } from "@/features/desk/conversation/reducer";
 import { liveSuggestions } from "@/features/desk/conversation/live";
@@ -450,7 +451,7 @@ export function ChatPanel({
     const msg = conv.messages.find((x) => x.id === lastAgent);
     const bySocket = wsSpoken.current; // true only for a reply the voice socket speaks itself (`?voice=ws`)
     wsSpoken.current = false;
-    if (msg && !msg.card && !bySocket) speak(pick(msg.text), conv.language ?? code);
+    if (msg && speaksAloud(msg.card) && !bySocket) speak(pick(msg.text), conv.language ?? code);
   }, [live, lastAgent, conv.messages, conv.language, code, pick]);
 
   // The engine offers typing after two failed answers: bring the keyboard up.

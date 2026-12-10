@@ -135,3 +135,35 @@ def test_the_consent_time_survives_for_the_receipt(engine) -> None:
         engine.run_turn(sid, "zzz", None, "typed")
     state = engine.get(sid)
     assert next((e.at for e in state.audit if e.kind == "consent"), None) is not None
+
+
+def _at_permanent_address(engine: ConversationEngine):
+    sid, state, pack = _bob(engine)
+    state.consent = state.explained = True
+    state.product_stage = "done"
+    state.values = {
+        "applicant_first_name": "RAMESH", "applicant_last_name": "PATEL",
+        "father_first_name": "MAHESH", "father_last_name": "PATEL",
+        "dob": "1991-04-17", "gender": "M", "marital_status": "married", "mobile": "9876543210",
+        "address_line_1": "12 GANDHI ROAD", "city_state": "ANAND, GUJARAT", "address_pincode": "388001",
+    }
+    engine.store.save(state)
+    return sid
+
+
+def test_the_screen_shows_the_copied_boxes_with_a_same_as(engine) -> None:
+    """The permanent city and PIN showed "—" on the screen while the form had them (10 December 2026)."""
+    sid = _at_permanent_address(engine)
+    r = engine.run_turn(sid, "same", None, "typed")
+    shown = {u.field_id: u.value for u in r.form_updates}
+    assert shown["perm_line_1"] == "12 GANDHI ROAD"
+    assert shown["perm_city_state"] == "ANAND, GUJARAT" and shown["perm_pincode"] == "388001"
+
+
+def test_a_no_to_same_as_takes_the_copies_off_the_screen(engine) -> None:
+    sid = _at_permanent_address(engine)
+    engine.run_turn(sid, "same", None, "typed")
+    r = engine.run_turn(sid, "no", None, "typed")
+    cleared = {u.field_id for u in r.form_updates if u.value is None}
+    assert {"perm_line_1", "perm_city_state", "perm_pincode"} <= cleared
+    assert "perm_pincode" not in engine.get(sid).values

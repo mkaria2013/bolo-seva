@@ -153,3 +153,28 @@ def test_a_box_name_heard_with_a_long_vowel_is_still_the_box() -> None:
     assert match_field_by_label(tokens("મોબાઈલ નંબર 9998887776 કરો."), fields)[0] == "mobile"
     assert match_field_by_label(tokens("મોબાઇલ નંબર"), fields)[0] == "mobile"
     assert match_field_by_label(tokens("ઈમેલ સરનામું"), fields)[0] == "email"
+
+
+def test_address_alone_is_the_home_address_not_the_email(engine) -> None:
+    """ "Address." was asked "do you want to change the email address?" (website test, 10 December 2026).
+
+    On the account form the email box comes before the addresses, as in that session.
+    """
+    from types import SimpleNamespace
+
+    from app.forms.models import AgentState
+
+    sid = engine.create_session("bob_aof_individual", "savings_regular", GU).session_id
+    s = engine.get(sid)
+    s.values.update({"mobile": "9876543210", "email": "RAMESH@GMAIL.COM", "address_line_1": "12 GANDHI ROAD",
+                     "address_pincode": "388001", "perm_line_1": "12 GANDHI ROAD"})
+    s.extra_fields = [*s.extra_fields, "email"]  # added by the customer, as in that session
+    pack = engine.packs.get("bob_aof_individual")
+    order = [f.id for f in pack.fieldmap.fields]
+    assert order.index("email") < order.index("address_line_1")
+    p = engine._plan(s, pack)
+    step = SimpleNamespace(state=AgentState.FINAL_CONFIRM)
+    _, guesses = engine._named_box(s, pack, p, step, "Address.")
+    assert guesses and guesses[0] != "email" and guesses[-1] == "email", guesses
+    _, guesses = engine._named_box(s, pack, p, step, "ઈમેલ સરનામું")
+    assert guesses == [] or guesses[0] == "email"

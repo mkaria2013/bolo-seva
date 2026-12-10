@@ -190,6 +190,9 @@ class AnswerMixin:
                 self._take_queued(s, pack, src, turn)
                 return
             if yn is YesNo.NO:
+                if s.pending.same:
+                    # "Same as the current address?" No: the copies shown with it go too.
+                    turn.updates.extend(FormUpdate(field_id=c, value=None, source=src) for c in s.pending.copies)
                 # "ના, 9876543211": the no carries the right value. Use it, after the same checks.
                 rest = " ".join(w for w in tokens(text) if not is_yes_or_no_word(w))
                 again = extract(f, rest, values=s.values, today=self.today()) if rest else None
@@ -542,6 +545,12 @@ class AnswerMixin:
         assert s.pending is not None
         s.pending.copies = copies
         s.pending.same = True
+        # The screen shows the copied boxes too: the city and PIN of the permanent address
+        # showed "—" while the form had them (website test, 10 December 2026).
+        for member_id, value in copies.items():
+            member = pack.fieldmap.get(member_id)
+            shown = mask_value(member, value) if member is not None else value
+            turn.updates.append(FormUpdate(field_id=member_id, value=shown, source=src))
 
     def _spelled(self, s: SessionState, pack: FormPack, f: FieldDef, text: str, src: InputSource, turn: _Turn) -> None:
         """A name spelled letter by letter, or typed in Latin letters: the same name

@@ -37,6 +37,7 @@ _CORRECTION_FILLER = {
 
 # "Name" said alone is most often the person's own name.
 _NAME_WORDS = {w for phrase in ("નામ", "नाम", "नाव", "name") for w in tokens(phrase)}
+_EMAIL_WORDS = {w for phrase in ("ઈમેલ", "ઇમેલ", "ઈ-મેલ", "ईमेल", "इमेल", "email", "e-mail", "mail", "મેલ", "मेल") for w in tokens(phrase)}
 
 
 class CorrectionMixin:
@@ -158,11 +159,19 @@ class CorrectionMixin:
         # Equal fits: "મારું નામ" means a person's name before the branch's name; then the
         # shorter name first ("સરનામું" is more "નવું સરનામું" than "કયું સરનામું બદલવું છે").
         said_name = bool(_NAME_WORDS & set(toks))
+        said_email = bool(_EMAIL_WORDS & set(toks))
+
+        def is_email(f: FieldDef) -> bool:
+            words = {w for label in (f.label.en, f.label.gu, f.label.hi, f.label.mr) if label for w in tokens(label)}
+            return bool(_EMAIL_WORDS & words)
+
         ranked = sorted(
             (f for f in filled if scores[f.id]),
             key=lambda f: (
                 -scores[f.id],
                 not (said_name and f.type is FieldType.NAME),
+                # "Address" alone is where one lives: the email address only when "email" is said.
+                is_email(f) and not said_email,
                 len(tokens(loc(f.label, s.language) or f.id)),
             ),
         )
@@ -327,6 +336,11 @@ class CorrectionMixin:
                 if member_id in s.read_ok:
                     s.read_ok.remove(member_id)
                 turn.updates.append(FormUpdate(field_id=member_id, value=None, source=InputSource.TYPED))
+        if s.pending is not None and s.pending.same:
+            # A "same as" still waiting for its yes: the copies shown with it are not written.
+            for copy_id in s.pending.copies:
+                if s.values.get(copy_id) in (None, ""):
+                    turn.updates.append(FormUpdate(field_id=copy_id, value=None, source=InputSource.TYPED))
         s.pending = None
         # Only this box leaves the accepted set: the other parts keep their yes.
         if field_id in s.read_ok:
