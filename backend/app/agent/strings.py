@@ -471,6 +471,12 @@ S: dict[str, dict[str, str]] = {
         "mr": "कोणते बदलायचे आहे? त्याचे नाव सांगा. जसे: {names}.",
         "en": "Which one shall I change? Say its name. For example: {names}. If nothing needs changing, say 'correct'.",
     },
+    "box_guess": {
+        "gu": "શું તમે '{name}' બદલવા માંગો છો? હા કે ના કહો.",
+        "hi": "क्या आप '{name}' बदलना चाहते हैं? हाँ या ना कहिए।",
+        "mr": "तुम्हाला '{name}' बदलायचे आहे का? हो किंवा नाही सांगा.",
+        "en": "Do you want to change '{name}'? Say yes or no.",
+    },
     "correction_which": {
         "gu": "કયું ખાનું બદલવું છે? ખાનાનું નામ કહો.",
         "hi": "कौन-सा खाना बदलना है? खाने का नाम बताइए।",

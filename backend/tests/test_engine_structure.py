@@ -239,6 +239,7 @@ FORM_FIELDS: dict[str, object] = {
     "asked": ["a"],
     "pending": PendingValue(field_id="a", value="x"),
     "awaiting": Awaiting.SPELLING,
+    "box_guesses": ["a"],
     "spelling_for": "a",
     "last_implicit": "a",
     "product_stage": "decide",

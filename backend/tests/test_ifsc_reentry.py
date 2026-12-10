@@ -158,6 +158,11 @@ def test_a_number_said_again_at_the_next_box_corrects_the_box_it_belongs_to(
     assert engine.get(sid).values.get(asked) in (None, "")
     back = engine.run_turn(sid, YES, None, "typed")
     assert engine.get(sid).values.get(earlier) == stored != before
+    if earlier == "address_pincode":
+        # The city taken from the old PIN code is not kept with the new one: it is offered
+        # again from the new PIN code, for a yes (10 December 2026).
+        assert back.current_field == "city_state" and back.needs_confirm, back.agent_text
+        back = engine.run_turn(sid, YES, None, "typed")
     assert back.current_field == asked
 
 
