@@ -48,6 +48,7 @@ from pathlib import Path
 from typing import Any, Protocol
 
 from app.agent.intents import _language_target  # the engine's own list of language names
+from app.language.place_speech import for_speech
 from app.agent.orchestrator import ConversationEngine, SessionNotFound
 from app.agent.strings import loc, t
 from app.agent.yesno import YesNo, read_yes_no
@@ -429,7 +430,9 @@ def voice_pieces(speech: Any, text: str, language: str) -> list[str]:
     A sentence that is the same on every call stands alone, so its kept sound
     can be played. The sentences between them are cut as before
     (``_stream_pieces``). A voice with no kept sentences gets exactly the old cut.
+    Places in capitals are said in the caller's script ("RAJKOT" -> "રાજકોટ").
     """
+    text = for_speech(text, language)
     fixed = getattr(speech, "fixed", None)
     if fixed is None or not FIXED.on:
         return [_for_voice(piece) for piece in _stream_pieces(text)]

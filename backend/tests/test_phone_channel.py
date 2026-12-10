@@ -1509,8 +1509,11 @@ def test_with_no_folder_a_reply_is_cut_exactly_as_before() -> None:
     assert not phone_channel.FIXED.on
     text = "સરસ. જાતિ: પુરુષ. અટક કહો. RAJKOT બરાબર?"
     speech = phone_channel.RouterSpeech(_Providers())
+    # The cut is the old one. Only a place in capitals is said in Gujarati ("RAJKOT" -> "રાજકોટ").
+    said = phone_channel.for_speech(text, GU.value)
+    assert "રાજકોટ" in said
     assert phone_channel.voice_pieces(speech, text, GU.value) == [
-        phone_channel._for_voice(piece) for piece in phone_channel._stream_pieces(text)
+        phone_channel._for_voice(piece) for piece in phone_channel._stream_pieces(said)
     ]
 
 
