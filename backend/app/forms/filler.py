@@ -145,6 +145,11 @@ def format_value(
     if text is None:
         return None, None
     text = text.strip()
+    if field.render.part is not None:
+        pieces = [p.strip() for p in text.split(",")]
+        text = pieces[field.render.part] if field.render.part < len(pieces) else ""
+        if not text:
+            return None, None
     if field.render.case == "upper":
         text = text.upper()
     if field.render.format and field.render.format.startswith("segments:"):

@@ -1,0 +1,11 @@
+{
+  "minor": {
+    "trigger": "age(dob) < 18",
+    "effects": [
+      "block:[gender, marital_status, mobile, address_line_1, city_state, address_pincode, comm_line_1, comm_city_state, comm_pincode, occupation, annual_income, email, pan_no, applicant_middle_name]",
+      "say:aof_gu_minor_not_here",
+      "refuse:minor_not_on_this_form"
+    ],
+    "note": "A child's account needs the guardian section of this Gujarati form, which is not mapped yet. The English account form (bob_aof_individual) has it."
+  }
+}

@@ -17,7 +17,7 @@ import re
 
 from app.agent.assist import invents, only_words_of
 from app.agent.confirm import confirmation_text, heard_choice, mask_value, options_text, spoken_value
-from app.agent.extract import Extraction, clean_name_text, extract
+from app.agent.extract import Extraction, _is_address_line, clean_name_text, extract
 from app.agent.handlers.common import (
     OFFER_TYPING_AFTER,
     SPELL_AFTER_NOES,
@@ -650,6 +650,9 @@ class AnswerMixin:
             sizes = [size for _, size in filler.parse_segments(layout)]
             if len(sizes) == 3:
                 return t("err_too_long_parts", lang, first=sizes[0], middle=sizes[1], last=sizes[2])
+        if _is_address_line(f):
+            # "78 letters at most" means nothing to someone who does not read: say what to keep.
+            return t("err_too_long_address", lang, max=filler.chain_capacity(pack, f))
         return t("err_too_long_box", lang, max=filler.chain_capacity(pack, f))
 
     def _error_text(self, f: FieldDef, error: str, lang: Language, *, heard_only: bool = False) -> str:

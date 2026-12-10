@@ -1,0 +1,28 @@
+{
+  "form_id": "bob_aof_individual_gu",
+  "version": "F-401/07.10.2022",
+  "bank": {
+    "code": "BARB",
+    "name": {
+      "en": "Bank of Baroda",
+      "gu": "બેંક ઓફ બરોડા",
+      "hi": "बैंक ऑफ़ बड़ौदा",
+      "mr": "बँक ऑफ बडोदा"
+    }
+  },
+  "title": {
+    "en": "Account Opening Form for Individuals (Gujarati)",
+    "gu": "વ્યક્તિગત ખાતું ખોલવાનું ફોર્મ (ગુજરાતી)",
+    "hi": "व्यक्तिगत खाता खोलने का फॉर्म (गुजराती)",
+    "mr": "वैयक्तिक खाते उघडण्याचा फॉर्म (गुजराती)"
+  },
+  "official_page": "https://bankofbaroda.bank.in/hi-in/download-forms/regional-language-form",
+  "pdf_url": "https://bankofbaroda.bank.in/-/media/project/bob/countrywebsites/india/content/download-forms/regional-language-form/gujarathi-language-stationery/f-401-account--opening-form-for-individuals.pdf",
+  "sha256": "095afd0556293de0be49f850ab715d7446c3917a03cadcb46277c50755ba9854",
+  "downloaded_at": "2026-12-10",
+  "pages": 9,
+  "verified": false,
+  "verification_note": "The PDF is the bank's own Gujarati file, unmodified. It has no text layer; the positions were measured from the page pictures. Nobody has checked them against a branch copy. See README.md in this pack.",
+  "specimen": false,
+  "listed": false
+}

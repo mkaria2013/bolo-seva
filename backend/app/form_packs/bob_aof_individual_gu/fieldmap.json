@@ -1,0 +1,980 @@
+{
+  "strategy_notes": "The bank's Gujarati file has no text layer: every page is a picture. Positions are absolute, in PDF points with y up, measured from the page picture at 288 dpi (each comb cell and tick box found as an enclosed white square). Nobody has compared this map to a branch copy.",
+  "fields": [
+    {
+      "id": "applicant_first_name",
+      "page": 1,
+      "type": "name",
+      "label": {
+        "en": "First name",
+        "gu": "પહેલું નામ",
+        "hi": "पहला नाम",
+        "mr": "पहिले नाव"
+      },
+      "placement": {
+        "type": "comb",
+        "x": 149.8,
+        "y": 619.8,
+        "cells": 10,
+        "cell_width": 10.88,
+        "height": 10.0
+      },
+      "render": {
+        "font": "mono",
+        "size": 8.5,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false,
+      "max_chars": 10,
+      "section": "personal"
+    },
+    {
+      "id": "applicant_middle_name",
+      "page": 1,
+      "type": "name",
+      "label": {
+        "en": "Middle name",
+        "gu": "વચલું નામ",
+        "hi": "मध्य नाम",
+        "mr": "मधले नाव"
+      },
+      "placement": {
+        "type": "comb",
+        "x": 269.48,
+        "y": 619.8,
+        "cells": 11,
+        "cell_width": 10.88,
+        "height": 10.0
+      },
+      "render": {
+        "font": "mono",
+        "size": 8.5,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false,
+      "max_chars": 11,
+      "section": "personal"
+    },
+    {
+      "id": "applicant_last_name",
+      "page": 1,
+      "type": "name",
+      "label": {
+        "en": "Surname",
+        "gu": "અટક",
+        "hi": "उपनाम",
+        "mr": "आडनाव"
+      },
+      "placement": {
+        "type": "comb",
+        "x": 400.04,
+        "y": 619.8,
+        "cells": 11,
+        "cell_width": 10.88,
+        "height": 10.0
+      },
+      "render": {
+        "font": "mono",
+        "size": 8.5,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false,
+      "max_chars": 11,
+      "section": "personal"
+    },
+    {
+      "id": "father_first_name",
+      "page": 1,
+      "type": "name",
+      "label": {
+        "en": "Father's first name",
+        "gu": "પિતાનું પહેલું નામ",
+        "hi": "पिता का पहला नाम",
+        "mr": "वडिलांचे पहिले नाव"
+      },
+      "placement": {
+        "type": "comb",
+        "x": 149.8,
+        "y": 554.0,
+        "cells": 10,
+        "cell_width": 10.88,
+        "height": 10.0
+      },
+      "render": {
+        "font": "mono",
+        "size": 8.5,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false,
+      "max_chars": 10,
+      "section": "personal"
+    },
+    {
+      "id": "father_last_name",
+      "page": 1,
+      "type": "name",
+      "label": {
+        "en": "Father's surname",
+        "gu": "પિતાની અટક",
+        "hi": "पिता का उपनाम",
+        "mr": "वडिलांचे आडनाव"
+      },
+      "placement": {
+        "type": "comb",
+        "x": 400.04,
+        "y": 554.0,
+        "cells": 11,
+        "cell_width": 10.88,
+        "height": 10.0
+      },
+      "render": {
+        "font": "mono",
+        "size": 8.5,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false,
+      "max_chars": 11,
+      "section": "personal"
+    },
+    {
+      "id": "relation_kind",
+      "page": 1,
+      "type": "enum",
+      "label": {
+        "en": "Whose name is this",
+        "gu": "કોનું નામ",
+        "hi": "किसका नाम",
+        "mr": "कोणाचे नाव"
+      },
+      "placement": {
+        "type": "checkbox_group",
+        "options": {
+          "father": {
+            "x": 45.0,
+            "y": 568.0,
+            "size": 10.0
+          }
+        }
+      },
+      "render": {
+        "mark": "X",
+        "font": "sans",
+        "size": 9
+      },
+      "verified": false,
+      "options": {
+        "father": {
+          "en": "Father",
+          "gu": "પિતા",
+          "hi": "पिता",
+          "mr": "वडील"
+        }
+      }
+    },
+    {
+      "id": "dob",
+      "page": 1,
+      "type": "date",
+      "label": {
+        "en": "Date of birth",
+        "gu": "જન્મ તારીખ",
+        "hi": "जन्म तिथि",
+        "mr": "जन्मतारीख"
+      },
+      "placement": {
+        "type": "comb",
+        "x": 94.2,
+        "y": 581.8,
+        "cells": 8,
+        "cell_width": 10.9,
+        "height": 10.2
+      },
+      "render": {
+        "font": "mono",
+        "size": 8.5,
+        "align": "left",
+        "format": "DDMMYYYY"
+      },
+      "verified": false,
+      "max_chars": 8,
+      "section": "personal"
+    },
+    {
+      "id": "gender",
+      "page": 1,
+      "type": "enum",
+      "label": {
+        "en": "Gender",
+        "gu": "જાતિ",
+        "hi": "लिंग",
+        "mr": "लिंग"
+      },
+      "placement": {
+        "type": "checkbox_group",
+        "options": {
+          "M": {
+            "x": 216.2,
+            "y": 581.8,
+            "size": 9.8
+          },
+          "F": {
+            "x": 248.0,
+            "y": 581.8,
+            "size": 9.8
+          },
+          "T": {
+            "x": 281.5,
+            "y": 581.8,
+            "size": 9.8
+          }
+        }
+      },
+      "render": {
+        "mark": "X",
+        "font": "sans",
+        "size": 9
+      },
+      "verified": false,
+      "options": {
+        "M": {
+          "en": "Male",
+          "gu": "પુરુષ",
+          "hi": "पुरुष",
+          "mr": "पुरुष"
+        },
+        "F": {
+          "en": "Female",
+          "gu": "સ્ત્રી",
+          "hi": "महिला",
+          "mr": "स्त्री"
+        },
+        "T": {
+          "en": "Third Gender",
+          "gu": "તૃતીય લિંગ",
+          "hi": "तृतीय लिंग",
+          "mr": "तृतीयपंथी"
+        }
+      },
+      "section": "personal"
+    },
+    {
+      "id": "marital_status",
+      "page": 1,
+      "type": "enum",
+      "label": {
+        "en": "Marital status",
+        "gu": "વૈવાહિક સ્થિતિ",
+        "hi": "वैवाहिक स्थिति",
+        "mr": "वैवाहिक स्थिती (विवाहित की अविवाहित)"
+      },
+      "placement": {
+        "type": "checkbox_group",
+        "options": {
+          "married": {
+            "x": 382.0,
+            "y": 581.8,
+            "size": 10.0
+          },
+          "single": {
+            "x": 419.0,
+            "y": 581.8,
+            "size": 9.8
+          }
+        }
+      },
+      "render": {
+        "mark": "X",
+        "font": "sans",
+        "size": 9
+      },
+      "verified": false,
+      "options": {
+        "single": {
+          "en": "Single",
+          "gu": "અપરિણીત",
+          "hi": "अविवाहित",
+          "mr": "अविवाहित"
+        },
+        "married": {
+          "en": "Married",
+          "gu": "પરિણીત",
+          "hi": "विवाहित",
+          "mr": "विवाहित"
+        }
+      },
+      "section": "personal"
+    },
+    {
+      "id": "occupation",
+      "page": 1,
+      "type": "enum",
+      "label": {
+        "en": "Occupation",
+        "gu": "વ્યવસાય",
+        "hi": "व्यवसाय",
+        "mr": "व्यवसाय (काय काम करता)"
+      },
+      "placement": {
+        "type": "checkbox_group",
+        "options": {
+          "salaried": {
+            "x": 288.0,
+            "y": 451.2,
+            "size": 7.5
+          },
+          "self_employed": {
+            "x": 159.0,
+            "y": 428.5,
+            "size": 7.2
+          },
+          "professional": {
+            "x": 233.0,
+            "y": 406.0,
+            "size": 7.5
+          },
+          "housewife": {
+            "x": 78.0,
+            "y": 406.0,
+            "size": 7.5
+          },
+          "student": {
+            "x": 120.0,
+            "y": 406.0,
+            "size": 7.5
+          },
+          "others": {
+            "x": 426.0,
+            "y": 439.8,
+            "size": 7.2
+          }
+        }
+      },
+      "render": {
+        "mark": "X",
+        "font": "sans",
+        "size": 9
+      },
+      "verified": false,
+      "options": {
+        "salaried": {
+          "en": "Salaried",
+          "gu": "નોકરી (પગારદાર)",
+          "hi": "नौकरी (वेतनभोगी)",
+          "mr": "नोकरी (पगारदार)"
+        },
+        "self_employed": {
+          "en": "Self Employed",
+          "gu": "પોતાનો ધંધો કે ખેતી",
+          "hi": "अपना काम या खेती",
+          "mr": "स्वतःचा धंदा किंवा शेती"
+        },
+        "professional": {
+          "en": "Professional",
+          "gu": "વ્યાવસાયિક (ડૉક્ટર, વકીલ)",
+          "hi": "पेशेवर (डॉक्टर, वकील)",
+          "mr": "व्यावसायिक (डॉक्टर, वकील)"
+        },
+        "housewife": {
+          "en": "Housewife",
+          "gu": "ગૃહિણી",
+          "hi": "गृहिणी",
+          "mr": "गृहिणी"
+        },
+        "student": {
+          "en": "Student",
+          "gu": "વિદ્યાર્થી",
+          "hi": "विद्यार्थी",
+          "mr": "विद्यार्थी"
+        },
+        "others": {
+          "en": "Others",
+          "gu": "અન્ય",
+          "hi": "अन्य",
+          "mr": "इतर"
+        }
+      }
+    },
+    {
+      "id": "annual_income",
+      "page": 1,
+      "type": "inr_amount",
+      "label": {
+        "en": "Yearly income",
+        "gu": "વર્ષની આવક",
+        "hi": "सालाना आय",
+        "mr": "वर्षाचे उत्पन्न"
+      },
+      "placement": {
+        "type": "comb",
+        "x": 118.5,
+        "y": 375.8,
+        "cells": 12,
+        "cell_width": 10.91,
+        "height": 10.2
+      },
+      "render": {
+        "font": "mono",
+        "size": 8.5,
+        "align": "left"
+      },
+      "verified": false,
+      "max_chars": 12
+    },
+    {
+      "id": "pan_no",
+      "page": 1,
+      "type": "pan",
+      "label": {
+        "en": "PAN number",
+        "gu": "PAN નંબર",
+        "hi": "PAN नंबर",
+        "mr": "PAN नंबर"
+      },
+      "placement": {
+        "type": "comb",
+        "x": 60.5,
+        "y": 253.0,
+        "cells": 10,
+        "cell_width": 10.89,
+        "height": 10.2
+      },
+      "render": {
+        "font": "mono",
+        "size": 8.5,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false,
+      "max_chars": 10
+    },
+    {
+      "id": "mobile_country_code",
+      "page": 1,
+      "type": "text",
+      "label": {
+        "en": "Country code",
+        "gu": "દેશનો કોડ",
+        "hi": "देश का कोड",
+        "mr": "देशाचा कोड"
+      },
+      "placement": {
+        "type": "comb",
+        "x": 82.0,
+        "y": 220.5,
+        "cells": 3,
+        "cell_width": 11.0,
+        "height": 10.0
+      },
+      "render": {
+        "font": "mono",
+        "size": 8.5,
+        "align": "left"
+      },
+      "verified": false,
+      "max_chars": 3
+    },
+    {
+      "id": "mobile",
+      "page": 1,
+      "type": "mobile_in",
+      "label": {
+        "en": "Mobile number",
+        "gu": "મોબાઇલ નંબર",
+        "hi": "मोबाइल नंबर",
+        "mr": "मोबाईल नंबर"
+      },
+      "placement": {
+        "type": "comb",
+        "x": 119.5,
+        "y": 220.5,
+        "cells": 10,
+        "cell_width": 10.89,
+        "height": 10.0
+      },
+      "render": {
+        "font": "mono",
+        "size": 8.5,
+        "align": "left"
+      },
+      "verified": false,
+      "max_chars": 10,
+      "section": "personal"
+    },
+    {
+      "id": "email",
+      "page": 1,
+      "type": "text",
+      "label": {
+        "en": "Email address",
+        "gu": "ઈમેલ સરનામું",
+        "hi": "ईमेल पता",
+        "mr": "ईमेल पत्ता"
+      },
+      "placement": {
+        "type": "line",
+        "x": 270.0,
+        "y": 220.5,
+        "width": 250.0,
+        "height": 10.0
+      },
+      "render": {
+        "font": "mono",
+        "size": 7.5,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false,
+      "max_chars": 50
+    },
+    {
+      "id": "address_kind",
+      "page": 2,
+      "type": "enum",
+      "label": {
+        "en": "This address is",
+        "gu": "આ સરનામું",
+        "hi": "यह पता",
+        "mr": "हा पत्ता"
+      },
+      "placement": {
+        "type": "checkbox_group",
+        "options": {
+          "current": {
+            "x": 117.5,
+            "y": 804.0,
+            "size": 12.0
+          }
+        }
+      },
+      "render": {
+        "mark": "X",
+        "font": "sans",
+        "size": 9
+      },
+      "verified": false,
+      "options": {
+        "current": {
+          "en": "Current",
+          "gu": "વર્તમાન",
+          "hi": "वर्तमान",
+          "mr": "सध्याचा"
+        }
+      }
+    },
+    {
+      "id": "address_line_1",
+      "page": 2,
+      "type": "text",
+      "label": {
+        "en": "Current address",
+        "gu": "વર્તમાન સરનામું",
+        "hi": "वर्तमान पता",
+        "mr": "सध्याचा पत्ता"
+      },
+      "placement": {
+        "type": "comb",
+        "x": 78.5,
+        "y": 770.0,
+        "cells": 39,
+        "cell_width": 12.71,
+        "height": 12.8
+      },
+      "render": {
+        "font": "mono",
+        "size": 8.5,
+        "align": "left",
+        "case": "upper",
+        "wrap_to": [
+          "address_line_2"
+        ]
+      },
+      "verified": false,
+      "max_chars": 39,
+      "section": "current_address"
+    },
+    {
+      "id": "address_line_2",
+      "page": 2,
+      "type": "text",
+      "label": {
+        "en": "Current address (line 2)",
+        "gu": "વર્તમાન સરનામું (લીટી ૨)",
+        "hi": "वर्तमान पता (पंक्ति 2)",
+        "mr": "सध्याचा पत्ता (ओळ २)"
+      },
+      "placement": {
+        "type": "comb",
+        "x": 78.5,
+        "y": 750.8,
+        "cells": 39,
+        "cell_width": 12.71,
+        "height": 12.8
+      },
+      "render": {
+        "font": "mono",
+        "size": 8.5,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false,
+      "max_chars": 39,
+      "section": "current_address"
+    },
+    {
+      "id": "city_state",
+      "page": 2,
+      "type": "text",
+      "label": {
+        "en": "City and state",
+        "gu": "શહેર અને રાજ્ય",
+        "hi": "शहर और राज्य",
+        "mr": "शहर आणि राज्य"
+      },
+      "placement": {
+        "type": "comb",
+        "x": 78.5,
+        "y": 729.0,
+        "cells": 14,
+        "cell_width": 12.72,
+        "height": 12.8
+      },
+      "render": {
+        "font": "mono",
+        "size": 8.5,
+        "align": "left",
+        "case": "upper",
+        "part": 0
+      },
+      "verified": false,
+      "section": "current_address",
+      "derive_from": "address_pincode"
+    },
+    {
+      "id": "address_district",
+      "page": 2,
+      "type": "text",
+      "label": {
+        "en": "District",
+        "gu": "જિલ્લો",
+        "hi": "जिला",
+        "mr": "जिल्हा"
+      },
+      "placement": {
+        "type": "comb",
+        "x": 307.2,
+        "y": 729.2,
+        "cells": 21,
+        "cell_width": 12.73,
+        "height": 12.8
+      },
+      "render": {
+        "font": "mono",
+        "size": 8.5,
+        "align": "left",
+        "case": "upper",
+        "format": "copy_of:city_state",
+        "part": 0
+      },
+      "verified": false,
+      "max_chars": 21
+    },
+    {
+      "id": "address_state",
+      "page": 2,
+      "type": "text",
+      "label": {
+        "en": "State",
+        "gu": "રાજ્ય",
+        "hi": "राज्य",
+        "mr": "राज्य"
+      },
+      "placement": {
+        "type": "comb",
+        "x": 78.5,
+        "y": 706.5,
+        "cells": 14,
+        "cell_width": 12.72,
+        "height": 12.8
+      },
+      "render": {
+        "font": "mono",
+        "size": 8.5,
+        "align": "left",
+        "case": "upper",
+        "format": "copy_of:city_state",
+        "part": 1
+      },
+      "verified": false,
+      "max_chars": 14
+    },
+    {
+      "id": "address_pincode",
+      "page": 2,
+      "type": "pincode",
+      "label": {
+        "en": "PIN code",
+        "gu": "પિન કોડ",
+        "hi": "पिन कोड",
+        "mr": "पिन कोड"
+      },
+      "placement": {
+        "type": "comb",
+        "x": 307.0,
+        "y": 706.5,
+        "cells": 6,
+        "cell_width": 12.79,
+        "height": 12.8
+      },
+      "render": {
+        "font": "mono",
+        "size": 8.5,
+        "align": "left"
+      },
+      "verified": false,
+      "max_chars": 6,
+      "section": "current_address"
+    },
+    {
+      "id": "address_country",
+      "page": 2,
+      "type": "text",
+      "label": {
+        "en": "Country code",
+        "gu": "દેશનો કોડ",
+        "hi": "देश का कोड",
+        "mr": "देशाचा कोड"
+      },
+      "placement": {
+        "type": "comb",
+        "x": 548.5,
+        "y": 706.8,
+        "cells": 2,
+        "cell_width": 12.7,
+        "height": 12.8
+      },
+      "render": {
+        "font": "mono",
+        "size": 8.5,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false,
+      "max_chars": 2
+    },
+    {
+      "id": "comm_kind",
+      "page": 2,
+      "type": "enum",
+      "label": {
+        "en": "This address is for",
+        "gu": "આ સરનામું",
+        "hi": "यह पता",
+        "mr": "हा पत्ता"
+      },
+      "placement": {
+        "type": "checkbox_group",
+        "options": {
+          "letters": {
+            "x": 117.2,
+            "y": 685.0,
+            "size": 12.0
+          }
+        }
+      },
+      "render": {
+        "mark": "X",
+        "font": "sans",
+        "size": 9
+      },
+      "verified": false,
+      "options": {
+        "letters": {
+          "en": "Correspondence",
+          "gu": "પત્રવ્યવહાર",
+          "hi": "पत्र-व्यवहार",
+          "mr": "पत्रव्यवहार"
+        }
+      }
+    },
+    {
+      "id": "comm_line_1",
+      "page": 2,
+      "type": "text",
+      "label": {
+        "en": "Address for letters (communication)",
+        "gu": "પત્રવ્યવહારનું સરનામું",
+        "hi": "पत्र-व्यवहार का पता",
+        "mr": "पत्रव्यवहाराचा पत्ता"
+      },
+      "placement": {
+        "type": "comb",
+        "x": 78.8,
+        "y": 644.2,
+        "cells": 39,
+        "cell_width": 12.7,
+        "height": 13.0
+      },
+      "render": {
+        "font": "mono",
+        "size": 8.5,
+        "align": "left",
+        "case": "upper",
+        "format": "same_as:address_line_1",
+        "wrap_to": [
+          "comm_line_2"
+        ]
+      },
+      "verified": false,
+      "max_chars": 39,
+      "section": "communication_address"
+    },
+    {
+      "id": "comm_line_2",
+      "page": 2,
+      "type": "text",
+      "label": {
+        "en": "Address for letters (communication) (line 2)",
+        "gu": "પત્રવ્યવહારનું સરનામું (લીટી ૨)",
+        "hi": "पत्र-व्यवहार का पता (पंक्ति २)",
+        "mr": "पत्रव्यवहाराचा पत्ता (ओळ २)"
+      },
+      "placement": {
+        "type": "comb",
+        "x": 78.8,
+        "y": 625.5,
+        "cells": 39,
+        "cell_width": 12.7,
+        "height": 12.8
+      },
+      "render": {
+        "font": "mono",
+        "size": 8.5,
+        "align": "left",
+        "case": "upper"
+      },
+      "verified": false,
+      "max_chars": 39,
+      "section": "communication_address"
+    },
+    {
+      "id": "comm_city_state",
+      "page": 2,
+      "type": "text",
+      "label": {
+        "en": "City and state (communication)",
+        "gu": "શહેર અને રાજ્ય (પત્રવ્યવહાર)",
+        "hi": "शहर और राज्य (पत्र-व्यवहार)",
+        "mr": "शहर आणि राज्य (पत्रव्यवहार)"
+      },
+      "placement": {
+        "type": "comb",
+        "x": 53.5,
+        "y": 611.8,
+        "cells": 14,
+        "cell_width": 12.72,
+        "height": 13.0
+      },
+      "render": {
+        "font": "mono",
+        "size": 8.5,
+        "align": "left",
+        "case": "upper",
+        "format": "same_as:city_state",
+        "part": 0
+      },
+      "verified": false,
+      "section": "communication_address",
+      "derive_from": "comm_pincode"
+    },
+    {
+      "id": "comm_district",
+      "page": 2,
+      "type": "text",
+      "label": {
+        "en": "District",
+        "gu": "જિલ્લો",
+        "hi": "जिला",
+        "mr": "जिल्हा"
+      },
+      "placement": {
+        "type": "comb",
+        "x": 307.5,
+        "y": 603.8,
+        "cells": 21,
+        "cell_width": 12.71,
+        "height": 12.8
+      },
+      "render": {
+        "font": "mono",
+        "size": 8.5,
+        "align": "left",
+        "case": "upper",
+        "format": "copy_of:comm_city_state",
+        "part": 0
+      },
+      "verified": false,
+      "max_chars": 21
+    },
+    {
+      "id": "comm_state",
+      "page": 2,
+      "type": "text",
+      "label": {
+        "en": "State",
+        "gu": "રાજ્ય",
+        "hi": "राज्य",
+        "mr": "राज्य"
+      },
+      "placement": {
+        "type": "comb",
+        "x": 78.8,
+        "y": 583.5,
+        "cells": 14,
+        "cell_width": 12.69,
+        "height": 12.8
+      },
+      "render": {
+        "font": "mono",
+        "size": 8.5,
+        "align": "left",
+        "case": "upper",
+        "format": "copy_of:comm_city_state",
+        "part": 1
+      },
+      "verified": false,
+      "max_chars": 14
+    },
+    {
+      "id": "comm_pincode",
+      "page": 2,
+      "type": "pincode",
+      "label": {
+        "en": "PIN code (communication)",
+        "gu": "પિન કોડ (પત્રવ્યવહાર)",
+        "hi": "पिन कोड (पत्र-व्यवहार)",
+        "mr": "पिन कोड (पत्रव्यवहार)"
+      },
+      "placement": {
+        "type": "comb",
+        "x": 307.0,
+        "y": 583.8,
+        "cells": 6,
+        "cell_width": 12.76,
+        "height": 12.5
+      },
+      "render": {
+        "font": "mono",
+        "size": 8.5,
+        "align": "left"
+      },
+      "verified": false,
+      "max_chars": 6,
+      "section": "communication_address"
+    }
+  ]
+}
